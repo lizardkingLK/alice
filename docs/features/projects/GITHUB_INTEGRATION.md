@@ -249,10 +249,24 @@ home-region pool has capacity; otherwise keep a Console AMD (or other) VM.
 Install Terraform with `infrastructure/install.sh`. See
 `infrastructure/README.md`.
 
+**Runtime runbook (locked):**
+[WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md) — Oracle Linux,
+system Node 22 (no nvm/Docker), rsync `pnpm deploy` bundle, systemd,
+`/etc/alice/worker.env`. Worker HTTP port stays private; Redis is **outbound**
+to Upstash.
+
+**Landed (manual):** Singapore Oracle Linux VM bootstrap + rsync + systemd
+`alice-worker` **active** (per [WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md)).
+
+**CI deploy (landed):** `deploy_worker` job on `main` push uses
+`.github/actions/deploy-worker` (secrets `SSH_HOST_WORKER` /
+`SSH_USER_WORKER` / `SSH_KEY_WORKER`). See
+[WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md) §6.
+
 **Still open in Phase 6:**
 
-- Runtime runbook on the SSH VM (Node/pnpm or image, env, systemd unit).
-- CI SSH deploy after GitHub Actions.
+- **TODO:** Terraform (or a script it runs) provisions worker bootstrap — Node
+  22, dirs, systemd — same runbook (today IaC only creates the VM).
 - Product sync does not require this host in every environment — local/dev can
   run the worker beside `api`.
 

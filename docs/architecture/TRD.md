@@ -406,6 +406,7 @@ On push to `main` only (after validation passes):
 - `validate_database` job — `pnpm db migrate:status` (requires `DIRECT_URL` secret)
 - Deploy `apps/api` to Vercel
 - Deploy `apps/web` to Vercel
+- Deploy `apps/worker` to OCI (rsync + systemd via `.github/actions/deploy-worker`)
 
 SonarCloud quality gate runs on `dev` branch after validation.
 
@@ -419,6 +420,7 @@ Infra (unprefixed — CI / deploy plumbing only):
 - `VERCEL_PROJECT_ID_WEB`
 - `DIRECT_URL` (migration status check on `main` deploy)
 - `SONAR_TOKEN` (SonarCloud on pull requests)
+- `SSH_HOST_WORKER` / `SSH_USER_WORKER` / `SSH_KEY_WORKER` (OCI worker rsync)
 
 App runtime (prefixed — source of truth for Vercel project env):
 

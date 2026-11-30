@@ -104,7 +104,8 @@ How we work day to day.
 - [DEBUGGING.md](./guides/DEBUGGING.md) — IDE debug configs
 - [SEO.md](./guides/SEO.md) — metadata, sitemap, robots
 - [SONAR.md](./guides/SONAR.md) — SonarQube / SonarCloud
-- [INFRASTRUCTURE.md](./guides/INFRASTRUCTURE.md) — infra notes (AWS / Terraform)
+- [INFRASTRUCTURE.md](./guides/INFRASTRUCTURE.md) — infra notes (legacy AWS sketch)
+- [WORKER_HOST_RUNBOOK.md](./guides/WORKER_HOST_RUNBOOK.md) — OCI Oracle Linux worker: Node 22, rsync, systemd (**Living**)
 
 ---
 

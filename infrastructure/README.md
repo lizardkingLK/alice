@@ -57,5 +57,9 @@ SSH with the printed command (key `./alice_key`).
 - A VM you already created in the Console is **not** managed by this stack
   until you `terraform import` it (or destroy the console VM and `apply` here).
   Always Free A1 budget is shared — don’t run two full 2/12 instances.
-- App runtime (Node, systemd, env) is a separate **runbook** step after the VM
-  exists — see Phase 6 in `docs/features/projects/GITHUB_INTEGRATION.md`.
+- App runtime (Node 22, rsync, systemd, env) after the VM exists:
+  [docs/guides/WORKER_HOST_RUNBOOK.md](../docs/guides/WORKER_HOST_RUNBOOK.md).
+  Phase 6 context: `docs/features/projects/GITHUB_INTEGRATION.md`.
+- **TODO:** Have Terraform run `scripts/bootstrap-worker-host.sh` (cloud-init /
+  remote-exec) so new hosts are not hand-built. Artifact rsync / CI deploy
+  (`scripts/deploy-worker.sh`) stays separate from that provision step.

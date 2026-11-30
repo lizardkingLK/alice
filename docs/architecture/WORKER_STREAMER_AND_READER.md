@@ -11,6 +11,7 @@ Related:
 - Charts Tier 1 (rollups, series APIs, burndown): [CHARTS_AGGREGATION.md](../features/dashboard/CHARTS_AGGREGATION.md)
 - Product roadmap context: [ROADMAP.md](../product/ROADMAP.md)
 - Worker VM sketch: [infrastructure/README.md](../../infrastructure/README.md)
+- Worker host runbook: [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md)
 
 ---
 
@@ -40,10 +41,12 @@ renaming `web` / `api`.
    Prefer Always Free Ampere `VM.Standard.A1.Flex` when the regional pool has
    capacity; if A1 is out of pool (e.g. Singapore), an **AMD** shape VM is an
    acceptable fallback (may not be Always Free–badged). IaC sketch under
-   `infrastructure/create_virtual_machine/` still targets A1. Process
-   supervision is systemd (runbook still open). `apps/api` on Vercel
-   **enqueues only**. Cloud-native multi-service hosting is the **second**
-   path, not the default.
+   `infrastructure/create_virtual_machine/` still targets A1. Runtime:
+   **Oracle Linux**, **system Node 22** (no nvm/Docker), **rsync** deploy
+   bundle (`pnpm --filter=worker deploy`), **systemd**. Worker HTTP port stays
+   private — BullMQ uses **outbound** Redis. Runbook:
+   [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md). `apps/api` on
+   Vercel **enqueues only**. Cloud-native hosting is the **second** path.
 4. **Parent / child jobs:** BullMQ `FlowProducer` (or parent opts) + Postgres `job_runs` for product tracking.
 5. **QStash is not the primary** job system (optional later for simple HTTP schedules only).
 6. **Supabase unwind (keep Auth):** keep developing on the current stack; over
@@ -55,14 +58,15 @@ renaming `web` / `api`.
    model** served by `apps/reader`; worker applies queue projections. Do **not**
    rename `web`/`api` to client/writer for that program.
 
-**Current worker host (ops):** Oracle **Singapore** AMD VM (Console-provisioned;
-Always Free Ampere was out of pool). SSH works. Not managed by the A1 Terraform
-sketch until imported or replaced.
+**Current worker host (ops):** Oracle Linux **Singapore** AMD VM
+(Console-provisioned; Always Free Ampere was out of pool). SSH works. Not
+managed by the A1 Terraform sketch until imported or replaced. Follow
+[WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md).
 
 Still open (enrich later):
 
 - Streamer: managed Pusher/Ably auth/BFF first vs native WebSocket server
-- Worker systemd + env runbook on the SSH-reachable VM; CI SSH deploy
+- CI SSH deploy after GitHub Actions (manual rsync first)
 - Exact `job_runs` retention and HITL UI
 - Reader host shape (same VM as worker vs separate); Neon vs owned Postgres replica
 
@@ -99,10 +103,10 @@ alone is the piece worth keeping managed.
 
 ### Immediate goal
 
-**Run `apps/worker` on the SSH-reachable OCI VM** (Node/pnpm or image, env,
-systemd) against the current stack (Upstash + existing DB URL + service
-credentials). Do not block on Always Free Ampere capacity, the Supabase unwind,
-or `apps/reader`.
+**Bootstrap + first deploy** of `apps/worker` on the OCI Oracle Linux VM per
+[WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md) (system Node 22,
+rsync bundle, systemd, private HTTP port). Do not block on Always Free Ampere,
+the Supabase unwind, or `apps/reader`.
 
 ---
 
@@ -278,10 +282,10 @@ Parents orchestrate on the orchestration queue; children run on specialist queue
 
 ### Deploy notes (Vercel + self-host worker + Upstash)
 
-- **Worker host:** self-host on OCI (Ampere Always Free when available; AMD /
-  other shapes when A1 pool is empty). SSH for bootstrap; systemd for process
-  supervision; tune BullMQ `concurrency` per queue. Scale by more replicas /
-  bigger box later — not by standing up full Supabase containers.
+- **Worker host:** OCI Oracle Linux (Ampere Always Free when available; AMD when
+  A1 pool is empty). System Node 22 + rsync + systemd — see
+  [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md). No public worker
+  port for Redis (egress only). Tune BullMQ `concurrency` per queue.
 - **Reader host:** HTTP-only; may start on the same VM; split when chart/read
   traffic needs isolation from job CPU.
 - **Vercel `api`:** producer only; short-lived ioredis connections; follow current BullMQ serverless producer guidance (avoid leaked connections).
@@ -333,7 +337,7 @@ When picking up worker jobs for these kinds:
 ## Sequencing
 
 1. **Queue + `apps/worker` code** — landed for GitHub sync / `workflow.run`; migrate interim destructive/create jobs when ready.
-2. **Host the worker** on the existing SSH-reachable OCI VM (systemd + env) against the **current** Supabase DB/Auth stack — do not wait for A1 Always Free, the data-plane unwind, or reader.
+2. **Host the worker** on the OCI Oracle Linux VM per [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md) against the **current** Supabase DB/Auth stack — do not wait for A1 Always Free, the data-plane unwind, or reader.
 3. **Supabase unwind** — storage → object store; Postgres → owned DB without RLS; **keep Supabase Auth**. Then vertical/horizontal scale API + worker (replicas, LB) as clients grow.
 4. **`apps/streamer`** when the browser needs live progress / presence beyond current Supabase Realtime and client patterns.
 5. Wire worker → streamer via **events**, not by importing streamer code into the worker process.
@@ -347,7 +351,11 @@ When picking up worker jobs for these kinds:
 - [x] Add `@repo/jobs` (queue names, Zod payloads; Flow helpers later); api produces, worker consumes
 - [x] Design and migrate `job_runs` (parent/child column; FlowProducer later) in Supabase
 - [x] First real job kind + 202 enqueue path from `apps/api` (`github.webhook.ingest`)
-- [ ] Run `apps/worker` on OCI VM (SSH ok; systemd runbook, env/secrets)
+- [x] Worker host runbook (Oracle Linux, Node 22, rsync, systemd) — [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md)
+- [x] First bootstrap + deploy on the live Singapore VM (manual; `alice-worker` active)
+- [x] Host bootstrap script — `scripts/bootstrap-worker-host.sh` (runbook §1)
+- [ ] Terraform invokes `bootstrap-worker-host.sh` after VM create — see runbook TODO
+- [x] CI SSH deploy after GitHub Actions — `.github/actions/deploy-worker` + `deploy_worker` job on `main`
 - [ ] Supabase unwind: owned Postgres (no RLS) + object storage; keep Supabase Auth
 - [ ] Lock streamer approach (Pusher/Ably vs native WS); flesh out `apps/streamer` when needed
 - [ ] Scaffold `apps/reader`; post-commit publisher → worker apply → read model; dual-run cutover
