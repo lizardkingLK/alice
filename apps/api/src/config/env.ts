@@ -30,6 +30,15 @@ const serverSchema = z.object({
   ATLASSIAN_CLIENT_ID: z.string().min(1).optional(),
   ATLASSIAN_CLIENT_SECRET: z.string().min(1).optional(),
   ATLASSIAN_REDIRECT_URI: z.string().min(1).optional(),
+  /** Figma OAuth app credentials — optional until Connect Figma is used. */
+  FIGMA_CLIENT_ID: z.string().min(1).optional(),
+  FIGMA_CLIENT_SECRET: z.string().min(1).optional(),
+  FIGMA_REDIRECT_URI: z.string().min(1).optional(),
+  /** Shared credential/token coordinator rollout switches. Both default off. */
+  FIGMA_SHARED_OAUTH_ENABLED: z.enum(['true', 'false']).default('false'),
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false'),
   /**
    * GitHub App credentials (install identity + webhooks) — optional until
    * App install / webhook handlers consume them.
@@ -76,6 +85,11 @@ const mock: EnvSchemaType = {
   ATLASSIAN_CLIENT_ID: 'mock-atlassian-client-id',
   ATLASSIAN_CLIENT_SECRET: 'mock-atlassian-client-secret',
   ATLASSIAN_REDIRECT_URI: 'http://localhost:5000/api/jira/oauth/callback',
+  FIGMA_CLIENT_ID: 'mock-figma-client-id',
+  FIGMA_CLIENT_SECRET: 'mock-figma-client-secret',
+  FIGMA_REDIRECT_URI: 'http://localhost:5000/api/figma/oauth/callback',
+  FIGMA_SHARED_OAUTH_ENABLED: 'false',
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: 'false',
   GITHUB_APP_ID: '123456',
   // Unset in CI mock — App JWT tests generate keys locally / stub auth helpers.
   GITHUB_APP_PRIVATE_KEY: undefined,
@@ -112,6 +126,12 @@ const processEnv = {
   ATLASSIAN_CLIENT_ID: process.env.ATLASSIAN_CLIENT_ID,
   ATLASSIAN_CLIENT_SECRET: process.env.ATLASSIAN_CLIENT_SECRET,
   ATLASSIAN_REDIRECT_URI: process.env.ATLASSIAN_REDIRECT_URI,
+  FIGMA_CLIENT_ID: process.env.FIGMA_CLIENT_ID,
+  FIGMA_CLIENT_SECRET: process.env.FIGMA_CLIENT_SECRET,
+  FIGMA_REDIRECT_URI: process.env.FIGMA_REDIRECT_URI,
+  FIGMA_SHARED_OAUTH_ENABLED: process.env.FIGMA_SHARED_OAUTH_ENABLED,
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED:
+    process.env.FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED,
   GITHUB_APP_ID: process.env.GITHUB_APP_ID,
   GITHUB_APP_PRIVATE_KEY: process.env.GITHUB_APP_PRIVATE_KEY,
   GITHUB_APP_WEBHOOK_SECRET: process.env.GITHUB_APP_WEBHOOK_SECRET,
