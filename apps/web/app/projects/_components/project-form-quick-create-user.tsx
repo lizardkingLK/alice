@@ -35,6 +35,7 @@ type QuickCreateRole = 'manager' | 'member';
 
 const PENDING_INVITE_MESSAGE =
   'This email is already invited, but they have not finished signup yet. They need to complete the invite before you can add them here.';
+const CREATE_USER_FALLBACK_ERROR = 'Failed to create user.';
 
 type ProjectFormQuickCreateUserProps = {
   readonly open: boolean;
@@ -42,6 +43,30 @@ type ProjectFormQuickCreateUserProps = {
   // eslint-disable-next-line no-unused-vars -- callback docs
   readonly onCreated: (user: User) => void;
 };
+
+function getErrorMessage(error: unknown, fallback = CREATE_USER_FALLBACK_ERROR) {
+  return error instanceof Error ? error.message : fallback;
+}
+
+async function recoverFromCreateRace(
+  email: string,
+  failureMessage: string,
+  // eslint-disable-next-line no-unused-vars -- callback docs
+  onVerified: (user: User) => void,
+  // eslint-disable-next-line no-unused-vars -- callback docs
+  onFailure: (message: string) => void
+) {
+  try {
+    const existing = await resolveUserByEmail(email);
+    if (existing && isProductUsableUser(existing)) {
+      onVerified(existing);
+      return;
+    }
+    onFailure(existing ? PENDING_INVITE_MESSAGE : failureMessage);
+  } catch {
+    onFailure(failureMessage);
+  }
+}
 
 export function ProjectFormQuickCreateUser({
   open,
@@ -119,52 +144,49 @@ export function ProjectFormQuickCreateUser({
       process.env.NEXT_PUBLIC_SITE_URL || globalThis.location.origin;
     const redirectToUrl = `${origin.replace(/\/$/, '')}/auth/callback?next=${encodeURIComponent('/reset-password')}`;
 
-    resolveUserByEmail(trimmedEmail)
-      .then((existing) => {
+    const failWithMessage = (message: string) => {
+      setError(message);
+      setIsPending(false);
+    };
+
+    const submitQuickCreate = async () => {
+      try {
+        const existing = await resolveUserByEmail(trimmedEmail);
         if (existing) {
           if (!isProductUsableUser(existing)) {
-            setError(PENDING_INVITE_MESSAGE);
-            setIsPending(false);
+            failWithMessage(PENDING_INVITE_MESSAGE);
             return;
           }
           finishWithVerifiedUser(existing);
           return;
         }
 
-        return createUser({
+        const user = await createUser({
           name: trimmedName,
           email: trimmedEmail,
           role,
           redirectTo: redirectToUrl,
-        }).then((user) => {
-          finishInviteSent(user.name);
         });
-      })
-      .catch((createError: unknown) => {
-        const message =
-          createError instanceof Error
-            ? createError.message
-            : 'Failed to create user.';
+        finishInviteSent(user.name);
+      } catch (createError: unknown) {
+        const message = getErrorMessage(createError);
         // Race: another create landed between lookup and insert.
         if (/already exists/i.test(message)) {
-          resolveUserByEmail(trimmedEmail)
-            .then((existing) => {
-              if (existing && isProductUsableUser(existing)) {
-                finishWithVerifiedUser(existing);
-                return;
-              }
-              setError(existing ? PENDING_INVITE_MESSAGE : message);
-              setIsPending(false);
-            })
-            .catch(() => {
-              setError(message);
-              setIsPending(false);
-            });
+          await recoverFromCreateRace(
+            trimmedEmail,
+            message,
+            finishWithVerifiedUser,
+            failWithMessage
+          );
           return;
         }
-        setError(message);
-        setIsPending(false);
-      });
+        failWithMessage(message);
+      }
+    };
+
+    submitQuickCreate().catch((unexpectedError: unknown) => {
+      failWithMessage(getErrorMessage(unexpectedError));
+    });
   };
 
   return (

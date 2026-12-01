@@ -240,7 +240,7 @@ function validateMembersStep({
     projectMemberIds.includes(user.id)
   );
   const owner = selectedUsers.find((user) => user.id === selectedOwnerId);
-  if (!owner || owner.role !== 'manager') {
+  if (owner?.role !== 'manager') {
     return 'Project owner must be a manager.';
   }
 
