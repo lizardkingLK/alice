@@ -6,6 +6,7 @@ allowBuilds:
   '@prisma/engines': true
   cypress: true
   esbuild: true
+  msgpackr-extract: false
   prisma: true
 
 # pnpm default minimumReleaseAge is 1440m (1 day). Fresh turbo patches are
