@@ -110,14 +110,14 @@ export function createGithubRouter(deps: GithubRouterDeps) {
   });
 
   /** Phase 5: user OAuth connect retired — App install only. */
-  githubRouter.get('/oauth/start', requireApiAuth, async (_req, res) =>
+  githubRouter.get('/oauth/start', requireApiAuth, (_req, res) =>
     respondGithubOauthRetired(
       res,
       'GitHub user OAuth connect is retired. Use GitHub App install instead.'
     )
   );
 
-  githubRouter.get('/oauth/callback', async (_req, res) =>
+  githubRouter.get('/oauth/callback', (_req, res) =>
     respondGithubOauthRetired(
       res,
       'GitHub user OAuth callback is retired. Use GitHub App install instead.'
