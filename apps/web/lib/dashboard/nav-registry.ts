@@ -14,6 +14,7 @@ import {
   Map,
   Settings,
   Sparkles,
+  StickyNote,
   Timer,
   User,
   Users,
@@ -41,6 +42,7 @@ export const PLATFORM_NAV: readonly DashboardNavItem[] = [
   { path: '/notifications', label: 'Notifications', icon: Bell },
   { path: '/reports', label: 'Reports', icon: FileText },
   { path: '/chat', label: 'Alice', icon: Sparkles },
+  { path: '/notes', label: 'Notes', icon: StickyNote },
   { path: '/views', label: 'Views', icon: Layers },
   { path: '/charts', label: 'Charts', icon: BarChart3 },
 ];
@@ -112,7 +114,7 @@ export function resolveDashboardNavLabel(pathname: string): string {
     return match.label;
   }
   const normalized = normalizeFavoritePathname(pathname);
-  const segment = normalized.split('/').filter(Boolean).at(-1);
+  const segment = normalized.split('/').findLast(Boolean);
   if (!segment) {
     return 'Page';
   }

@@ -1,0 +1,55 @@
+name: Deploy Worker to OCI
+description: >-
+  Runs scripts/deploy-worker.sh (build, pnpm deploy, rsync, systemctl restart).
+  Requires checkout + setup-workspace first. Runtime secrets stay on the VM
+  (/etc/alice/worker.env). See docs/guides/WORKER_HOST_RUNBOOK.md.
+
+inputs:
+  ssh-host:
+    description: VM hostname or IP (secret SSH_HOST_WORKER).
+    required: true
+  ssh-user:
+    description: SSH user for rsync (secret SSH_USER_WORKER, usually opc).
+    required: true
+  ssh-key:
+    description: Private SSH key PEM contents (secret SSH_KEY_WORKER).
+    required: true
+  ssh-port:
+    description: SSH port (SSH_PORT_WORKER).
+    required: false
+    default: '22'
+  remote-path:
+    description: Absolute path on the VM (REMOTE_PATH_WORKER).
+    required: false
+    default: '/opt/alice/worker'
+  service-user:
+    description: OS user for the systemd unit (SERVICE_USER_WORKER).
+    required: false
+    default: 'alice'
+  systemd-unit:
+    description: systemd unit name (SYSTEMD_UNIT_WORKER).
+    required: false
+    default: 'alice-worker'
+  deploy-dir:
+    description: Local pnpm deploy output dir (DEPLOY_DIR_WORKER).
+    required: false
+    default: '/tmp/alice-worker-deploy'
+
+runs:
+  using: composite
+  steps:
+    - name: Deploy worker via scripts/deploy-worker.sh
+      shell: bash
+      env:
+        SSH_HOST_WORKER: ${{ inputs.ssh-host }}
+        SSH_USER_WORKER: ${{ inputs.ssh-user }}
+        SSH_KEY_WORKER: ${{ inputs.ssh-key }}
+        SSH_PORT_WORKER: ${{ inputs.ssh-port }}
+        REMOTE_PATH_WORKER: ${{ inputs.remote-path }}
+        SERVICE_USER_WORKER: ${{ inputs.service-user }}
+        SYSTEMD_UNIT_WORKER: ${{ inputs.systemd-unit }}
+        DEPLOY_DIR_WORKER: ${{ inputs.deploy-dir }}
+      run: |
+        set -euo pipefail
+        chmod +x ./scripts/deploy-worker.sh
+        ./scripts/deploy-worker.sh
