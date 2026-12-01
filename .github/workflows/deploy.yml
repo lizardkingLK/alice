@@ -1,4 +1,4 @@
-name: Continuous Integration & Vercel deployment
+name: Continuous Integration & deployment
 
 on:
   push:
@@ -173,3 +173,29 @@ jobs:
         with:
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
           app: web
+
+  deploy_worker:
+    name: Deploy Worker to OCI
+    needs: [validate_and_test, validate_database]
+    if: >-
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.validate_and_test.result == 'success' &&
+      needs.validate_database.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          node-version: '22'
+
+      - name: Deploy Worker to OCI
+        uses: ./.github/actions/deploy-worker
+        with:
+          ssh-host: ${{ secrets.SSH_HOST_WORKER }}
+          ssh-user: ${{ secrets.SSH_USER_WORKER }}
+          ssh-key: ${{ secrets.SSH_KEY_WORKER }}
