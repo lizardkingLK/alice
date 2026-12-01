@@ -39,7 +39,6 @@ apps/web/content/docs/
 apps/web/content/docs-index.json
 
 # Misc
-# Root-only scratch notes folder (not apps/web/app/notes).
 /notes
 .DS_Store
 *.pem
