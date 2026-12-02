@@ -30,10 +30,27 @@ const serverSchema = z.object({
   ATLASSIAN_CLIENT_ID: z.string().min(1).optional(),
   ATLASSIAN_CLIENT_SECRET: z.string().min(1).optional(),
   ATLASSIAN_REDIRECT_URI: z.string().min(1).optional(),
-  /** GitHub OAuth app credentials — optional until GitHub Connect is used. */
-  GITHUB_CLIENT_ID: z.string().min(1).optional(),
-  GITHUB_CLIENT_SECRET: z.string().min(1).optional(),
-  GITHUB_REDIRECT_URI: z.string().min(1).optional(),
+  /** Figma OAuth app credentials — optional until Connect Figma is used. */
+  FIGMA_CLIENT_ID: z.string().min(1).optional(),
+  FIGMA_CLIENT_SECRET: z.string().min(1).optional(),
+  FIGMA_REDIRECT_URI: z.string().min(1).optional(),
+  /** Shared credential/token coordinator rollout switches. Both default off. */
+  FIGMA_SHARED_OAUTH_ENABLED: z.enum(['true', 'false']).default('false'),
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false'),
+  /**
+   * GitHub App credentials (install identity + webhooks) — optional until
+   * App install / webhook handlers consume them.
+   */
+  GITHUB_APP_ID: z.string().min(1).optional(),
+  GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
+  GITHUB_APP_WEBHOOK_SECRET: z.string().min(1).optional(),
+  /**
+   * Upstash (or local) Redis URL for BullMQ producers — optional until
+   * webhook enqueue / other 202 job paths are enabled.
+   */
+  REDIS_URL: z.string().min(1).optional(),
   /** All cron routes require `Authorization: Bearer <CRON_SECRET>`. */
   CRON_SECRET: z.string().min(1),
   EMAIL_RECONCILIATION_ENABLED: z.enum(['true', 'false']).default('false'),
@@ -68,9 +85,16 @@ const mock: EnvSchemaType = {
   ATLASSIAN_CLIENT_ID: 'mock-atlassian-client-id',
   ATLASSIAN_CLIENT_SECRET: 'mock-atlassian-client-secret',
   ATLASSIAN_REDIRECT_URI: 'http://localhost:5000/api/jira/oauth/callback',
-  GITHUB_CLIENT_ID: 'mock-github-client-id',
-  GITHUB_CLIENT_SECRET: 'mock-github-client-secret',
-  GITHUB_REDIRECT_URI: 'http://localhost:5000/api/github/oauth/callback',
+  FIGMA_CLIENT_ID: 'mock-figma-client-id',
+  FIGMA_CLIENT_SECRET: 'mock-figma-client-secret',
+  FIGMA_REDIRECT_URI: 'http://localhost:5000/api/figma/oauth/callback',
+  FIGMA_SHARED_OAUTH_ENABLED: 'false',
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: 'false',
+  GITHUB_APP_ID: '123456',
+  // Unset in CI mock — App JWT tests generate keys locally / stub auth helpers.
+  GITHUB_APP_PRIVATE_KEY: undefined,
+  GITHUB_APP_WEBHOOK_SECRET: 'ci-github-app-webhook-secret',
+  REDIS_URL: undefined,
   CRON_SECRET: 'mock-cron-secret',
   EMAIL_RECONCILIATION_ENABLED: 'false',
   EMAIL_OUTBOX_PROCESSING_ENABLED: 'false',
@@ -102,9 +126,16 @@ const processEnv = {
   ATLASSIAN_CLIENT_ID: process.env.ATLASSIAN_CLIENT_ID,
   ATLASSIAN_CLIENT_SECRET: process.env.ATLASSIAN_CLIENT_SECRET,
   ATLASSIAN_REDIRECT_URI: process.env.ATLASSIAN_REDIRECT_URI,
-  GITHUB_CLIENT_ID: process.env.GITHUB_CLIENT_ID,
-  GITHUB_CLIENT_SECRET: process.env.GITHUB_CLIENT_SECRET,
-  GITHUB_REDIRECT_URI: process.env.GITHUB_REDIRECT_URI,
+  FIGMA_CLIENT_ID: process.env.FIGMA_CLIENT_ID,
+  FIGMA_CLIENT_SECRET: process.env.FIGMA_CLIENT_SECRET,
+  FIGMA_REDIRECT_URI: process.env.FIGMA_REDIRECT_URI,
+  FIGMA_SHARED_OAUTH_ENABLED: process.env.FIGMA_SHARED_OAUTH_ENABLED,
+  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED:
+    process.env.FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED,
+  GITHUB_APP_ID: process.env.GITHUB_APP_ID,
+  GITHUB_APP_PRIVATE_KEY: process.env.GITHUB_APP_PRIVATE_KEY,
+  GITHUB_APP_WEBHOOK_SECRET: process.env.GITHUB_APP_WEBHOOK_SECRET,
+  REDIS_URL: process.env.REDIS_URL,
   CRON_SECRET: process.env.CRON_SECRET,
   EMAIL_RECONCILIATION_ENABLED: process.env.EMAIL_RECONCILIATION_ENABLED,
   EMAIL_OUTBOX_PROCESSING_ENABLED: process.env.EMAIL_OUTBOX_PROCESSING_ENABLED,

@@ -41,7 +41,7 @@ How the monorepo fits together (apps, auth, deployment).
 - [DI.md](./architecture/DI.md) — Express composition root (`config/composition.ts`) / constructor injection (**Plan**; work-items, sprints, chat, projects, users, teams, profile, savedViews Living)
 - [API_VERSIONING.md](./architecture/API_VERSIONING.md) — Prisma GETs (unused), Zod mutation DTOs, `/api/v1` (**Plan**)
 - [DATA_RETRIEVAL.md](./architecture/DATA_RETRIEVAL.md) — app toggle: RSC supabase-js vs Express Prisma GETs (**Plan**)
-- [WORKER_AND_STREAMER.md](./architecture/WORKER_AND_STREAMER.md) — `apps/worker` + `apps/streamer`; BullMQ + Upstash Redis; parent/child jobs (**Plan**)
+- [WORKER_STREAMER_AND_READER.md](./architecture/WORKER_STREAMER_AND_READER.md) — `apps/worker` + `apps/streamer` + `apps/reader`; BullMQ + Upstash; hosting/scale; charts Tier 2–3 (**Partial**)
 
 ### Features
 
@@ -104,7 +104,8 @@ How we work day to day.
 - [DEBUGGING.md](./guides/DEBUGGING.md) — IDE debug configs
 - [SEO.md](./guides/SEO.md) — metadata, sitemap, robots
 - [SONAR.md](./guides/SONAR.md) — SonarQube / SonarCloud
-- [INFRASTRUCTURE.md](./guides/INFRASTRUCTURE.md) — infra notes (AWS / Terraform)
+- [INFRASTRUCTURE.md](./guides/INFRASTRUCTURE.md) — infra notes (legacy AWS sketch)
+- [WORKER_HOST_RUNBOOK.md](./guides/WORKER_HOST_RUNBOOK.md) — OCI Oracle Linux worker: Node 22, rsync, systemd (**Living**)
 
 ---
 
