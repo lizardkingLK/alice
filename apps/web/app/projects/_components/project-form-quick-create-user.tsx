@@ -44,7 +44,10 @@ type ProjectFormQuickCreateUserProps = {
   readonly onCreated: (user: User) => void;
 };
 
-function getErrorMessage(error: unknown, fallback = CREATE_USER_FALLBACK_ERROR) {
+function getErrorMessage(
+  error: unknown,
+  fallback = CREATE_USER_FALLBACK_ERROR
+) {
   return error instanceof Error ? error.message : fallback;
 }
 

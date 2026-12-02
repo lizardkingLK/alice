@@ -103,7 +103,8 @@ function requiredEnvHints(): string {
     '- NEXT_PUBLIC_SUPABASE_ANON_KEY',
     '- NEXT_PUBLIC_PUSHER_KEY',
     '- NEXT_PUBLIC_PUSHER_CLUSTER',
-    'Optional (warn only): NEXT_PUBLIC_SITE_URL, SUPABASE_SERVICE_ROLE_KEY (server secret in Vercel, not in sample.env).',
+    'Optional (warn only): NEXT_PUBLIC_SITE_URL.',
+    'Server-only (Vercel / .env.production, never NEXT_PUBLIC_): SUPABASE_SERVICE_ROLE_KEY, SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET.',
   ].join(' ');
 }
 
