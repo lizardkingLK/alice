@@ -38,8 +38,9 @@ yarn-error.log*
 apps/web/content/docs/
 apps/web/content/docs-index.json
 
-# Misc
-/notes
+# Local scratch (secrets, env stamps, notes, screenshots, todos, …)
+/misc
+
 .DS_Store
 *.pem
 .vercel

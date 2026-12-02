@@ -105,6 +105,22 @@ sudo chmod 750 /etc/alice
 
 ### 1.4 Environment file
 
+Prefer the **manual** laptop script (not used by CI). It probes SSH, writes
+only keys listed in `apps/worker/sample.env`, and installs
+`/etc/alice/worker.env` as `root:alice` mode `640`. It does **not** restart
+the unit — run deploy (or `systemctl restart`) afterward.
+
+```bash
+cp apps/worker/sample.env apps/worker/.env.production   # once, then fill
+SSH_HOST_WORKER=YOUR_VM_IP \
+SSH_USER_WORKER=opc \
+SSH_KEY_FILE_WORKER=/path/to/oracle-vm-alice-worker.key \
+./scripts/worker-env-push.sh
+# optional: ./scripts/worker-env-push.sh --dry-run
+```
+
+Hand-edit on the VM if you prefer:
+
 ```bash
 sudo tee /etc/alice/worker.env >/dev/null <<'EOF'
 PORT=5001
@@ -305,6 +321,8 @@ Optional script env: `SSH_PORT_WORKER`, `REMOTE_PATH_WORKER`,
 `SERVICE_USER_WORKER`, `SYSTEMD_UNIT_WORKER`, `DEPLOY_DIR_WORKER`.
 
 Keep `/etc/alice/worker.env` on the VM only — CI does not upload app secrets.
+Update that file from your laptop with `./scripts/worker-env-push.sh` (§1.4)
+when the VM is powered on and SSH-reachable; do not wire that into deploy.
 
 ---
 
@@ -321,4 +339,5 @@ themselves.
 
 - IaC sketch (A1): [infrastructure/README.md](../../infrastructure/README.md)
 - Worker env template: `apps/worker/sample.env`
+- Manual env push: `scripts/worker-env-push.sh`
 - Architecture: [WORKER_STREAMER_AND_READER.md](../architecture/WORKER_STREAMER_AND_READER.md)
