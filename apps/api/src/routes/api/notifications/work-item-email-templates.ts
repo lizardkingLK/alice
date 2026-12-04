@@ -1,4 +1,4 @@
-import type { EmailMessage } from '../../../lib/email/email-transport';
+import type { HtmlEmailMessage } from '../../../lib/email/email-transport';
 import {
   buildValidatedFrontendUrl,
   escapeEmailHtml,
@@ -28,7 +28,7 @@ type EmailContent = {
 
 function renderEmail(
   content: EmailContent
-): Pick<EmailMessage, 'text' | 'html'> {
+): Pick<HtmlEmailMessage, 'text' | 'html'> {
   const text = [
     `Hello ${content.greetingName},`,
     '',
@@ -61,7 +61,7 @@ function buildWorkItemEmail(
   input: BaseWorkItemEmailInput,
   kind: string,
   content: Omit<EmailContent, 'greetingName' | 'actionUrl'>
-): EmailMessage {
+): HtmlEmailMessage {
   const to = normalizeEmailAddress(input.recipientEmail);
   const greetingName = normalizeEmailDisplayText(input.recipientName, 'there');
   const actionUrl = buildValidatedFrontendUrl(input.frontendUrl, [
@@ -70,6 +70,7 @@ function buildWorkItemEmail(
   ]);
   const rendered = renderEmail({ ...content, greetingName, actionUrl });
   return {
+    kind: 'html',
     to,
     subject: content.subject,
     ...rendered,
@@ -79,7 +80,7 @@ function buildWorkItemEmail(
 
 export function buildWorkItemAssignmentEmail(
   input: BaseWorkItemEmailInput
-): EmailMessage {
+): HtmlEmailMessage {
   const actor = normalizeEmailDisplayText(input.actorName, 'A teammate');
   const title = normalizeEmailDisplayText(input.workItemTitle, 'a work item');
   return buildWorkItemEmail(input, 'work-item-assignment', {
@@ -92,7 +93,7 @@ export function buildWorkItemAssignmentEmail(
 
 export function buildWorkItemReassignmentEmail(
   input: BaseWorkItemEmailInput & { readonly newAssigneeName?: string | null }
-): EmailMessage {
+): HtmlEmailMessage {
   const actor = normalizeEmailDisplayText(input.actorName, 'A teammate');
   const title = normalizeEmailDisplayText(input.workItemTitle, 'a work item');
   const newAssignee = input.newAssigneeName
@@ -114,7 +115,7 @@ export function buildWorkItemStatusChangeEmail(
     readonly previousStatus: string;
     readonly nextStatus: string;
   }
-): EmailMessage {
+): HtmlEmailMessage {
   const actor = normalizeEmailDisplayText(input.actorName, 'A teammate');
   const title = normalizeEmailDisplayText(input.workItemTitle, 'a work item');
   const previousStatus = normalizeEmailDisplayText(
@@ -146,7 +147,7 @@ export function buildWeeklyProjectReportEmail(input: {
   readonly statusSummary?: Readonly<Record<string, number>>;
   readonly frontendUrl: string;
   readonly notificationId: string;
-}): EmailMessage {
+}): HtmlEmailMessage {
   const to = normalizeEmailAddress(input.recipientEmail);
   const greetingName = normalizeEmailDisplayText(input.recipientName, 'there');
   const projectName = normalizeEmailDisplayText(
@@ -183,6 +184,7 @@ export function buildWeeklyProjectReportEmail(input: {
     actionUrl,
   };
   return {
+    kind: 'html',
     to,
     subject: content.subject,
     ...renderEmail(content),

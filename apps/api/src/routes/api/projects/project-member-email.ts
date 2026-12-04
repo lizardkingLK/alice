@@ -1,7 +1,7 @@
 import {
   EmailTransportError,
-  type EmailMessage,
   type EmailTransport,
+  type HtmlEmailMessage,
 } from '../../../lib/email/email-transport';
 import {
   buildAliceBrandLogoUrl,
@@ -13,7 +13,7 @@ import {
 } from '../../../lib/email/email-content';
 import { buildEmailIdempotencyKey } from '../../../lib/email/email-delivery-policy';
 
-export type ProjectMemberEmailMessage = EmailMessage;
+export type ProjectMemberEmailMessage = HtmlEmailMessage;
 export type ProjectMemberEmailSender = EmailTransport;
 
 type ProjectMemberEmailInput = {
@@ -137,7 +137,29 @@ export function buildProjectMemberAddedEmail(
   </body>
 </html>`;
 
-  return { to, subject, text, html, idempotencyKey };
+  return { kind: 'html', to, subject, text, html, idempotencyKey };
+}
+
+function buildResendRequestBody(
+  from: string,
+  message: Parameters<EmailTransport['send']>[0]
+) {
+  const recipient = { from, to: [message.to] };
+  if (message.kind === 'resend-template') {
+    return {
+      ...recipient,
+      template: {
+        id: message.templateAlias,
+        variables: message.templateVariables,
+      },
+    };
+  }
+  return {
+    ...recipient,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  };
 }
 
 export function createResendEmailTransport(
@@ -173,13 +195,7 @@ export function createResendEmailTransport(
             'Content-Type': 'application/json',
             'Idempotency-Key': message.idempotencyKey,
           },
-          body: JSON.stringify({
-            from,
-            to: [message.to],
-            subject: message.subject,
-            text: message.text,
-            html: message.html,
-          }),
+          body: JSON.stringify(buildResendRequestBody(from, message)),
           signal: controller.signal,
         });
 

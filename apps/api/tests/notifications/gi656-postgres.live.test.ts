@@ -266,6 +266,7 @@ describeLive.sequential('GI-656 PostgreSQL integration', () => {
       fakeTransport,
       {
         build: (item) => ({
+          kind: 'html',
           to: item.recipientEmail,
           subject: 'fake',
           text: 'fake',

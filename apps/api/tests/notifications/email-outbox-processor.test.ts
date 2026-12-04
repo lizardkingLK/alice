@@ -64,6 +64,7 @@ describe('EmailOutboxProcessor', () => {
     markDead.mockResolvedValue(true);
     send.mockResolvedValue(undefined);
     build.mockReturnValue({
+      kind: 'html',
       to: 'member@example.com',
       subject: 'Assigned',
       text: 'Assigned',

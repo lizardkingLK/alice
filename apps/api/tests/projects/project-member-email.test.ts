@@ -39,6 +39,7 @@ describe('project member email template', () => {
 
     expect(message).toEqual(
       expect.objectContaining({
+        kind: 'html',
         to: 'member@example.com',
         subject: 'Added to Apollo on Alice',
       })
