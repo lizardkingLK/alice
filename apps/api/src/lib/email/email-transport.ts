@@ -1,6 +1,8 @@
 type BaseEmailMessage = {
   readonly to: string;
   readonly idempotencyKey: string;
+  /** Persisted sender override for retry-stable outbox requests. */
+  readonly from?: string | null;
 };
 
 export type HtmlEmailMessage = BaseEmailMessage & {

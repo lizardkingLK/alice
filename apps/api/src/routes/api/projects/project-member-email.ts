@@ -166,12 +166,16 @@ export function createResendEmailTransport(
   config: ResendEmailTransportConfig
 ): EmailTransport {
   const apiKey = validResendSetting(config.apiKey);
-  const from = validResendSetting(config.from);
+  const configuredFrom = validResendSetting(config.from);
   const timeoutMs = config.timeoutMs ?? RESEND_TIMEOUT_MS;
   const fetchImplementation = config.fetchImplementation ?? globalThis.fetch;
 
   return {
     async send(message) {
+      const from =
+        message.from === undefined
+          ? configuredFrom
+          : validResendSetting(message.from ?? undefined);
       if (!apiKey || !from) {
         if (config.missingConfiguration !== 'skip') {
           throw new EmailTransportError(

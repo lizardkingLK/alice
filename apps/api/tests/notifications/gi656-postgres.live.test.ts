@@ -25,6 +25,7 @@ import {
 } from '../helpers/gi656-postgres-test-target';
 import type { EmailTransport } from '../../src/lib/email/email-transport';
 import { TEST_USER } from '../factories/user.fixture';
+import { NOTIFICATION_EMAIL_DELIVERY_PROFILES } from '../../src/routes/api/notifications/notification-email-delivery';
 
 const liveEnabled = gi656PostgresTestsEnabled();
 // Deliberately validate during collection, before beforeAll constructs a client.
@@ -327,6 +328,62 @@ describeLive.sequential('GI-656 PostgreSQL integration', () => {
       leaseUntil: new Date(now.getTime() + 60_000),
     });
     expect(recovered.map((item) => item.id)).toContain(a[0]!.id);
+  });
+
+  it('persists the winning delivery profile across concurrent upserts', async () => {
+    const data = await scenario('delivery-profile');
+    const notification = await createNotification(
+      data.ownerId,
+      data.workItemId,
+      'delivery-profile'
+    );
+    const baseConfig = {
+      frontendUrl: 'https://alice.example',
+      sender: 'Alice <notifications@example.com>',
+    } as const;
+    const legacyRepository = new PrismaEmailOutboxRepository(client, {
+      ...baseConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+    });
+    const hostedRepository = new PrismaEmailOutboxRepository(client, {
+      ...baseConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+    });
+    const input = {
+      notificationId: notification.id,
+      template: EmailTemplate.work_item_assignment,
+      payload: assignmentEvent(data.workItemId).payload,
+    } as const;
+
+    await Promise.all([
+      legacyRepository.createForNotification(input),
+      hostedRepository.createForNotification(input),
+    ]);
+    const inserted = await client.email_outbox.findUniqueOrThrow({
+      where: { notification_id: notification.id },
+    });
+    const insertedPayload = inserted.payload as Record<string, unknown>;
+    const insertedDelivery = insertedPayload._delivery as Record<
+      string,
+      unknown
+    >;
+    expect(Object.values(NOTIFICATION_EMAIL_DELIVERY_PROFILES)).toContain(
+      insertedDelivery.profile
+    );
+    expect(inserted.idempotency_key).toBe(
+      `work-item-assignment:${notification.id}`
+    );
+
+    await (
+      insertedDelivery.profile === NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted
+        ? legacyRepository
+        : hostedRepository
+    ).createForNotification(input);
+    const afterRetry = await client.email_outbox.findUniqueOrThrow({
+      where: { notification_id: notification.id },
+    });
+    expect(afterRetry.payload).toEqual(inserted.payload);
+    expect(afterRetry.idempotency_key).toBe(inserted.idempotency_key);
   });
 
   it('shares one canonical project/week snapshot across concurrent weekly runs', async () => {

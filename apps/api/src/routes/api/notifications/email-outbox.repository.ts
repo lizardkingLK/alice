@@ -1,4 +1,3 @@
-import { buildEmailIdempotencyKey } from '../../../lib/email/email-delivery-policy';
 import { prisma } from '../../../lib/prisma';
 import {
   EmailOutboxStatus,
@@ -14,6 +13,12 @@ import type {
   ClaimedEmailOutboxItem,
   EmailOutboxRepository,
 } from './email-outbox-processor';
+import {
+  buildNotificationProviderIdempotencyKey,
+  createNotificationEmailDeliveryMetadata,
+  NOTIFICATION_EMAIL_DELIVERY_PROFILES,
+  type NotificationEmailDeliveryProfile,
+} from './notification-email-delivery';
 
 type EmailOutboxPrismaClient = Pick<
   typeof prisma,
@@ -24,6 +29,17 @@ type CreateOutboxInput = {
   readonly notificationId: string;
   readonly template: EmailTemplate;
   readonly payload: Prisma.JsonObject;
+};
+
+export type NotificationEmailDeliveryConfig = {
+  readonly profile: NotificationEmailDeliveryProfile;
+  readonly frontendUrl: string;
+  readonly sender?: string;
+};
+
+const DEFAULT_DELIVERY_CONFIG: NotificationEmailDeliveryConfig = {
+  profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+  frontendUrl: 'http://localhost:3000',
 };
 
 type ClaimedOutboxRow = {
@@ -101,7 +117,10 @@ function toClaimedItem(row: ClaimedOutboxRow): ClaimedEmailOutboxItem {
 }
 
 export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
-  constructor(private readonly client: EmailOutboxPrismaClient = prisma) {}
+  constructor(
+    private readonly client: EmailOutboxPrismaClient = prisma,
+    private readonly deliveryConfig: NotificationEmailDeliveryConfig = DEFAULT_DELIVERY_CONFIG
+  ) {}
 
   async createForNotification(
     input: CreateOutboxInput
@@ -246,8 +265,11 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
         payload: {
           ...input.payload,
           recipientName: recipient.name,
+          _delivery: createNotificationEmailDeliveryMetadata(
+            this.deliveryConfig
+          ),
         },
-        idempotency_key: buildEmailIdempotencyKey(
+        idempotency_key: buildNotificationProviderIdempotencyKey(
           input.template,
           input.notificationId
         ),
@@ -322,8 +344,11 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
         payload: {
           invalidSnapshot: input.payload,
           recipientName: recipient.name,
+          _delivery: createNotificationEmailDeliveryMetadata(
+            this.deliveryConfig
+          ),
         },
-        idempotency_key: buildEmailIdempotencyKey(
+        idempotency_key: buildNotificationProviderIdempotencyKey(
           input.template,
           input.notificationId
         ),

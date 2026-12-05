@@ -142,4 +142,62 @@ describe('Resend email transport serialization', () => {
       'Idempotency-Key': message.idempotencyKey,
     });
   });
+
+  it('uses a persisted sender override instead of mutable transport configuration', async () => {
+    const firstFetch = vi.fn(
+      async (_input: FetchInput, _init?: RequestInit) =>
+        new Response(null, { status: 202 })
+    );
+    const secondFetch = vi.fn(
+      async (_input: FetchInput, _init?: RequestInit) =>
+        new Response(null, { status: 202 })
+    );
+    const message: ResendHostedTemplateMessage = {
+      kind: 'resend-template',
+      to: 'member@example.com',
+      from: 'Persisted <notifications@example.com>',
+      templateAlias: 'work-item-assignment',
+      templateVariables: { RECIPIENT_NAME: 'Taylor' },
+      idempotencyKey: 'work-item-assignment:notification-5',
+    };
+
+    await createResendEmailTransport({
+      apiKey: 'first-key',
+      from: 'Changed One <changed-one@example.com>',
+      fetchImplementation: firstFetch as typeof fetch,
+    }).send(message);
+    await createResendEmailTransport({
+      apiKey: 'second-key',
+      from: 'Changed Two <changed-two@example.com>',
+      fetchImplementation: secondFetch as typeof fetch,
+    }).send(message);
+
+    expect(firstFetch.mock.calls[0]![1]!.body).toBe(
+      secondFetch.mock.calls[0]![1]!.body
+    );
+    expect(
+      JSON.parse(String(firstFetch.mock.calls[0]![1]!.body))
+    ).toMatchObject({ from: 'Persisted <notifications@example.com>' });
+  });
+
+  it('fails safely when a persisted sender is unavailable', async () => {
+    const fetchMock = vi.fn();
+    const transport = createResendEmailTransport({
+      apiKey: 'test-resend-api-key',
+      from: 'Changed <changed@example.com>',
+      fetchImplementation: fetchMock as typeof fetch,
+    });
+
+    await expect(
+      transport.send({
+        kind: 'resend-template',
+        to: 'member@example.com',
+        from: null,
+        templateAlias: 'work-item-assignment',
+        templateVariables: { RECIPIENT_NAME: 'Taylor' },
+        idempotencyKey: 'work-item-assignment:notification-6',
+      })
+    ).rejects.toThrow('Resend email delivery is not configured.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

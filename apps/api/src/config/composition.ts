@@ -45,6 +45,7 @@ import { PrismaEmailOutboxRepository } from '../routes/api/notifications/email-o
 import { NotificationEmailReconciler } from '../routes/api/notifications/notification-email-reconciler';
 import { EmailOutboxProcessor } from '../routes/api/notifications/email-outbox-processor';
 import { StoredEventOutboxEmailFactory } from '../routes/api/notifications/outbox-email-factory';
+import { selectNotificationEmailDeliveryProfile } from '../routes/api/notifications/notification-email-delivery';
 import {
   PrismaWeeklyProjectReportStore,
   WeeklyProjectReportGenerator,
@@ -228,7 +229,13 @@ function createNotificationsConfig(
   accessRequestsService: AccessRequestsService
 ) {
   const notificationsRepository = new NotificationsRepository(supabase);
-  const emailOutboxRepository = new PrismaEmailOutboxRepository();
+  const emailOutboxRepository = new PrismaEmailOutboxRepository(undefined, {
+    profile: selectNotificationEmailDeliveryProfile(
+      env.RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED === 'true'
+    ),
+    frontendUrl: env.FRONTEND_URL,
+    sender: env.TRANSACTIONAL_EMAIL_FROM,
+  });
   const notificationsService = new NotificationsService(
     notificationsRepository,
     emailOutboxRepository

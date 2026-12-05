@@ -11,13 +11,44 @@ import {
   buildWorkItemStatusChangeEmail,
   buildWeeklyProjectReportEmail,
 } from './work-item-email-templates';
+import { buildHostedNotificationEmail } from './hosted-notification-email-templates';
+import {
+  buildNotificationProviderIdempotencyKey,
+  NOTIFICATION_EMAIL_DELIVERY_PROFILES,
+  parseNotificationEmailDeliveryMetadata,
+  type NotificationEmailDeliveryMetadata,
+} from './notification-email-delivery';
+import {
+  parseNotificationEmailEvent,
+  type NotificationEmailEvent,
+} from './notification-email-events';
 
-const basePayload = z.object({
-  recipientName: z.string(),
-  actorName: z.string(),
-  workItemId: z.string().min(1),
-  workItemTitle: z.string(),
-});
+const storedPayloadSchema = z
+  .object({
+    recipientName: z.string(),
+    _delivery: z.unknown().optional(),
+  })
+  .loose();
+
+type ParsedStoredPayload = {
+  readonly recipientName: string;
+  readonly event: NotificationEmailEvent;
+  readonly delivery: NotificationEmailDeliveryMetadata | null;
+};
+
+function parseStoredPayload(item: ClaimedEmailOutboxItem): ParsedStoredPayload {
+  const stored = storedPayloadSchema.parse(item.payload);
+  const { recipientName, _delivery: rawDelivery, ...eventPayload } = stored;
+  const delivery = Object.hasOwn(stored, '_delivery')
+    ? parseNotificationEmailDeliveryMetadata(rawDelivery)
+    : null;
+  const event = parseNotificationEmailEvent({
+    version: 1,
+    template: item.template,
+    payload: eventPayload,
+  });
+  return { recipientName, event, delivery };
+}
 
 export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
   constructor(private readonly frontendUrl: string) {}
@@ -26,64 +57,82 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
     if (!item.notificationId) {
       throw new Error('Notification email snapshot has no notification id.');
     }
+    const stored = parseStoredPayload(item);
+    const frontendUrl = stored.delivery?.frontendUrl ?? this.frontendUrl;
     const common = {
       recipientEmail: item.recipientEmail,
-      frontendUrl: this.frontendUrl,
+      recipientName: stored.recipientName,
+      frontendUrl,
       notificationId: item.notificationId,
     };
 
-    switch (item.template) {
+    if (
+      stored.delivery?.profile === NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted
+    ) {
+      return this.withPersistedDelivery(
+        buildHostedNotificationEmail({ ...common, event: stored.event }),
+        item,
+        stored.delivery
+      );
+    }
+
+    let message: EmailMessage;
+    switch (stored.event.template) {
       case EmailTemplate.work_item_assignment:
-        return buildWorkItemAssignmentEmail({
+        message = buildWorkItemAssignmentEmail({
           ...common,
-          ...basePayload.strict().parse(item.payload),
+          ...stored.event.payload,
         });
+        break;
       case EmailTemplate.work_item_reassignment:
-        return buildWorkItemReassignmentEmail({
+        message = buildWorkItemReassignmentEmail({
           ...common,
-          ...basePayload
-            .extend({ newAssigneeName: z.string().nullable().optional() })
-            .strict()
-            .parse(item.payload),
+          ...stored.event.payload,
         });
+        break;
       case EmailTemplate.work_item_status_change:
-        return buildWorkItemStatusChangeEmail({
+        message = buildWorkItemStatusChangeEmail({
           ...common,
-          ...basePayload
-            .extend({ previousStatus: z.string(), nextStatus: z.string() })
-            .strict()
-            .parse(item.payload),
+          ...stored.event.payload,
         });
+        break;
       case EmailTemplate.weekly_project_report: {
-        const payload = z
-          .object({
-            recipientName: z.string(),
-            projectId: z.string().min(1),
-            projectName: z.string(),
-            weekLabel: z.string(),
-            completedThisWeekCount: z.number().int().nonnegative(),
-            createdCount: z.number().int().nonnegative(),
-            overdueCount: z.number().int().nonnegative(),
-            pendingCount: z.number().int().nonnegative(),
-            progressPercent: z.number().int().min(0).max(100),
-            statusSummary: z.record(z.string(), z.number().int().nonnegative()),
-            periodStart: z.string(),
-            periodEnd: z.string(),
-            totalCount: z.number().int().nonnegative(),
-            completedCount: z.number().int().nonnegative(),
-          })
-          .strict()
-          .parse(item.payload);
-        return buildWeeklyProjectReportEmail({
+        message = buildWeeklyProjectReportEmail({
           ...common,
-          ...payload,
-          completedCount: payload.completedThisWeekCount,
+          ...stored.event.payload,
+          completedCount: stored.event.payload.completedThisWeekCount,
         });
+        break;
       }
       default:
         throw new Error(
           `Unsupported notification email template: ${item.template}`
         );
     }
+
+    return stored.delivery
+      ? this.withPersistedDelivery(message, item, stored.delivery)
+      : message;
+  }
+
+  private withPersistedDelivery(
+    message: EmailMessage,
+    item: ClaimedEmailOutboxItem,
+    delivery: NotificationEmailDeliveryMetadata
+  ): EmailMessage {
+    const expectedKey = buildNotificationProviderIdempotencyKey(
+      item.template as EmailTemplate,
+      item.notificationId!
+    );
+    if (item.idempotencyKey !== expectedKey) {
+      throw new Error(
+        'Notification email provider idempotency key is invalid.'
+      );
+    }
+    return {
+      ...message,
+      from: delivery.sender,
+      idempotencyKey: item.idempotencyKey,
+    };
   }
 }

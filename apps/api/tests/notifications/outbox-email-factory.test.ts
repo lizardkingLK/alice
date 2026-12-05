@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EmailTemplate } from '@repo/types/prisma';
 import { StoredEventOutboxEmailFactory } from '../../src/routes/api/notifications/outbox-email-factory';
 import type { ClaimedEmailOutboxItem } from '../../src/routes/api/notifications/email-outbox-processor';
+import { NOTIFICATION_EMAIL_DELIVERY_PROFILES } from '../../src/routes/api/notifications/notification-email-delivery';
 
 const item: ClaimedEmailOutboxItem = {
   id: 'outbox-1',
@@ -14,7 +15,7 @@ const item: ClaimedEmailOutboxItem = {
     actorName: 'Snapshot actor',
     workItemId: 'work-item-1',
     workItemTitle: 'Snapshot title',
-    previousStatus: 'To do',
+    previousStatus: 'ToDo',
     nextStatus: 'Done',
   },
   idempotencyKey:
@@ -30,8 +31,12 @@ describe('StoredEventOutboxEmailFactory', () => {
     ).build(item);
 
     expect(email.text).toContain('Snapshot actor changed "Snapshot title"');
-    expect(email.text).toContain('from To do to Done');
+    expect(email.text).toContain('from ToDo to Done');
     expect(email.text).toContain('/work-items/work-item-1');
+    expect(email.kind).toBe('html');
+    expect(email.idempotencyKey).toBe(
+      `work-item-status-change:${item.notificationId}`
+    );
   });
 
   it('renders a weekly report from its stored aggregate snapshot', () => {
@@ -75,5 +80,118 @@ describe('StoredEventOutboxEmailFactory', () => {
         },
       })
     ).toThrow();
+  });
+
+  it('uses the persisted hosted profile after current configuration changes', () => {
+    const email = new StoredEventOutboxEmailFactory(
+      'https://changed.example'
+    ).build({
+      ...item,
+      idempotencyKey: `work-item-status-change:${item.notificationId}`,
+      payload: {
+        ...(item.payload as object),
+        _delivery: {
+          profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+          frontendUrl: 'https://persisted.example',
+          sender: 'Persisted <notifications@example.com>',
+        },
+      },
+    });
+
+    expect(email).toMatchObject({
+      kind: 'resend-template',
+      templateAlias: 'work-item-status-change',
+      from: 'Persisted <notifications@example.com>',
+      idempotencyKey: `work-item-status-change:${item.notificationId}`,
+      templateVariables: {
+        ACTION_URL: 'https://persisted.example/work-items/work-item-1',
+      },
+    });
+  });
+
+  it('uses the persisted legacy profile after hosted delivery is enabled', () => {
+    const email = new StoredEventOutboxEmailFactory(
+      'https://changed.example'
+    ).build({
+      ...item,
+      idempotencyKey: `work-item-status-change:${item.notificationId}`,
+      payload: {
+        ...(item.payload as object),
+        _delivery: {
+          profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+          frontendUrl: 'https://persisted.example',
+          sender: 'Persisted <notifications@example.com>',
+        },
+      },
+    });
+
+    expect(email.kind).toBe('html');
+    expect(email.from).toBe('Persisted <notifications@example.com>');
+    expect(email.html).toContain(
+      'https://persisted.example/work-items/work-item-1'
+    );
+  });
+
+  it.each([
+    null,
+    {},
+    { profile: 'unsupported_v1' },
+    {
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+      frontendUrl: 'https://alice.example',
+      sender: null,
+      unexpected: true,
+    },
+  ])(
+    'rejects malformed delivery metadata without falling back (%j)',
+    (delivery) => {
+      const factory = new StoredEventOutboxEmailFactory(
+        'https://alice.example'
+      );
+      expect(() =>
+        factory.build({
+          ...item,
+          payload: { ...(item.payload as object), _delivery: delivery },
+        })
+      ).toThrow();
+    }
+  );
+
+  it('rejects a mismatched persisted provider idempotency key', () => {
+    const factory = new StoredEventOutboxEmailFactory('https://alice.example');
+    expect(() =>
+      factory.build({
+        ...item,
+        payload: {
+          ...(item.payload as object),
+          _delivery: {
+            profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+            frontendUrl: 'https://alice.example',
+            sender: null,
+          },
+        },
+      })
+    ).toThrow('Notification email provider idempotency key is invalid.');
+  });
+
+  it('builds an identical hosted request input across retry-time config changes', () => {
+    const claimed = {
+      ...item,
+      idempotencyKey: `work-item-status-change:${item.notificationId}`,
+      payload: {
+        ...(item.payload as object),
+        _delivery: {
+          profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+          frontendUrl: 'https://persisted.example',
+          sender: 'Persisted <notifications@example.com>',
+        },
+      },
+    };
+
+    expect(
+      new StoredEventOutboxEmailFactory('https://first.example').build(claimed)
+    ).toEqual(
+      new StoredEventOutboxEmailFactory('https://second.example').build(claimed)
+    );
   });
 });

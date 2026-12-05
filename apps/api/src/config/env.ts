@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
-const serverSchema = z.object({
+export const serverSchema = z.object({
   PORT: z.coerce.number(),
   FRONTEND_URL: z.string().min(1),
   // Blank values are treated as unconfigured by the Resend adapter so an
   // optional email integration cannot prevent the API from starting.
   RESEND_API_KEY: z.string().optional(),
   TRANSACTIONAL_EMAIL_FROM: z.string().optional(),
+  RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false'),
   SUPABASE_URL: z.url(),
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
@@ -67,6 +70,7 @@ const mock: EnvSchemaType = {
   FRONTEND_URL: 'http://localhost:3000',
   RESEND_API_KEY: undefined,
   TRANSACTIONAL_EMAIL_FROM: undefined,
+  RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: 'false',
   SUPABASE_URL: 'https://supabase.co',
   SUPABASE_ANON_KEY: 'mock',
   SUPABASE_SERVICE_ROLE_KEY: 'mock',
@@ -107,6 +111,8 @@ const processEnv = {
   FRONTEND_URL: process.env.FRONTEND_URL,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
   TRANSACTIONAL_EMAIL_FROM: process.env.TRANSACTIONAL_EMAIL_FROM,
+  RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED:
+    process.env.RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED,
   SUPABASE_URL: process.env.SUPABASE_URL,
   SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,

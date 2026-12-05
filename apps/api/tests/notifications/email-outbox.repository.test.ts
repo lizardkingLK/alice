@@ -9,6 +9,7 @@ import {
   NotificationType,
 } from '@repo/types/prisma';
 import { PrismaEmailOutboxRepository } from '../../src/routes/api/notifications/email-outbox.repository';
+import { NOTIFICATION_EMAIL_DELIVERY_PROFILES } from '../../src/routes/api/notifications/notification-email-delivery';
 
 const notificationId = '11111111-1111-4111-8111-111111111111';
 
@@ -25,7 +26,15 @@ describe('PrismaEmailOutboxRepository', () => {
     email_outbox: { upsert: outboxUpsert, updateMany: outboxUpdateMany },
   };
 
-  const repository = new PrismaEmailOutboxRepository(client as never);
+  const legacyDeliveryConfig = {
+    profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+    frontendUrl: 'https://alice.example',
+    sender: 'Alice <notifications@example.com>',
+  } as const;
+  const repository = new PrismaEmailOutboxRepository(
+    client as never,
+    legacyDeliveryConfig
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -61,14 +70,94 @@ describe('PrismaEmailOutboxRepository', () => {
         user_id: 'user-1',
         recipient_email: 'member@example.com',
         template: EmailTemplate.work_item_assignment,
-        idempotency_key: `work_item_assignment:${notificationId}`,
+        idempotency_key: `work-item-assignment:${notificationId}`,
         payload: {
           workItemId: 'work-item-1',
           recipientName: 'Taylor',
+          _delivery: {
+            profile: 'legacy_html_v1',
+            frontendUrl: 'https://alice.example/',
+            sender: 'Alice <notifications@example.com>',
+          },
         },
       }),
       select: { id: true },
     });
+  });
+
+  it('selects hosted delivery only for newly inserted rows', async () => {
+    const hostedRepository = new PrismaEmailOutboxRepository(client as never, {
+      ...legacyDeliveryConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+    });
+
+    await hostedRepository.createForNotification({
+      notificationId,
+      template: EmailTemplate.work_item_assignment,
+      payload: { workItemId: 'work-item-1' },
+    });
+
+    expect(outboxUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: {},
+        create: expect.objectContaining({
+          idempotency_key: `work-item-assignment:${notificationId}`,
+          payload: expect.objectContaining({
+            _delivery: expect.objectContaining({
+              profile: 'resend_hosted_v1',
+            }),
+          }),
+        }),
+      })
+    );
+  });
+
+  it('does not overwrite the first profile during concurrent upserts', async () => {
+    let persistedCreate: Record<string, unknown> | undefined;
+    outboxUpsert.mockImplementation(
+      async (input: {
+        create: Record<string, unknown>;
+        update: Record<string, unknown>;
+      }) => {
+        persistedCreate ??= structuredClone(input.create);
+        Object.assign(persistedCreate, input.update);
+        return { id: 'outbox-1' };
+      }
+    );
+    const hostedRepository = new PrismaEmailOutboxRepository(client as never, {
+      ...legacyDeliveryConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+    });
+
+    await Promise.all([
+      repository.createForNotification({
+        notificationId,
+        template: EmailTemplate.work_item_assignment,
+        payload: { workItemId: 'work-item-1' },
+      }),
+      hostedRepository.createForNotification({
+        notificationId,
+        template: EmailTemplate.work_item_assignment,
+        payload: { workItemId: 'work-item-1' },
+      }),
+    ]);
+
+    const firstProfile = (
+      (outboxUpsert.mock.calls[0]![0].create.payload as Record<string, unknown>)
+        ._delivery as Record<string, unknown>
+    ).profile;
+    expect(
+      (
+        (persistedCreate!.payload as Record<string, unknown>)
+          ._delivery as Record<string, unknown>
+      ).profile
+    ).toBe(firstProfile);
+    expect(outboxUpsert.mock.calls).toHaveLength(2);
+    expect(
+      outboxUpsert.mock.calls.every(
+        ([input]) => Object.keys(input.update).length === 0
+      )
+    ).toBe(true);
   });
 
   it('skips disabled preferences and rejects mismatched templates', async () => {
