@@ -61,16 +61,26 @@ for those rows.
 
 ## Resend escaping validation blocker
 
-Resend documents string/number variables and their use in subject and body,
-but its public documentation does not define context-specific escaping for
-subject text, HTML text nodes, plain text, or HTML attributes. Mock transport
-tests prove only that Alice sends values unchanged; they cannot establish the
-provider's rendered output. Keep the angle-bracket rejection in place.
+Controlled dashboard tests established that ordinary comparison characters,
+Unicode, quotes, and ampersands render correctly in the tested cases. They
+also established the unresolved compatibility problem: raw generic syntax
+such as `List<T>` loses its type notation in HTML, and HTML-like values are
+interpreted as markup. Pre-escaping a value protects the HTML body, but reusing
+that value in the subject exposes HTML entities. Resend's automatically
+generated plain-text part also retains those entities. A distinct raw subject
+value fixes the subject, and the tested `ACTION_URL` values remained correct in
+HTML `href` attributes.
 
-Use a dedicated non-production template and approved test inbox for a later
-controlled provider test. Do not use production aliases. For every case,
-capture the API request, Resend's stored/rendered source, delivered subject,
-HTML part, plain-text part, and link target:
+Consequently, the current mapper's angle-bracket rejection remains required
+markup protection, and hosted delivery remains disabled. The current
+`resend_hosted_v1` profile and published aliases must not be changed in place.
+
+Defer the remaining work to a separately approved follow-up. It must use a
+dedicated non-production template with explicit subject, HTML, and custom
+plain-text content, plus an approved test inbox. Do not use production aliases.
+The test must determine whether variables substitute correctly in custom plain
+text and must capture the API request, stored template, delivered subject, HTML
+part, plain-text part, and link target for every case:
 
 | Case                 | Value / placement                                                            |
 | -------------------- | ---------------------------------------------------------------------------- |
@@ -83,12 +93,15 @@ HTML part, plain-text part, and link target:
 | URL attribute        | Query parameters containing `&`, quotes and encoded brackets in `ACTION_URL` |
 | Weekly progress      | Numeric `0`, `75`, and `100` followed by template-owned `%`                  |
 
-Pass criteria are: literal subject/text display, exactly-once HTML escaping,
-no element or attribute creation from data, an unchanged safe link target, and
-exactly one percent sign. If subject and HTML contexts render differently,
-introduce separately named subject and HTML-display variables in a new delivery
-profile. Otherwise retain one raw display variable. Do not pre-escape values
-until the provider behavior is observed because that can double-escape output.
+Pass criteria are: raw normalized values in subject and custom plain text,
+exactly-once escaping of HTML text values, separately validated and escaped URL
+attributes, no element or attribute creation from data, an unchanged safe link
+target, and exactly one percent sign for numeric progress values. Repeat an
+identical send with the same idempotency key and require one logical delivery.
+If these criteria pass, introduce context-specific variables only through a new
+immutable delivery profile and new aliases; do not republish the v1 aliases
+incompatibly. Prevent double escaping and preserve the stored delivery profile,
+provider request, idempotency key, and retry behavior.
 
 References: [Resend Templates](https://resend.com/blog/introducing-templates)
 and [Get Template API](https://resend.com/docs/api-reference/templates/get-template).
