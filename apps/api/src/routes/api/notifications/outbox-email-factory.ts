@@ -1,6 +1,7 @@
 import { EmailTemplate } from '@repo/types/prisma';
 import { z } from 'zod';
 import type { EmailMessage } from '../../../lib/email/email-transport';
+import { PermanentEmailPayloadError } from '../../../lib/email/email-delivery-policy';
 import type {
   ClaimedEmailOutboxItem,
   OutboxEmailFactory,
@@ -37,16 +38,38 @@ type ParsedStoredPayload = {
 };
 
 function parseStoredPayload(item: ClaimedEmailOutboxItem): ParsedStoredPayload {
-  const stored = storedPayloadSchema.parse(item.payload);
+  if (!Object.values(EmailTemplate).includes(item.template as EmailTemplate)) {
+    throw new PermanentEmailPayloadError(
+      'unsupported_notification_template',
+      `Unsupported notification email template: ${item.template}`
+    );
+  }
+  const parsedStored = storedPayloadSchema.safeParse(item.payload);
+  if (!parsedStored.success) {
+    throw new PermanentEmailPayloadError(
+      'invalid_notification_payload',
+      'Notification email payload is invalid.'
+    );
+  }
+  const stored = parsedStored.data;
   const { recipientName, _delivery: rawDelivery, ...eventPayload } = stored;
   const delivery = Object.hasOwn(stored, '_delivery')
     ? parseNotificationEmailDeliveryMetadata(rawDelivery)
     : null;
-  const event = parseNotificationEmailEvent({
+  const parsedEvent = {
     version: 1,
     template: item.template,
     payload: eventPayload,
-  });
+  };
+  let event: NotificationEmailEvent;
+  try {
+    event = parseNotificationEmailEvent(parsedEvent);
+  } catch {
+    throw new PermanentEmailPayloadError(
+      'invalid_notification_payload',
+      'Notification email payload is invalid.'
+    );
+  }
   return { recipientName, event, delivery };
 }
 
@@ -55,7 +78,10 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
 
   build(item: ClaimedEmailOutboxItem): EmailMessage {
     if (!item.notificationId) {
-      throw new Error('Notification email snapshot has no notification id.');
+      throw new PermanentEmailPayloadError(
+        'invalid_notification_reference',
+        'Notification email snapshot has no notification id.'
+      );
     }
     const stored = parseStoredPayload(item);
     const frontendUrl = stored.delivery?.frontendUrl ?? this.frontendUrl;
@@ -69,45 +95,60 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
     if (
       stored.delivery?.profile === NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted
     ) {
-      return this.withPersistedDelivery(
-        buildHostedNotificationEmail({ ...common, event: stored.event }),
-        item,
-        stored.delivery
-      );
+      try {
+        return this.withPersistedDelivery(
+          buildHostedNotificationEmail({ ...common, event: stored.event }),
+          item,
+          stored.delivery
+        );
+      } catch (error) {
+        if (error instanceof PermanentEmailPayloadError) throw error;
+        throw new PermanentEmailPayloadError(
+          'invalid_hosted_template_variables',
+          'Hosted notification template variables are invalid.'
+        );
+      }
     }
 
     let message: EmailMessage;
-    switch (stored.event.template) {
-      case EmailTemplate.work_item_assignment:
-        message = buildWorkItemAssignmentEmail({
-          ...common,
-          ...stored.event.payload,
-        });
-        break;
-      case EmailTemplate.work_item_reassignment:
-        message = buildWorkItemReassignmentEmail({
-          ...common,
-          ...stored.event.payload,
-        });
-        break;
-      case EmailTemplate.work_item_status_change:
-        message = buildWorkItemStatusChangeEmail({
-          ...common,
-          ...stored.event.payload,
-        });
-        break;
-      case EmailTemplate.weekly_project_report: {
-        message = buildWeeklyProjectReportEmail({
-          ...common,
-          ...stored.event.payload,
-          completedCount: stored.event.payload.completedThisWeekCount,
-        });
-        break;
+    try {
+      switch (stored.event.template) {
+        case EmailTemplate.work_item_assignment:
+          message = buildWorkItemAssignmentEmail({
+            ...common,
+            ...stored.event.payload,
+          });
+          break;
+        case EmailTemplate.work_item_reassignment:
+          message = buildWorkItemReassignmentEmail({
+            ...common,
+            ...stored.event.payload,
+          });
+          break;
+        case EmailTemplate.work_item_status_change:
+          message = buildWorkItemStatusChangeEmail({
+            ...common,
+            ...stored.event.payload,
+          });
+          break;
+        case EmailTemplate.weekly_project_report: {
+          message = buildWeeklyProjectReportEmail({
+            ...common,
+            ...stored.event.payload,
+            completedCount: stored.event.payload.completedThisWeekCount,
+          });
+          break;
+        }
       }
-      default:
-        throw new Error(
-          `Unsupported notification email template: ${item.template}`
+    } catch (error) {
+      if (error instanceof PermanentEmailPayloadError) throw error;
+      if (stored.delivery) {
+        throw new PermanentEmailPayloadError(
+          'invalid_notification_payload',
+          'Notification email payload cannot be rendered.'
         );
+      }
+      throw error;
     }
 
     return stored.delivery
@@ -125,7 +166,8 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
       item.notificationId!
     );
     if (item.idempotencyKey !== expectedKey) {
-      throw new Error(
+      throw new PermanentEmailPayloadError(
+        'invalid_provider_idempotency_key',
         'Notification email provider idempotency key is invalid.'
       );
     }

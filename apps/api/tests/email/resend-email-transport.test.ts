@@ -112,6 +112,36 @@ describe('Resend email transport serialization', () => {
     expect(body).not.toHaveProperty('react');
   });
 
+  it('serializes special template values without client-side escaping', async () => {
+    const fetchMock = vi.fn(
+      async (_input: FetchInput, _init?: RequestInit) =>
+        new Response(null, { status: 202 })
+    );
+    const templateVariables = {
+      LESS_THAN_TITLE: 'Latency p95 < 200ms',
+      GREATER_THAN_TITLE: 'Node 20 > Node 18',
+      GENERIC_TITLE: 'Use List<T>',
+      PUNCTUATION: `R&D says "ship" & 'verify'`,
+      UNICODE: 'René — 東京',
+      HTML_LIKE: '<strong>not pre-escaped</strong>',
+      ACTION_URL: 'https://alice.example/work-items/1?a=1&b=2',
+      PROGRESS_PERCENT: 75,
+    } as const;
+
+    await createTransport(fetchMock as typeof fetch).send({
+      kind: 'resend-template',
+      to: 'member@example.com',
+      templateAlias: 'controlled-escaping-validation',
+      templateVariables,
+      idempotencyKey: 'controlled-escaping-validation:notification-1',
+    });
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      template: { variables: templateVariables },
+    });
+  });
+
   it('keeps hosted request bodies and idempotency headers stable on retry', async () => {
     const fetchMock = vi.fn(
       async (_input: FetchInput, _init?: RequestInit) =>

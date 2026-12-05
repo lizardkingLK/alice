@@ -1,67 +1,99 @@
 import { z } from 'zod';
 
-export const serverSchema = z.object({
-  PORT: z.coerce.number(),
-  FRONTEND_URL: z.string().min(1),
-  // Blank values are treated as unconfigured by the Resend adapter so an
-  // optional email integration cannot prevent the API from starting.
-  RESEND_API_KEY: z.string().optional(),
-  TRANSACTIONAL_EMAIL_FROM: z.string().optional(),
-  RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: z
-    .enum(['true', 'false'])
-    .default('false'),
-  SUPABASE_URL: z.url(),
-  SUPABASE_ANON_KEY: z.string().min(1),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  PUSHER_APP_ID: z.string().min(1),
-  PUSHER_KEY: z.string().min(1),
-  PUSHER_SECRET: z.string().min(1),
-  PUSHER_CLUSTER: z.string().min(1),
-  STORAGE_BUCKET_ATTACHMENTS: z.string().min(1),
-  STORAGE_BUCKET_PROFILE_PICTURES: z.string().min(1),
-  STORAGE_BUCKET_PROFILE_COVERS: z.string().min(1),
-  STORAGE_BUCKET_PROJECT_LOGOS: z.string().min(1),
-  STORAGE_BUCKET_PROJECT_COVERS: z.string().min(1),
-  STORAGE_BUCKET_CHAT_HISTORY: z.string().min(1),
-  STORAGE_BUCKET_CHAT_ATTACHMENTS: z.string().min(1),
-  /**
-   * Base64-encoded 32-byte key for AES-256-GCM encryption of integration
-   * secrets (GitHub PATs, Jira OAuth tokens). Server-only.
-   */
-  INTEGRATION_TOKEN_ENCRYPTION_KEY: z.string().min(1).optional(),
-  /** Atlassian OAuth (3LO) app credentials — optional until Jira Connect is used. */
-  ATLASSIAN_CLIENT_ID: z.string().min(1).optional(),
-  ATLASSIAN_CLIENT_SECRET: z.string().min(1).optional(),
-  ATLASSIAN_REDIRECT_URI: z.string().min(1).optional(),
-  /** Figma OAuth app credentials — optional until Connect Figma is used. */
-  FIGMA_CLIENT_ID: z.string().min(1).optional(),
-  FIGMA_CLIENT_SECRET: z.string().min(1).optional(),
-  FIGMA_REDIRECT_URI: z.string().min(1).optional(),
-  /** Shared credential/token coordinator rollout switches. Both default off. */
-  FIGMA_SHARED_OAUTH_ENABLED: z.enum(['true', 'false']).default('false'),
-  FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: z
-    .enum(['true', 'false'])
-    .default('false'),
-  /**
-   * GitHub App credentials (install identity + webhooks) — optional until
-   * App install / webhook handlers consume them.
-   */
-  GITHUB_APP_ID: z.string().min(1).optional(),
-  GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
-  GITHUB_APP_WEBHOOK_SECRET: z.string().min(1).optional(),
-  /**
-   * Upstash (or local) Redis URL for BullMQ producers — optional until
-   * webhook enqueue / other 202 job paths are enabled.
-   */
-  REDIS_URL: z.string().min(1).optional(),
-  /** All cron routes require `Authorization: Bearer <CRON_SECRET>`. */
-  CRON_SECRET: z.string().min(1),
-  EMAIL_RECONCILIATION_ENABLED: z.enum(['true', 'false']).default('false'),
-  EMAIL_OUTBOX_PROCESSING_ENABLED: z.enum(['true', 'false']).default('false'),
-  WEEKLY_REPORT_GENERATION_ENABLED: z.enum(['true', 'false']).default('false'),
-  /** Pooled Postgres URL for Prisma Client (Supavisor session mode, port 5432). */
-  DATABASE_URL: z.string().min(1),
-});
+const rolloutFlagSchema = z.enum(['true', 'false']).default('false');
+
+function validateNotificationEmailRollout(
+  config: {
+    RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: 'true' | 'false';
+    NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: 'true' | 'false';
+  },
+  context: z.RefinementCtx
+) {
+  if (
+    config.RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED === 'true' &&
+    config.NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED !== 'true'
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED'],
+      message:
+        'Hosted notification templates require delivery metadata writes.',
+    });
+  }
+}
+
+export const notificationEmailRolloutSchema = z
+  .object({
+    RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: rolloutFlagSchema,
+    NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: rolloutFlagSchema,
+  })
+  .superRefine(validateNotificationEmailRollout);
+
+export const serverSchema = z
+  .object({
+    PORT: z.coerce.number(),
+    FRONTEND_URL: z.string().min(1),
+    // Blank values are treated as unconfigured by the Resend adapter so an
+    // optional email integration cannot prevent the API from starting.
+    RESEND_API_KEY: z.string().optional(),
+    TRANSACTIONAL_EMAIL_FROM: z.string().optional(),
+    RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: rolloutFlagSchema,
+    NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: rolloutFlagSchema,
+    SUPABASE_URL: z.url(),
+    SUPABASE_ANON_KEY: z.string().min(1),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+    PUSHER_APP_ID: z.string().min(1),
+    PUSHER_KEY: z.string().min(1),
+    PUSHER_SECRET: z.string().min(1),
+    PUSHER_CLUSTER: z.string().min(1),
+    STORAGE_BUCKET_ATTACHMENTS: z.string().min(1),
+    STORAGE_BUCKET_PROFILE_PICTURES: z.string().min(1),
+    STORAGE_BUCKET_PROFILE_COVERS: z.string().min(1),
+    STORAGE_BUCKET_PROJECT_LOGOS: z.string().min(1),
+    STORAGE_BUCKET_PROJECT_COVERS: z.string().min(1),
+    STORAGE_BUCKET_CHAT_HISTORY: z.string().min(1),
+    STORAGE_BUCKET_CHAT_ATTACHMENTS: z.string().min(1),
+    /**
+     * Base64-encoded 32-byte key for AES-256-GCM encryption of integration
+     * secrets (GitHub PATs, Jira OAuth tokens). Server-only.
+     */
+    INTEGRATION_TOKEN_ENCRYPTION_KEY: z.string().min(1).optional(),
+    /** Atlassian OAuth (3LO) app credentials — optional until Jira Connect is used. */
+    ATLASSIAN_CLIENT_ID: z.string().min(1).optional(),
+    ATLASSIAN_CLIENT_SECRET: z.string().min(1).optional(),
+    ATLASSIAN_REDIRECT_URI: z.string().min(1).optional(),
+    /** Figma OAuth app credentials — optional until Connect Figma is used. */
+    FIGMA_CLIENT_ID: z.string().min(1).optional(),
+    FIGMA_CLIENT_SECRET: z.string().min(1).optional(),
+    FIGMA_REDIRECT_URI: z.string().min(1).optional(),
+    /** Shared credential/token coordinator rollout switches. Both default off. */
+    FIGMA_SHARED_OAUTH_ENABLED: z.enum(['true', 'false']).default('false'),
+    FIGMA_SHARED_OAUTH_401_RECOVERY_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false'),
+    /**
+     * GitHub App credentials (install identity + webhooks) — optional until
+     * App install / webhook handlers consume them.
+     */
+    GITHUB_APP_ID: z.string().min(1).optional(),
+    GITHUB_APP_PRIVATE_KEY: z.string().min(1).optional(),
+    GITHUB_APP_WEBHOOK_SECRET: z.string().min(1).optional(),
+    /**
+     * Upstash (or local) Redis URL for BullMQ producers — optional until
+     * webhook enqueue / other 202 job paths are enabled.
+     */
+    REDIS_URL: z.string().min(1).optional(),
+    /** All cron routes require `Authorization: Bearer <CRON_SECRET>`. */
+    CRON_SECRET: z.string().min(1),
+    EMAIL_RECONCILIATION_ENABLED: z.enum(['true', 'false']).default('false'),
+    EMAIL_OUTBOX_PROCESSING_ENABLED: z.enum(['true', 'false']).default('false'),
+    WEEKLY_REPORT_GENERATION_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false'),
+    /** Pooled Postgres URL for Prisma Client (Supavisor session mode, port 5432). */
+    DATABASE_URL: z.string().min(1),
+  })
+  .superRefine(validateNotificationEmailRollout);
 
 type EnvSchemaType = z.infer<typeof serverSchema>;
 
@@ -71,6 +103,7 @@ const mock: EnvSchemaType = {
   RESEND_API_KEY: undefined,
   TRANSACTIONAL_EMAIL_FROM: undefined,
   RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: 'false',
+  NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: 'false',
   SUPABASE_URL: 'https://supabase.co',
   SUPABASE_ANON_KEY: 'mock',
   SUPABASE_SERVICE_ROLE_KEY: 'mock',
@@ -113,6 +146,8 @@ const processEnv = {
   TRANSACTIONAL_EMAIL_FROM: process.env.TRANSACTIONAL_EMAIL_FROM,
   RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED:
     process.env.RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED,
+  NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED:
+    process.env.NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED,
   SUPABASE_URL: process.env.SUPABASE_URL,
   SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
   SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,

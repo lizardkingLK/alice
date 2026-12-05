@@ -89,6 +89,7 @@ Messages may include markdown `[Open](/path)` / `[Open list](/path)` links;
 
 ## Related
 
+- Hosted email compatibility and rollout: [HOSTED_EMAIL_ROLLOUT.md](HOSTED_EMAIL_ROLLOUT.md)
 - User guide: [Dashboard inbox](../../user-guide/notifications/dashboard-inbox.md)
 - Due dates only: `GET /api/notifications/check-due-dates`
 - Daily reminders: `GET /api/notifications/daily-reminders`

@@ -338,6 +338,7 @@ describeLive.sequential('GI-656 PostgreSQL integration', () => {
       'delivery-profile'
     );
     const baseConfig = {
+      metadataWritesEnabled: true,
       frontendUrl: 'https://alice.example',
       sender: 'Alice <notifications@example.com>',
     } as const;

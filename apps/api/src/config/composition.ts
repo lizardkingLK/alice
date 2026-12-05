@@ -230,6 +230,8 @@ function createNotificationsConfig(
 ) {
   const notificationsRepository = new NotificationsRepository(supabase);
   const emailOutboxRepository = new PrismaEmailOutboxRepository(undefined, {
+    metadataWritesEnabled:
+      env.NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED === 'true',
     profile: selectNotificationEmailDeliveryProfile(
       env.RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED === 'true'
     ),

@@ -91,6 +91,7 @@ describe('StoredEventOutboxEmailFactory', () => {
       payload: {
         ...(item.payload as object),
         _delivery: {
+          version: 1,
           profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
           frontendUrl: 'https://persisted.example',
           sender: 'Persisted <notifications@example.com>',
@@ -118,6 +119,7 @@ describe('StoredEventOutboxEmailFactory', () => {
       payload: {
         ...(item.payload as object),
         _delivery: {
+          version: 1,
           profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
           frontendUrl: 'https://persisted.example',
           sender: 'Persisted <notifications@example.com>',
@@ -135,8 +137,10 @@ describe('StoredEventOutboxEmailFactory', () => {
   it.each([
     null,
     {},
+    { version: 2, profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy },
     { profile: 'unsupported_v1' },
     {
+      version: 1,
       profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
       frontendUrl: 'https://alice.example',
       sender: null,
@@ -165,9 +169,10 @@ describe('StoredEventOutboxEmailFactory', () => {
         payload: {
           ...(item.payload as object),
           _delivery: {
+            version: 1,
             profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
             frontendUrl: 'https://alice.example',
-            sender: null,
+            sender: 'Alice <notifications@example.com>',
           },
         },
       })
@@ -181,6 +186,7 @@ describe('StoredEventOutboxEmailFactory', () => {
       payload: {
         ...(item.payload as object),
         _delivery: {
+          version: 1,
           profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
           frontendUrl: 'https://persisted.example',
           sender: 'Persisted <notifications@example.com>',

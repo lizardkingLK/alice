@@ -126,6 +126,26 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   fi
 fi
 
+# Rollout flags are deployment controls, not optional integration settings.
+# Validate them before any upsert so an empty GitHub secret cannot leave a
+# previously enabled Vercel value in place.
+if [[ "$APP" == "api" ]]; then
+  hosted_flag="${API_RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED:-}"
+  metadata_flag="${API_NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED:-}"
+  if [[ ! "$hosted_flag" =~ ^(true|false)$ ]]; then
+    echo "error. API_RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED must be explicitly set to true or false" >&2
+    exit 1
+  fi
+  if [[ ! "$metadata_flag" =~ ^(true|false)$ ]]; then
+    echo "error. API_NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED must be explicitly set to true or false" >&2
+    exit 1
+  fi
+  if [[ "$hosted_flag" == "true" && "$metadata_flag" != "true" ]]; then
+    echo "error. hosted notification templates require delivery metadata writes" >&2
+    exit 1
+  fi
+fi
+
 upserted=0
 skipped=0
 

@@ -103,6 +103,22 @@ describe('NotificationEmailReconciler', () => {
     ).resolves.toMatchObject({ skipped: 1, recovered: 0 });
   });
 
+  it('recovers on a later pass after delivery configuration is corrected', async () => {
+    createForNotification
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'outbox-1' });
+    const reconciler = new NotificationEmailReconciler(repository as never);
+
+    await expect(reconciler.reconcile()).resolves.toMatchObject({
+      skipped: 1,
+      recovered: 0,
+    });
+    await expect(reconciler.reconcile()).resolves.toMatchObject({
+      skipped: 0,
+      recovered: 1,
+    });
+  });
+
   it('continues after a per-event failure so a later run can retry it', async () => {
     findMissingNotificationEmailEvents.mockResolvedValue([
       validEvent,

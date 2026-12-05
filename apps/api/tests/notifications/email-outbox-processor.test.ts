@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailTransportError } from '../../src/lib/email/email-transport';
+import { PermanentEmailPayloadError } from '../../src/lib/email/email-delivery-policy';
 import {
   EmailOutboxProcessor,
   type ClaimedEmailOutboxItem,
@@ -159,6 +160,28 @@ describe('EmailOutboxProcessor', () => {
         attemptCount: 3,
       })
     );
+  });
+
+  it('dead-letters deterministic persisted-payload failures without retry', async () => {
+    build.mockImplementation(() => {
+      throw new PermanentEmailPayloadError(
+        'invalid_delivery_metadata',
+        'Notification email delivery metadata is invalid.'
+      );
+    });
+
+    const result = await processor().processBatch();
+
+    expect(markRetry).not.toHaveBeenCalled();
+    expect(markDead).toHaveBeenCalledWith({
+      id: 'outbox-1',
+      workerId: 'worker-a',
+      attemptCount: 1,
+      failedAt: NOW,
+      errorCode: 'invalid_delivery_metadata',
+      errorMessage: 'Notification email delivery metadata is invalid.',
+    });
+    expect(result.dead).toBe(1);
   });
 
   it('reports lease loss instead of claiming a state transition', async () => {

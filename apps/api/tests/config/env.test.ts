@@ -3,7 +3,10 @@ vi.hoisted(() => {
 });
 
 import { describe, expect, it, vi } from 'vitest';
-import { serverSchema } from '../../src/config/env';
+import {
+  notificationEmailRolloutSchema,
+  serverSchema,
+} from '../../src/config/env';
 import {
   NOTIFICATION_EMAIL_DELIVERY_PROFILES,
   selectNotificationEmailDeliveryProfile,
@@ -16,6 +19,26 @@ describe('API environment configuration', () => {
         undefined
       )
     ).toBe('false');
+    expect(
+      serverSchema.shape.NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED.parse(
+        undefined
+      )
+    ).toBe('false');
+  });
+
+  it('requires the metadata writer rollout before hosted delivery', () => {
+    expect(
+      notificationEmailRolloutSchema.safeParse({
+        RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: 'true',
+        NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: 'false',
+      }).success
+    ).toBe(false);
+    expect(
+      notificationEmailRolloutSchema.safeParse({
+        RESEND_HOSTED_NOTIFICATION_TEMPLATES_ENABLED: 'false',
+        NOTIFICATION_EMAIL_DELIVERY_METADATA_WRITES_ENABLED: 'true',
+      }).success
+    ).toBe(true);
   });
 
   it('maps the flag to the profile used only when a row is inserted', () => {

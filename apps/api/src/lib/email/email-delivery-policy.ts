@@ -8,6 +8,25 @@ export type EmailFailureDisposition = {
   readonly message: string;
 };
 
+export type PermanentEmailPayloadErrorCode =
+  | 'invalid_notification_reference'
+  | 'invalid_notification_payload'
+  | 'invalid_delivery_metadata'
+  | 'invalid_provider_idempotency_key'
+  | 'unsupported_notification_template'
+  | 'invalid_hosted_template_variables';
+
+/** A persisted request that cannot become deliverable through retry. */
+export class PermanentEmailPayloadError extends Error {
+  constructor(
+    readonly code: PermanentEmailPayloadErrorCode,
+    message: string
+  ) {
+    super(message);
+    this.name = 'PermanentEmailPayloadError';
+  }
+}
+
 export function buildEmailIdempotencyKey(
   eventKind: string,
   eventId: string
@@ -37,6 +56,10 @@ export function calculateEmailBackoffMs(
 }
 
 export function classifyEmailFailure(error: unknown): EmailFailureDisposition {
+  if (error instanceof PermanentEmailPayloadError) {
+    return { action: 'dead', code: error.code, message: error.message };
+  }
+
   if (error instanceof EmailTransportError) {
     if (error.details.kind === 'configuration') {
       return { action: 'retry', code: 'configuration', message: error.message };

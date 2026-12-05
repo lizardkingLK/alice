@@ -13,10 +13,12 @@ import type {
   ClaimedEmailOutboxItem,
   EmailOutboxRepository,
 } from './email-outbox-processor';
+import { buildEmailIdempotencyKey } from '../../../lib/email/email-delivery-policy';
 import {
   buildNotificationProviderIdempotencyKey,
   createNotificationEmailDeliveryMetadata,
   NOTIFICATION_EMAIL_DELIVERY_PROFILES,
+  normalizeNotificationEmailSender,
   type NotificationEmailDeliveryProfile,
 } from './notification-email-delivery';
 
@@ -32,12 +34,14 @@ type CreateOutboxInput = {
 };
 
 export type NotificationEmailDeliveryConfig = {
+  readonly metadataWritesEnabled?: boolean;
   readonly profile: NotificationEmailDeliveryProfile;
   readonly frontendUrl: string;
   readonly sender?: string;
 };
 
 const DEFAULT_DELIVERY_CONFIG: NotificationEmailDeliveryConfig = {
+  metadataWritesEnabled: false,
   profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
   frontendUrl: 'http://localhost:3000',
 };
@@ -116,6 +120,44 @@ function toClaimedItem(row: ClaimedOutboxRow): ClaimedEmailOutboxItem {
   };
 }
 
+function createOutboxStorage(input: {
+  readonly config: NotificationEmailDeliveryConfig;
+  readonly template: EmailTemplate;
+  readonly notificationId: string;
+  readonly payload: Prisma.JsonObject;
+}): {
+  readonly payload: Prisma.JsonObject;
+  readonly idempotencyKey: string;
+} | null {
+  if (!input.config.metadataWritesEnabled) {
+    return {
+      payload: input.payload,
+      idempotencyKey: buildEmailIdempotencyKey(
+        input.template,
+        input.notificationId
+      ),
+    };
+  }
+
+  const sender = normalizeNotificationEmailSender(input.config.sender);
+  if (!sender) return null;
+  try {
+    const delivery = createNotificationEmailDeliveryMetadata({
+      ...input.config,
+      sender,
+    });
+    return {
+      payload: { ...input.payload, _delivery: delivery },
+      idempotencyKey: buildNotificationProviderIdempotencyKey(
+        input.template,
+        input.notificationId
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
   constructor(
     private readonly client: EmailOutboxPrismaClient = prisma,
@@ -125,6 +167,17 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
   async createForNotification(
     input: CreateOutboxInput
   ): Promise<{ id: string } | null> {
+    const storage = createOutboxStorage({
+      config: this.deliveryConfig,
+      template: input.template,
+      notificationId: input.notificationId,
+      payload: input.payload,
+    });
+    if (!storage) {
+      // Leave the immutable event without an outbox row. Reconciliation can
+      // recover it after sender configuration is corrected.
+      return null;
+    }
     const notification = await this.client.notifications.findUnique({
       where: { id: input.notificationId },
       select: { user_id: true, type: true, related_item_id: true },
@@ -263,16 +316,10 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
         recipient_email: recipient.email,
         template: input.template,
         payload: {
-          ...input.payload,
+          ...storage.payload,
           recipientName: recipient.name,
-          _delivery: createNotificationEmailDeliveryMetadata(
-            this.deliveryConfig
-          ),
         },
-        idempotency_key: buildNotificationProviderIdempotencyKey(
-          input.template,
-          input.notificationId
-        ),
+        idempotency_key: storage.idempotencyKey,
         ...(allowed
           ? {}
           : {
@@ -322,6 +369,15 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
   async createInvalidEventTerminal(
     input: MissingNotificationEmailEvent
   ): Promise<boolean> {
+    const storage = createOutboxStorage({
+      config: this.deliveryConfig,
+      template: input.template,
+      notificationId: input.notificationId,
+      payload: { invalidSnapshot: input.payload },
+    });
+    if (!storage) {
+      return false;
+    }
     const notification = await this.client.notifications.findUnique({
       where: { id: input.notificationId },
       select: { user_id: true },
@@ -342,16 +398,10 @@ export class PrismaEmailOutboxRepository implements EmailOutboxRepository {
         recipient_email: recipient.email,
         template: input.template,
         payload: {
-          invalidSnapshot: input.payload,
+          ...storage.payload,
           recipientName: recipient.name,
-          _delivery: createNotificationEmailDeliveryMetadata(
-            this.deliveryConfig
-          ),
         },
-        idempotency_key: buildNotificationProviderIdempotencyKey(
-          input.template,
-          input.notificationId
-        ),
+        idempotency_key: storage.idempotencyKey,
         status: EmailOutboxStatus.dead,
         failed_at: new Date(),
         last_error_code: 'invalid_notification_email_event',

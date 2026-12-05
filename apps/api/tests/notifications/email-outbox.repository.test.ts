@@ -27,6 +27,7 @@ describe('PrismaEmailOutboxRepository', () => {
   };
 
   const legacyDeliveryConfig = {
+    metadataWritesEnabled: true,
     profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
     frontendUrl: 'https://alice.example',
     sender: 'Alice <notifications@example.com>',
@@ -75,6 +76,7 @@ describe('PrismaEmailOutboxRepository', () => {
           workItemId: 'work-item-1',
           recipientName: 'Taylor',
           _delivery: {
+            version: 1,
             profile: 'legacy_html_v1',
             frontendUrl: 'https://alice.example/',
             sender: 'Alice <notifications@example.com>',
@@ -85,10 +87,63 @@ describe('PrismaEmailOutboxRepository', () => {
     });
   });
 
+  it('keeps historical payloads during the compatibility-reader rollout', async () => {
+    const compatibilityRepository = new PrismaEmailOutboxRepository(
+      client as never,
+      { ...legacyDeliveryConfig, metadataWritesEnabled: false }
+    );
+
+    await compatibilityRepository.createForNotification({
+      notificationId,
+      template: EmailTemplate.work_item_assignment,
+      payload: { workItemId: 'work-item-1' },
+    });
+
+    expect(outboxUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          idempotency_key: `work_item_assignment:${notificationId}`,
+          payload: {
+            workItemId: 'work-item-1',
+            recipientName: 'Taylor',
+          },
+        }),
+      })
+    );
+  });
+
+  it.each([undefined, '', 'not-an-address', 'Alice <bad>'])(
+    'defers metadata-backed row creation for an invalid sender (%s)',
+    async (sender) => {
+      const unconfiguredRepository = new PrismaEmailOutboxRepository(
+        client as never,
+        { ...legacyDeliveryConfig, sender }
+      );
+
+      await expect(
+        unconfiguredRepository.createForNotification({
+          notificationId,
+          template: EmailTemplate.work_item_assignment,
+          payload: { workItemId: 'work-item-1' },
+        })
+      ).resolves.toBeNull();
+      expect(outboxUpsert).not.toHaveBeenCalled();
+
+      await expect(
+        repository.createForNotification({
+          notificationId,
+          template: EmailTemplate.work_item_assignment,
+          payload: { workItemId: 'work-item-1' },
+        })
+      ).resolves.toEqual({ id: 'outbox-1' });
+    }
+  );
+
   it('selects hosted delivery only for newly inserted rows', async () => {
     const hostedRepository = new PrismaEmailOutboxRepository(client as never, {
       ...legacyDeliveryConfig,
       profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+      sender: 'Changed <changed@example.com>',
     });
 
     await hostedRepository.createForNotification({
@@ -127,6 +182,7 @@ describe('PrismaEmailOutboxRepository', () => {
     const hostedRepository = new PrismaEmailOutboxRepository(client as never, {
       ...legacyDeliveryConfig,
       profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted,
+      sender: 'Changed <changed@example.com>',
     });
 
     await Promise.all([
@@ -146,16 +202,65 @@ describe('PrismaEmailOutboxRepository', () => {
       (outboxUpsert.mock.calls[0]![0].create.payload as Record<string, unknown>)
         ._delivery as Record<string, unknown>
     ).profile;
+    const firstSender = (
+      (outboxUpsert.mock.calls[0]![0].create.payload as Record<string, unknown>)
+        ._delivery as Record<string, unknown>
+    ).sender;
     expect(
       (
         (persistedCreate!.payload as Record<string, unknown>)
           ._delivery as Record<string, unknown>
       ).profile
     ).toBe(firstProfile);
+    expect(
+      (
+        (persistedCreate!.payload as Record<string, unknown>)
+          ._delivery as Record<string, unknown>
+      ).sender
+    ).toBe(firstSender);
     expect(outboxUpsert.mock.calls).toHaveLength(2);
     expect(
       outboxUpsert.mock.calls.every(
         ([input]) => Object.keys(input.update).length === 0
+      )
+    ).toBe(true);
+  });
+
+  it('preserves versioned metadata after rolling writers back to historical payloads', async () => {
+    let persistedCreate: Record<string, unknown> | undefined;
+    outboxUpsert.mockImplementation(
+      async (input: {
+        create: Record<string, unknown>;
+        update: Record<string, unknown>;
+      }) => {
+        persistedCreate ??= structuredClone(input.create);
+        Object.assign(persistedCreate, input.update);
+        return { id: 'outbox-1' };
+      }
+    );
+    const rollbackRepository = new PrismaEmailOutboxRepository(
+      client as never,
+      { ...legacyDeliveryConfig, metadataWritesEnabled: false }
+    );
+    const input = {
+      notificationId,
+      template: EmailTemplate.work_item_assignment,
+      payload: { workItemId: 'work-item-1' },
+    } as const;
+
+    await repository.createForNotification(input);
+    await rollbackRepository.createForNotification(input);
+
+    expect(persistedCreate!.payload).toMatchObject({
+      _delivery: {
+        version: 1,
+        profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy,
+        sender: legacyDeliveryConfig.sender,
+      },
+    });
+    expect(
+      outboxUpsert.mock.calls.every(
+        ([upsert]) => Object.keys(upsert.update).length === 0
       )
     ).toBe(true);
   });
