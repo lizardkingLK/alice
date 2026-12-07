@@ -6,7 +6,7 @@ const ATLASSIAN_CLOUD_SITE_HOST =
   /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.atlassian\.net$/;
 const GITHUB_OWNER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 const GITHUB_REPOSITORY = /^[A-Za-z0-9._-]{1,100}$/;
-const JIRA_PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
+const JIRA_PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,254}$/;
 
 function getJiraCloudOrigin(siteUrl: string): string | null {
   try {

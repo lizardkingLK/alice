@@ -60,6 +60,14 @@ describe('project integration URL builders', () => {
       ).toBe('https://example.atlassian.net/browse/JIRA_ALPHA');
     });
 
+    it('supports a configured Jira Cloud project key longer than the default limit', () => {
+      const projectKey = `ALICE${'X'.repeat(20)}`;
+
+      expect(
+        buildJiraProjectUrl('https://example.atlassian.net', projectKey)
+      ).toBe(`https://example.atlassian.net/browse/${projectKey}`);
+    });
+
     it.each([
       [null, 'ALICE'],
       [undefined, 'ALICE'],
@@ -102,8 +110,8 @@ describe('project integration URL builders', () => {
       'ALICE..',
       'ALICE?',
       'ALICE#',
-      'ALICE_PROJECT',
       'ALICE PROJECT',
+      `A${'X'.repeat(255)}`,
     ])('rejects an invalid or unsafe Jira project key: %s', (projectKey) => {
       expect(
         buildJiraProjectUrl('https://example.atlassian.net', projectKey)
