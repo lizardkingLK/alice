@@ -36,6 +36,7 @@ import { ProjectTeamsPanel } from '@/app/projects/_components/project-details/pr
 import { ProjectSummaryBanner } from '@/app/projects/_components/project-details/project-summary-banner';
 import { ProjectDetailsTab } from '@/app/projects/_components/project-details/project-details-tab';
 import { ProjectMembersTab } from '@/app/projects/_components/project-details/project-members-tab';
+import type { UserLimitStatus } from '@repo/types';
 import { ProjectIntegrationsTab } from '@/app/projects/_components/project-details/project-integrations-tab';
 import { ProjectFieldsWorkspace } from '@/app/projects/_components/project-details/project-fields-workspace';
 import { ProjectSettingsTab } from '@/app/projects/_components/project-details/project-settings-tab';
@@ -126,6 +127,7 @@ interface ProjectDetailsWorkspaceProps {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
   readonly allUsers: User[];
+  readonly userLimit?: UserLimitStatus | null;
   readonly currentUserId?: string | null;
   readonly currentUserRole?: string | null;
   readonly workItems: ProjectWorkItemsProps;
@@ -308,6 +310,7 @@ export function ProjectDetailsWorkspace({
   project,
   members,
   allUsers,
+  userLimit = null,
   currentUserId,
   currentUserRole,
   workItems,
@@ -470,6 +473,7 @@ export function ProjectDetailsWorkspace({
               project={project}
               members={members}
               allUsers={allUsers}
+              userLimit={userLimit}
               currentUserId={currentUserId}
               currentUserRole={currentUserRole}
             />

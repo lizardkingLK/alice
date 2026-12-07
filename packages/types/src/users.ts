@@ -22,6 +22,13 @@ export function isProductUsableUser(user: ProductUsableUserFields): boolean {
   return user.active && user.membership_status === 'active';
 }
 
+/** Deployment seat entitlement. `used` counts active, non-deleted users. */
+export type UserLimitStatus = {
+  readonly enabled: boolean;
+  readonly limit: number;
+  readonly used: number;
+};
+
 /**
  * PostgREST filter for product-usable users (assignees, chat picks, admin lists).
  * Chain after `.from('users').select(...)`.

@@ -45,7 +45,9 @@ import { SearchInput } from '@/components/search-input';
 import { SearchableSelect } from '@/components/searchable-select';
 import { useRealtime } from '@/components/realtime/realtime-provider';
 import { UserAvatar } from '@/components/user-avatar';
-import { UserRoleEnum } from '@repo/types';
+import { UserRoleEnum, type UserLimitStatus } from '@repo/types';
+import { cn } from '@repo/ui/lib/utils';
+import { userLimitWarning } from '@/app/projects/_helpers/user-limit-warning';
 import {
   addProjectMember,
   removeProjectMember,
@@ -80,9 +82,36 @@ export type ProjectMembersTabProps = {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
   readonly allUsers: User[];
+  readonly userLimit?: UserLimitStatus | null;
   readonly currentUserId?: string | null;
   readonly currentUserRole?: string | null;
 };
+
+function UserLimitNotice({
+  status,
+}: Readonly<{ status?: UserLimitStatus | null }>) {
+  const warning = userLimitWarning(status);
+  if (!warning) {
+    return null;
+  }
+
+  const atCap = warning.tone === 'at-cap';
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        'flex items-center gap-2 rounded-lg border p-3 text-sm',
+        atCap
+          ? 'border-destructive/20 bg-destructive/10 text-destructive'
+          : 'border-border bg-muted/40'
+      )}
+    >
+      <AlertTriangle className="h-4 w-4 shrink-0" />
+      <span>{warning.message}</span>
+    </div>
+  );
+}
 
 type MemberRow = {
   readonly member: ProjectMemberWithUser;
@@ -250,6 +279,7 @@ export function ProjectMembersTab({
   project,
   members,
   allUsers,
+  userLimit = null,
   currentUserId,
   currentUserRole,
 }: Readonly<ProjectMembersTabProps>) {
@@ -403,6 +433,8 @@ export function ProjectMembersTab({
           </Button>
         ) : null}
       </div>
+
+      <UserLimitNotice status={userLimit} />
 
       {error ? (
         <div className="text-destructive bg-destructive/10 border-destructive/20 relative flex items-center gap-2 rounded-lg border p-3 text-sm">

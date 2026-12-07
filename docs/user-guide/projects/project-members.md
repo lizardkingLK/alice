@@ -43,6 +43,12 @@ Adding them here does **not** create a new Alice account — use
 After they're added, the project appears in their project list (if they're a
 manager) and they can work on that project's items.
 
+Adding a member does not create an Alice account. The workspace can have a
+**user limit**. When only a couple of seats are left, Members shows how many
+users are in use (for example, **8 of 10 users used**). At the limit, inviting
+a new person is blocked until that limit is raised. People who already have
+accounts can still be added to the project.
+
 ---
 
 ## Remove a member

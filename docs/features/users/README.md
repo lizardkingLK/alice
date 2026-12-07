@@ -5,6 +5,7 @@
 | [USER_MANAGEMENT.md](./USER_MANAGEMENT.md)               | Registry UI, invitation emails, activate/deactivate, RBAC status                | Living       |
 | [ACCOUNT_DEACTIVATION.md](./ACCOUNT_DEACTIVATION.md)     | Offboarding: admin + self-deactivate + webhook → shared `deactivateUser` helper | Phase 1 done |
 | [USER_MEMBERSHIP_STATUS.md](./USER_MEMBERSHIP_STATUS.md) | Pending → active membership (invite onboarding) vs kill switch — orthogonal     | **Living**   |
+| [USER_LIMIT.md](./USER_LIMIT.md)                         | Workspace seat cap via `USER_LIMIT_ENABLED` / `USER_LIMIT`                      | **Living**   |
 
 Quick links:
 

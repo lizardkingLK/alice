@@ -13,7 +13,10 @@ import {
   workItemHierarchyListFilter,
   type RawSearchParams,
 } from '@/lib/search-params';
-import { getUserList } from '@/app/users/_services/users.reads.server';
+import {
+  getUserLimitStatus,
+  getUserList,
+} from '@/app/users/_services/users.reads.server';
 import {
   getActiveProjectTeams,
   getTeamListPaginated,
@@ -38,7 +41,7 @@ import type {
   PaginatedSprints,
   Sprint,
 } from '@/app/sprints/_services/sprints.mutations.client';
-import { UserRoleEnum } from '@repo/types';
+import { UserRoleEnum, type UserLimitStatus } from '@repo/types';
 
 export type GetProjectWorkspaceOptions = {
   /** Shell-prefetched project — skips a second details read. */
@@ -429,6 +432,7 @@ export type ProjectWorkspaceAllowed = {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
   readonly allUsers: Awaited<ReturnType<typeof getUserList>>;
+  readonly userLimit: UserLimitStatus | null;
   readonly currentUserId?: string | null;
   readonly currentUserRole: string;
   readonly workItems: {
@@ -728,17 +732,23 @@ export async function getProjectWorkspace(
   const plan = buildProjectWorkspacePlan(searchParams, dbUser.role);
   const bundle = await getProjectWorkspaceBundleFromRpc(projectId);
   const project = preloaded ?? bundle?.project ?? fetchedProject;
-  const slices = await loadProjectWorkspaceSlices({
-    projectId,
-    plan,
-    bundle,
-  });
+  const [slices, userLimit] = await Promise.all([
+    loadProjectWorkspaceSlices({
+      projectId,
+      plan,
+      bundle,
+    }),
+    plan.activeTab === 'members'
+      ? safeServerFetch(getUserLimitStatus(), null, 'load user limit')
+      : Promise.resolve(null),
+  ]);
 
   return {
     access: 'allowed',
     project,
     members: slices.members,
     allUsers: slices.allUsers,
+    userLimit,
     currentUserId: dbUser.id,
     currentUserRole: dbUser.role,
     workItems: toWorkItemsPayload(slices.workItemsResult, {
