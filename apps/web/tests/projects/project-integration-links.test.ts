@@ -48,16 +48,24 @@ describe('project integration URL builders', () => {
   });
 
   describe('buildJiraProjectUrl', () => {
-    it('builds the Jira Cloud project browse URL', () => {
-      expect(
-        buildJiraProjectUrl('https://example.atlassian.net', 'ALICE')
-      ).toBe('https://example.atlassian.net/browse/ALICE');
-    });
+    it.each([
+      ['ALICE', 'ALICE'],
+      ['A1', 'A1'],
+      ['ALICE2026', 'ALICE2026'],
+      [`A${'X'.repeat(254)}`, `A${'X'.repeat(254)}`],
+    ])(
+      'builds the Jira Cloud project browse URL for %s',
+      (key, expectedKey) => {
+        expect(buildJiraProjectUrl('https://example.atlassian.net', key)).toBe(
+          `https://example.atlassian.net/browse/${expectedKey}`
+        );
+      }
+    );
 
     it('normalizes a safe trailing slash on the site origin', () => {
       expect(
-        buildJiraProjectUrl('https://example.atlassian.net/', 'JIRA_ALPHA')
-      ).toBe('https://example.atlassian.net/browse/JIRA_ALPHA');
+        buildJiraProjectUrl('https://example.atlassian.net/', 'JIRA2026')
+      ).toBe('https://example.atlassian.net/browse/JIRA2026');
     });
 
     it('supports a configured Jira Cloud project key longer than the default limit', () => {
@@ -104,6 +112,7 @@ describe('project integration URL builders', () => {
       'A',
       'alice',
       '1ALICE',
+      'JIRA_ALPHA',
       'ALICE-1',
       'ALICE/BOARD',
       'ALICE%2FBOARD',

@@ -47,6 +47,25 @@ describe('ProjectIntegrationShortcuts', () => {
     ).toBeInTheDocument();
   });
 
+  it('suppresses only Jira when its project key contains an underscore', () => {
+    render(
+      <ProjectIntegrationShortcuts
+        githubRepository={githubRepository}
+        jiraSiteUrl={jiraSiteUrl}
+        jiraProjectKey="JIRA_ALPHA"
+        figmaUrl={figmaUrl}
+      />
+    );
+
+    expect(
+      screen.getByRole('link', { name: 'Open GitHub repository' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Open Figma project design' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Jira/i })).toBeNull();
+  });
+
   it('supports Figma-only rendering without an OAuth connection prop', () => {
     render(<ProjectIntegrationShortcuts figmaUrl={figmaUrl} />);
 
