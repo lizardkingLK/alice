@@ -43,6 +43,14 @@ export type ProjectUpdateInput = Partial<
   Omit<ProjectRow, 'id' | 'created_at' | 'updated_at'>
 >;
 
+export type ProjectMemberInvitationRow = {
+  id: string;
+  project_id: string;
+  email: string;
+  status: 'pending' | 'accepted' | 'revoked';
+  created_at: string;
+};
+
 export type ProjectMemberWithUser = {
   project_id: string;
   user_id: string;
@@ -81,6 +89,11 @@ export type CreateProjectInput = ProjectMutationInput & {
   team?: InitialProjectTeamInput;
   /** Extra project members on create (owner and actor are always included). */
   member_ids?: string[];
+  /**
+   * Emails with no user row yet. Existing users are folded into `member_ids`
+   * (including pending invites). Unknown emails become project_member_invitations.
+   */
+  invite_emails?: string[];
   integration_bindings?: ProjectIntegrationBindingItem[];
 };
 

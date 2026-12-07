@@ -551,6 +551,65 @@ export class ProjectsRepository {
     return unsafeCast<ProjectRowWithOwner | null>(mapProjectRowForWire(data));
   }
 
+  async listPendingMemberInvitations(
+    projectId: string
+  ): Promise<
+    { id: string; project_id: string; email: string; created_at: Date }[]
+  > {
+    return await prisma.project_member_invitations.findMany({
+      where: { project_id: projectId, status: 'pending' },
+      select: {
+        id: true,
+        project_id: true,
+        email: true,
+        created_at: true,
+      },
+      orderBy: { email: 'asc' },
+    });
+  }
+
+  async upsertMemberInvitation(
+    projectId: string,
+    email: string,
+    actorId: string
+  ): Promise<void> {
+    await prisma.project_member_invitations.upsert({
+      where: {
+        project_id_email: { project_id: projectId, email },
+      },
+      create: {
+        project_id: projectId,
+        email,
+        status: 'pending',
+        created_by: actorId,
+        updated_by: actorId,
+      },
+      update: {
+        status: 'pending',
+        updated_by: actorId,
+      },
+    });
+  }
+
+  async revokeMemberInvitation(
+    projectId: string,
+    invitationId: string,
+    actorId: string
+  ): Promise<boolean> {
+    const result = await prisma.project_member_invitations.updateMany({
+      where: {
+        id: invitationId,
+        project_id: projectId,
+        status: 'pending',
+      },
+      data: {
+        status: 'revoked',
+        updated_by: actorId,
+      },
+    });
+    return result.count === 1;
+  }
+
   async listMembers(projectId: string): Promise<ProjectMemberWithUser[]> {
     const { data, error } = await this.db
       .from('project_members')
@@ -722,6 +781,20 @@ export class ProjectsRepository {
                 ...prismaAuditCreate(actorId),
               })),
             });
+
+            const inviteEmails = data.invite_emails ?? [];
+            if (inviteEmails.length > 0) {
+              await tx.project_member_invitations.createMany({
+                data: inviteEmails.map((email) => ({
+                  project_id: project.id,
+                  email,
+                  status: 'pending',
+                  created_by: actorId,
+                  updated_by: actorId,
+                })),
+                skipDuplicates: true,
+              });
+            }
 
             if (data.team) {
               const team = await tx.teams.create({

@@ -134,6 +134,26 @@ export function createProjectsService(
       });
     },
 
+    async inviteProjectMemberByEmail(
+      projectId: string,
+      email: string
+    ): Promise<void> {
+      await apiFetch<void>(`${apiProjects}/${projectId}/members`, {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+    },
+
+    async revokeProjectMemberInvitation(
+      projectId: string,
+      invitationId: string
+    ): Promise<void> {
+      await apiFetch<void>(
+        `${apiProjects}/${projectId}/member-invitations/${invitationId}`,
+        { method: 'DELETE' }
+      );
+    },
+
     async removeProjectMember(
       projectId: string,
       userId: string

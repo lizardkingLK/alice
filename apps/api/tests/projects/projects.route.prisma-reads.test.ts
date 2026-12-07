@@ -58,6 +58,7 @@ const projectsService = {
   listProjectsPaginated: listProjectsPaginatedMock,
   getProjectDetail: getProjectDetailMock,
   listProjectMembersPrisma: listProjectMembersPrismaMock,
+  listPendingMemberInvitations: vi.fn().mockResolvedValue([]),
   enqueueCreateProject: enqueueCreateProjectMock,
   enqueueSoftDeleteProject: enqueueSoftDeleteProjectMock,
   enqueueHardDeleteProject: enqueueHardDeleteProjectMock,

@@ -30,6 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/components/ui/dialog';
+import { Input } from '@repo/ui/components/ui/input';
+import { Label } from '@repo/ui/components/ui/label';
 import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
 import {
   AlertTriangle,
@@ -50,10 +52,13 @@ import { cn } from '@repo/ui/lib/utils';
 import { userLimitWarning } from '@/app/projects/_helpers/user-limit-warning';
 import {
   addProjectMember,
+  inviteProjectMemberByEmail,
   removeProjectMember,
+  revokeProjectMemberInvitation,
   type Project,
   type ProjectMemberWithUser,
 } from '@/app/projects/_services/projects.mutations.client';
+import type { ProjectMemberInvitation } from '@/app/projects/_types/projects.types';
 import type { User } from '@/app/users/_services/users.mutations.client';
 
 function MemberStatusBadge({ children }: Readonly<{ children: ReactNode }>) {
@@ -81,6 +86,7 @@ function protectedMemberRemoveTitle(params: {
 export type ProjectMembersTabProps = {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
+  readonly invitations?: readonly ProjectMemberInvitation[];
   readonly allUsers: User[];
   readonly userLimit?: UserLimitStatus | null;
   readonly currentUserId?: string | null;
@@ -121,6 +127,8 @@ type MemberRow = {
   readonly isSelf: boolean;
   readonly isOwner: boolean;
   readonly isCreator: boolean;
+  readonly invitationId: string | null;
+  readonly isInvited: boolean;
 };
 
 function ProjectMemberIdentityCell({
@@ -130,7 +138,15 @@ function ProjectMemberIdentityCell({
   row: MemberRow;
   isOnline: boolean;
 }>) {
-  const { userName, userEmail, userRole, isSelf, isOwner, isCreator } = row;
+  const {
+    userName,
+    userEmail,
+    userRole,
+    isSelf,
+    isOwner,
+    isCreator,
+    isInvited,
+  } = row;
 
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -154,6 +170,7 @@ function ProjectMemberIdentityCell({
             <MemberStatusBadge>Creator</MemberStatusBadge>
           ) : null}
           {isSelf ? <MemberStatusBadge>You</MemberStatusBadge> : null}
+          {isInvited ? <MemberStatusBadge>Invited</MemberStatusBadge> : null}
         </div>
         {userEmail ? (
           <TruncatedText className="text-muted-foreground text-xs">
@@ -175,7 +192,11 @@ type ProjectMembersTableMeta = {
   readonly deletingUserId: string | null;
   readonly isAddPending: boolean;
   // eslint-disable-next-line no-unused-vars -- meta callback
-  readonly onRemove: (toRemove: { userId: string; userName: string }) => void;
+  readonly onRemove: (toRemove: {
+    userId: string;
+    userName: string;
+    invitationId: string | null;
+  }) => void;
 };
 
 type MemberCellRenderer = (
@@ -199,9 +220,13 @@ function ProjectMemberActionsCell({
   deletingUserId: string | null;
   isAddPending: boolean;
   // eslint-disable-next-line no-unused-vars -- callback option bag
-  onRemove: (toRemove: { userId: string; userName: string }) => void;
+  onRemove: (toRemove: {
+    userId: string;
+    userName: string;
+    invitationId: string | null;
+  }) => void;
 }>) {
-  const { member, userName, isOwner, isCreator } = row;
+  const { member, userName, isOwner, isCreator, invitationId } = row;
   const isProtectedMember = isOwner || isCreator;
 
   return (
@@ -218,6 +243,7 @@ function ProjectMemberActionsCell({
           onRemove({
             userId: member.user_id,
             userName,
+            invitationId,
           });
         }}
         className="text-muted-foreground hover:text-foreground hover:bg-muted h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-50"
@@ -278,6 +304,7 @@ const MEMBER_ACTIONS_COLUMN: ColumnDef<MemberRow> = {
 export function ProjectMembersTab({
   project,
   members,
+  invitations = [],
   allUsers,
   userLimit = null,
   currentUserId,
@@ -291,7 +318,9 @@ export function ProjectMembersTab({
   const [memberToRemove, setMemberToRemove] = useState<{
     readonly userId: string;
     readonly userName: string;
+    readonly invitationId: string | null;
   } | null>(null);
+  const [inviteEmail, setInviteEmail] = useState('');
   const [isAddPending, setIsAddPending] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
@@ -306,35 +335,58 @@ export function ProjectMembersTab({
 
   const rows = useMemo<MemberRow[]>(() => {
     const normalized = searchQuery.trim().toLowerCase();
-    return members
-      .map((member) => {
-        const userName = member.user?.name ?? 'Unknown User';
-        const userEmail = member.user?.email ?? '';
-        const userRole = member.user?.role ?? 'member';
-        return {
-          member,
-          userName,
-          userEmail,
-          userRole,
-          isSelf: member.user_id === currentUserId,
-          isOwner: member.user_id === project.owner_id,
-          isCreator:
-            Boolean(project.created_by) &&
-            member.user_id === project.created_by,
-        };
-      })
-      .filter((row) => {
-        if (!normalized) {
-          return true;
-        }
-        return (
-          row.userName.toLowerCase().includes(normalized) ||
-          row.userEmail.toLowerCase().includes(normalized) ||
-          row.userRole.toLowerCase().includes(normalized)
-        );
-      });
+    const memberRows: MemberRow[] = members.map((member) => {
+      const userName = member.user?.name ?? 'Unknown User';
+      const userEmail = member.user?.email ?? '';
+      const userRole = member.user?.role ?? 'member';
+      return {
+        member,
+        userName,
+        userEmail,
+        userRole,
+        isSelf: member.user_id === currentUserId,
+        isOwner: member.user_id === project.owner_id,
+        isCreator:
+          Boolean(project.created_by) && member.user_id === project.created_by,
+        invitationId: null,
+        isInvited: member.user?.membership_status === 'pending',
+      };
+    });
+    const invitationRows: MemberRow[] = invitations.map((invitation) => ({
+      member: {
+        project_id: invitation.project_id,
+        user_id: `invitation:${invitation.id}`,
+        status: 'active',
+        created_at: invitation.created_at,
+        user: {
+          id: invitation.id,
+          name: invitation.email,
+          email: invitation.email,
+          role: 'member',
+        },
+      },
+      userName: invitation.email,
+      userEmail: invitation.email,
+      userRole: 'invited',
+      isSelf: false,
+      isOwner: false,
+      isCreator: false,
+      invitationId: invitation.id,
+      isInvited: true,
+    }));
+    return [...memberRows, ...invitationRows].filter((row) => {
+      if (!normalized) {
+        return true;
+      }
+      return (
+        row.userName.toLowerCase().includes(normalized) ||
+        row.userEmail.toLowerCase().includes(normalized) ||
+        row.userRole.toLowerCase().includes(normalized)
+      );
+    });
   }, [
     members,
+    invitations,
     searchQuery,
     currentUserId,
     project.owner_id,
@@ -346,16 +398,22 @@ export function ProjectMembersTab({
     const form = e.currentTarget;
     const formData = new FormData(form);
     const userId = (formData.get('userId') as string) || selectedUserId;
-    if (!userId) {
-      setAddError('User selection is required.');
+    const email = inviteEmail.trim();
+    if (!userId && !email) {
+      setAddError('Choose a user or enter an email.');
       return;
     }
     setAddError(null);
     setIsAddPending(true);
     try {
-      await addProjectMember(project.id, userId);
+      if (email) {
+        await inviteProjectMemberByEmail(project.id, email);
+      } else {
+        await addProjectMember(project.id, userId);
+      }
       form.reset();
       setSelectedUserId('');
+      setInviteEmail('');
       setIsAddOpen(false);
       router.refresh();
     } catch (err) {
@@ -369,11 +427,15 @@ export function ProjectMembersTab({
     if (!memberToRemove) {
       return;
     }
-    const { userId } = memberToRemove;
+    const { userId, invitationId } = memberToRemove;
     setError(null);
     setDeletingUserId(userId);
     try {
-      await removeProjectMember(project.id, userId);
+      if (invitationId) {
+        await revokeProjectMemberInvitation(project.id, invitationId);
+      } else {
+        await removeProjectMember(project.id, userId);
+      }
       setMemberToRemove(null);
       router.refresh();
     } catch (err) {
@@ -486,6 +548,7 @@ export function ProjectMembersTab({
           if (!open) {
             setAddError(null);
             setSelectedUserId('');
+            setInviteEmail('');
           }
         }}
       >
@@ -493,19 +556,20 @@ export function ProjectMembersTab({
           <DialogHeader>
             <DialogTitle>Add member</DialogTitle>
             <DialogDescription>
-              Assign an existing workspace user to this project.
+              Choose someone in Alice, or invite an email that is not a user
+              yet. They show up here as invited until they finish signup.
             </DialogDescription>
           </DialogHeader>
-          {candidateUsers.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              All available users are already assigned to this project.
-            </p>
-          ) : (
-            <form onSubmit={handleAddMember} className="space-y-4">
+          <form onSubmit={handleAddMember} className="space-y-4">
+            {candidateUsers.length === 0 ? (
+              <p className="text-muted-foreground text-sm">
+                Everyone already in Alice is on this project. Invite someone new
+                by email.
+              </p>
+            ) : (
               <SearchableSelect
                 id="userId"
                 name="userId"
-                required
                 placeholder="Search users…"
                 ariaLabel="Select user to allocate"
                 className="bg-background border-input h-10 w-full"
@@ -517,44 +581,63 @@ export function ProjectMembersTab({
                 value={selectedUserId || undefined}
                 onValueChange={setSelectedUserId}
               />
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="invite-member-email">Or invite by email</Label>
+              <Input
+                id="invite-member-email"
+                name="email"
+                type="email"
+                value={inviteEmail}
+                onChange={(event) => setInviteEmail(event.target.value)}
+                placeholder="name@company.com"
+                autoComplete="email"
+                disabled={isAddPending}
+              />
+            </div>
 
-              {addError ? (
-                <div className="text-destructive bg-destructive/10 border-destructive/20 flex items-center gap-1.5 rounded-lg border p-2.5 text-xs">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>{addError}</span>
-                </div>
-              ) : null}
+            {addError ? (
+              <div className="text-destructive bg-destructive/10 border-destructive/20 flex items-center gap-1.5 rounded-lg border p-2.5 text-xs">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{addError}</span>
+              </div>
+            ) : null}
 
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setIsAddOpen(false)}
-                  disabled={isAddPending}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isAddPending}>
-                  {isAddPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Adding…
-                    </>
-                  ) : (
-                    'Add to Project'
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsAddOpen(false)}
+                disabled={isAddPending}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isAddPending}>
+                {isAddPending ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Adding…
+                  </>
+                ) : (
+                  'Add to Project'
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
       {memberToRemove ? (
         <RegistryConfirmDialog
-          title="Remove Member"
+          title={
+            memberToRemove.invitationId ? 'Remove invitation' : 'Remove Member'
+          }
           subject={memberToRemove.userName}
-          detail="They will lose access to this project workspace until they are added again."
+          detail={
+            memberToRemove.invitationId
+              ? 'They will no longer be reserved on this project. You can invite the email again.'
+              : 'They will lose access to this project workspace until they are added again.'
+          }
           confirmLabel="Remove Member"
           pendingLabel="Removing…"
           isPending={deletingUserId === memberToRemove.userId}

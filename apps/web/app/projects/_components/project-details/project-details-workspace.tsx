@@ -48,6 +48,7 @@ import type {
 } from '@/app/projects/_services/projects.mutations.client';
 import type { Team } from '@/app/manager/_services/teams.mutations.client';
 import type { User } from '@/app/users/_services/users.mutations.client';
+import type { ProjectMemberInvitation } from '@/app/projects/_types/projects.types';
 import WorkItemsWorkspace from '@/app/work-items/_components/work-items-workspace';
 import type {
   DbWorkItem,
@@ -126,6 +127,7 @@ interface ProjectSprintsProps {
 interface ProjectDetailsWorkspaceProps {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
+  readonly memberInvitations?: ProjectMemberInvitation[];
   readonly allUsers: User[];
   readonly userLimit?: UserLimitStatus | null;
   readonly currentUserId?: string | null;
@@ -309,6 +311,7 @@ function ProjectSidebarCollapseToggle({
 export function ProjectDetailsWorkspace({
   project,
   members,
+  memberInvitations = [],
   allUsers,
   userLimit = null,
   currentUserId,
@@ -472,6 +475,7 @@ export function ProjectDetailsWorkspace({
             <ProjectMembersTab
               project={project}
               members={members}
+              invitations={memberInvitations}
               allUsers={allUsers}
               userLimit={userLimit}
               currentUserId={currentUserId}

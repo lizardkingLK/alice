@@ -351,8 +351,12 @@ describe('ProjectsService backend tests', () => {
       findByKeyMock.mockResolvedValue(null);
       createMock.mockResolvedValue(mockProject);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
-        { id: 'team-member', role: 'member' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
+        { id: 'team-member', role: 'member', membership_status: 'active' },
       ]);
       findUserByIdMock
         .mockResolvedValueOnce({
@@ -386,9 +390,9 @@ describe('ProjectsService backend tests', () => {
         where: {
           id: { in: ['team-manager', 'team-member'] },
           active: true,
-          membership_status: 'active',
+          membership_status: { in: ['pending', 'active'] },
         },
-        select: { id: true, role: true },
+        select: { id: true, role: true, membership_status: true },
       });
       expect(createMock).toHaveBeenCalledWith(
         expect.objectContaining({ team }),
@@ -465,7 +469,9 @@ describe('ProjectsService backend tests', () => {
             },
           })
         )
-      ).rejects.toThrow('Team manager and members must be active users.');
+      ).rejects.toThrow(
+        'Team manager and members must be active or invited users.'
+      );
 
       expect(createMock).not.toHaveBeenCalled();
     });
@@ -474,7 +480,11 @@ describe('ProjectsService backend tests', () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
       ]);
 
       const result = service.createProject(
@@ -491,16 +501,59 @@ describe('ProjectsService backend tests', () => {
 
       await expect(result).rejects.toBeInstanceOf(ProjectTeamValidationError);
       await expect(result).rejects.toThrow(
-        'Team manager and members must be active users.'
+        'Team manager and members must be active or invited users.'
       );
       expect(createMock).not.toHaveBeenCalled();
     });
 
-    it('rejects a selected team member with inactive membership status', async () => {
+    it('accepts a pending team member when the manager has finished signup', async () => {
+      mockActorRole('admin');
+      findByKeyMock.mockResolvedValue(null);
+      createMock.mockResolvedValue(mockProject);
+      usersFindManyMock.mockResolvedValue([
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
+        {
+          id: 'membership-inactive-member',
+          role: 'member',
+          membership_status: 'pending',
+        },
+      ]);
+
+      await service.createProject(
+        'user-admin',
+        createProjectInput({
+          team: {
+            name: 'Platform Team',
+            manager_id: 'team-manager',
+            status: 'active',
+            member_ids: ['membership-inactive-member'],
+          },
+        })
+      );
+
+      expect(usersFindManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            membership_status: { in: ['pending', 'active'] },
+          }),
+        })
+      );
+      expect(createMock).toHaveBeenCalled();
+    });
+
+    it('rejects a team manager who has not finished signup', async () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'pending',
+        },
       ]);
 
       await expect(
@@ -511,17 +564,11 @@ describe('ProjectsService backend tests', () => {
               name: 'Platform Team',
               manager_id: 'team-manager',
               status: 'active',
-              member_ids: ['membership-inactive-member'],
+              member_ids: [],
             },
           })
         )
-      ).rejects.toBeInstanceOf(ProjectTeamValidationError);
-
-      expect(usersFindManyMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ membership_status: 'active' }),
-        })
-      );
+      ).rejects.toThrow('Team manager must have finished signup.');
       expect(createMock).not.toHaveBeenCalled();
     });
 
@@ -530,7 +577,7 @@ describe('ProjectsService backend tests', () => {
       findByKeyMock.mockResolvedValue(null);
       createMock.mockResolvedValue(mockProject);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-admin', role: 'admin' },
+        { id: 'team-admin', role: 'admin', membership_status: 'active' },
       ]);
       const team = {
         name: 'Platform Team',
@@ -551,7 +598,11 @@ describe('ProjectsService backend tests', () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'member-manager', role: 'member' },
+        {
+          id: 'member-manager',
+          role: 'member',
+          membership_status: 'active',
+        },
       ]);
 
       await expect(

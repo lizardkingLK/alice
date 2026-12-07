@@ -36,12 +36,18 @@ Managers and admins also get **Add Member**.
 2. Search for a user by name or email.
 3. Select them and choose **Add to Project**.
 
-The person must already exist in the workspace (invited or self-registered).
-Adding them here does **not** create a new Alice account — use
-[Invite users](../users-and-access/invite-users.md) for that.
+You can add someone who already has an Alice account, including people who
+were invited and have not finished signup. They appear in the list with
+**Invited** until signup is done, and they can open the project after that.
 
-After they're added, the project appears in their project list (if they're a
-manager) and they can work on that project's items.
+You can also invite an email that is not a user yet. Enter it under **Or
+invite by email**. They show in the same members list as **Invited**. When
+they finish registration, Alice turns that invitation into a real membership.
+This does not create the account by itself — they still need an
+[invite](../users-and-access/invite-users.md) or an allowed sign-up path.
+
+After a signed-up member is added, the project appears in their project list
+(if they're a manager) and they can work on that project's items.
 
 Adding a member does not create an Alice account. The workspace can have a
 **user limit**. When only a couple of seats are left, Members shows how many

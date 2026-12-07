@@ -17,6 +17,8 @@ import {
   getUserLimitStatus,
   getUserList,
 } from '@/app/users/_services/users.reads.server';
+import { getProjectMemberInvitationsFromApi } from '@/app/projects/_services/projects.reads.api.server';
+import type { ProjectMemberInvitation } from '@/app/projects/_types/projects.types';
 import {
   getActiveProjectTeams,
   getTeamListPaginated,
@@ -431,6 +433,7 @@ export type ProjectWorkspaceAllowed = {
   readonly access: 'allowed';
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
+  readonly memberInvitations: ProjectMemberInvitation[];
   readonly allUsers: Awaited<ReturnType<typeof getUserList>>;
   readonly userLimit: UserLimitStatus | null;
   readonly currentUserId?: string | null;
@@ -732,7 +735,7 @@ export async function getProjectWorkspace(
   const plan = buildProjectWorkspacePlan(searchParams, dbUser.role);
   const bundle = await getProjectWorkspaceBundleFromRpc(projectId);
   const project = preloaded ?? bundle?.project ?? fetchedProject;
-  const [slices, userLimit] = await Promise.all([
+  const [slices, userLimit, memberInvitations] = await Promise.all([
     loadProjectWorkspaceSlices({
       projectId,
       plan,
@@ -741,12 +744,20 @@ export async function getProjectWorkspace(
     plan.activeTab === 'members'
       ? safeServerFetch(getUserLimitStatus(), null, 'load user limit')
       : Promise.resolve(null),
+    plan.activeTab === 'members'
+      ? safeServerFetch(
+          getProjectMemberInvitationsFromApi(projectId),
+          [] as ProjectMemberInvitation[],
+          'load project member invitations'
+        )
+      : Promise.resolve([] as ProjectMemberInvitation[]),
   ]);
 
   return {
     access: 'allowed',
     project,
     members: slices.members,
+    memberInvitations,
     allUsers: slices.allUsers,
     userLimit,
     currentUserId: dbUser.id,

@@ -123,7 +123,7 @@ sequenceDiagram
 
 ### Project create / Quick create
 
-Quick create on the project **Members** step can invite a new manager/member the same way as **Users → Add User**. Until the invitee finishes signup (`membership_status = active`), they stay off the members picker and **cannot** be project owner. After a fresh invite the UI reports **Invitation sent** only — it does not pretend to select them on the form. Existing verified users can be selected immediately by email.
+Quick create on the project **Members** step can invite a new manager/member the same way as **Users → Add User**. The invitee is added to the project members list immediately and shown as **invited** until `membership_status = active`. They **cannot** be project owner or team manager until signup finishes. An email with no user row can be reserved on the project via `project_member_invitations` and is claimed when registration confirms the address.
 
 ---
 
