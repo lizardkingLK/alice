@@ -40,10 +40,12 @@ describe('ProjectIntegrationShortcuts', () => {
       />
     );
 
-    const group = screen.getByRole('group', { name: 'Integration shortcuts' });
-    expect(within(group).getAllByRole('link')).toHaveLength(1);
+    const navigation = screen.getByRole('navigation', {
+      name: 'Integration shortcuts',
+    });
+    expect(within(navigation).getAllByRole('link')).toHaveLength(1);
     expect(
-      within(group).getByRole('link', { name: 'Open GitHub repository' })
+      within(navigation).getByRole('link', { name: 'Open GitHub repository' })
     ).toBeInTheDocument();
   });
 
@@ -81,7 +83,7 @@ describe('ProjectIntegrationShortcuts', () => {
     const { container } = render(<ProjectIntegrationShortcuts />);
 
     expect(
-      screen.queryByRole('group', { name: 'Integration shortcuts' })
+      screen.queryByRole('navigation', { name: 'Integration shortcuts' })
     ).toBeNull();
     expect(container).toBeEmptyDOMElement();
   });
@@ -117,7 +119,7 @@ describe('ProjectIntegrationShortcuts', () => {
 
     expect(screen.queryByRole('link')).toBeNull();
     expect(
-      screen.queryByRole('group', { name: 'Integration shortcuts' })
+      screen.queryByRole('navigation', { name: 'Integration shortcuts' })
     ).toBeNull();
   });
 });

@@ -92,8 +92,7 @@ export function ProjectIntegrationShortcuts({
 
   return (
     <TooltipProvider>
-      <div
-        role="group"
+      <nav
         aria-label="Integration shortcuts"
         className={cn('flex flex-wrap items-center gap-2', className)}
       >
@@ -120,7 +119,7 @@ export function ProjectIntegrationShortcuts({
             <TooltipContent>{shortcut.label}</TooltipContent>
           </Tooltip>
         ))}
-      </div>
+      </nav>
     </TooltipProvider>
   );
 }

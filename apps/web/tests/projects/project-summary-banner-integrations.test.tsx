@@ -165,7 +165,7 @@ describe('ProjectSummaryBanner integration shortcuts', () => {
       expect(getProjectIntegrationsSummaryMock).toHaveBeenCalledTimes(2);
     });
     expect(
-      screen.queryByRole('group', { name: 'Integration shortcuts' })
+      screen.queryByRole('navigation', { name: 'Integration shortcuts' })
     ).toBeNull();
   });
 
@@ -196,7 +196,7 @@ describe('ProjectSummaryBanner integration shortcuts', () => {
       expect(getProjectIntegrationsSummaryMock).toHaveBeenCalledTimes(2);
     });
     expect(
-      screen.queryByRole('group', { name: 'Integration shortcuts' })
+      screen.queryByRole('navigation', { name: 'Integration shortcuts' })
     ).toBeNull();
   });
 
