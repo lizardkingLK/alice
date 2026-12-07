@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { SidebarProvider } from '@repo/ui/components/ui/sidebar';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
 import { DashboardSidebar } from '@/app/dashboard/_components/dashboard-sidebar';
@@ -108,9 +108,12 @@ describe('SidebarProjectSwitcher', () => {
 
     const searchInput = screen.getByLabelText('Search projects');
     fireEvent.change(searchInput, { target: { value: 'beta' } });
-    expect(screen.queryByRole('option', { name: /Alpha Core/i })).toBeNull();
+    const projects = within(screen.getByRole('group', { name: 'Projects' }));
+    expect(projects.queryByRole('button', { name: /Alpha Core/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole('option', { name: /Beta Mobile/i }));
+    const betaProject = projects.getByRole('button', { name: /Beta Mobile/i });
+    expect(betaProject).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(betaProject);
 
     expect(pushMock).toHaveBeenCalledWith('/board/projects/BETA?tab=calendar');
     const rawCookie = document.cookie
@@ -136,7 +139,12 @@ describe('SidebarProjectSwitcher', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Project switcher: Alpha Core/i })
     );
-    fireEvent.click(screen.getByRole('option', { name: /All Projects/i }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Projects' })).getByRole(
+        'button',
+        { name: /All Projects/i }
+      )
+    );
 
     expect(pushMock).toHaveBeenCalledWith('/board?tab=calendar&project=all');
     expect(document.cookie).not.toContain('proj-alpha');
@@ -149,7 +157,11 @@ describe('SidebarProjectSwitcher', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Project switcher: Alpha Core/i })
     );
-    fireEvent.click(screen.getByRole('option', { name: /Alpha Core/i }));
+    const activeProject = within(
+      screen.getByRole('group', { name: 'Projects' })
+    ).getByRole('button', { name: /Alpha Core/i });
+    expect(activeProject).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(activeProject);
 
     expect(pushMock).not.toHaveBeenCalled();
     expect(refreshMock).not.toHaveBeenCalled();
@@ -181,7 +193,12 @@ describe('SidebarProjectSwitcher', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Project switcher: Beta Mobile/i })
     );
-    fireEvent.click(screen.getByRole('option', { name: /Beta Mobile/i }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Projects' })).getByRole(
+        'button',
+        { name: /Beta Mobile/i }
+      )
+    );
 
     expect(pushMock).not.toHaveBeenCalled();
     expect(document.cookie).toContain('proj-beta');

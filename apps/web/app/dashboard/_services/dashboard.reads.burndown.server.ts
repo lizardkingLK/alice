@@ -39,11 +39,7 @@ export type GetDashboardBurndownBootstrapOptions = {
 export async function getDashboardBurndownBootstrap(
   options?: GetDashboardBurndownBootstrapOptions
 ): Promise<DashboardBurndownBootstrap> {
-  if (
-    !options?.projectId &&
-    options?.projectIds &&
-    options.projectIds.length === 0
-  ) {
+  if (!options?.projectId && options?.projectIds?.length === 0) {
     return { sprints: [], defaultSprintId: null, burndown: null };
   }
 

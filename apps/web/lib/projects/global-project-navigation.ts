@@ -56,11 +56,7 @@ export type GlobalSidebarSelection = {
 };
 
 type SearchParamsInput =
-  | URLSearchParams
-  | string
-  | { readonly toString: () => string }
-  | null
-  | undefined;
+  URLSearchParams | string | { readonly toString: () => string } | null;
 
 function toUrlSearchParams(searchParams?: SearchParamsInput): URLSearchParams {
   if (!searchParams) {

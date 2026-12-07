@@ -35,11 +35,7 @@ export async function listAssignedWipItems(
   limit: number = MY_WORK_WIP_LIMIT,
   projectScope?: MyWorkProjectScope
 ): Promise<HomeLaunchpadWorkItem[]> {
-  if (
-    !projectScope?.projectId &&
-    projectScope?.projectIds &&
-    projectScope.projectIds.length === 0
-  ) {
+  if (!projectScope?.projectId && projectScope?.projectIds?.length === 0) {
     return [];
   }
 
@@ -93,11 +89,7 @@ async function countAssignedByStatus(
   status?: typeof WorkItemStatusEnum.Done,
   projectScope?: MyWorkProjectScope
 ): Promise<number> {
-  if (
-    !projectScope?.projectId &&
-    projectScope?.projectIds &&
-    projectScope.projectIds.length === 0
-  ) {
+  if (!projectScope?.projectId && projectScope?.projectIds?.length === 0) {
     return 0;
   }
 

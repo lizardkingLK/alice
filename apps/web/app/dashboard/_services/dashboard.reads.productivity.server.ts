@@ -67,11 +67,7 @@ export async function getMyWorkOverviewStats(
   userId: string,
   projectScope?: MyWorkProjectScope
 ): Promise<MyWorkOverviewStats> {
-  if (
-    !projectScope?.projectId &&
-    projectScope?.projectIds &&
-    projectScope.projectIds.length === 0
-  ) {
+  if (!projectScope?.projectId && projectScope?.projectIds?.length === 0) {
     return { assignedOpen: 0, pendingStories: 0, inProgress: 0 };
   }
 

@@ -116,7 +116,7 @@ export function GlobalProjectProvider({
     const handleChanged = (event: Event) => {
       const customEvent = event as CustomEvent<GlobalProjectChangedDetail>;
       const detail = customEvent.detail;
-      if (!detail || detail.userId !== userId) {
+      if (detail?.userId !== userId) {
         return;
       }
       applySavedProjectId(detail.projectId);

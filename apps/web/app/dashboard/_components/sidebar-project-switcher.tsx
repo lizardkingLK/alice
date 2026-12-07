@@ -114,8 +114,7 @@ function ProjectOptionRow({
   return (
     <button
       type="button"
-      role="option"
-      aria-selected={isSelected}
+      aria-pressed={isSelected}
       onClick={() => onSelect({ id: project.id, key: project.key })}
       className={cn(
         'hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm',
@@ -223,7 +222,7 @@ export function SidebarProjectSwitcher() {
     <button
       type="button"
       aria-label={`Project switcher: ${trigger.label}`}
-      aria-haspopup="listbox"
+      aria-haspopup="dialog"
       aria-expanded={open}
       className={cn(
         'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring flex w-full cursor-pointer items-center rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
@@ -290,15 +289,14 @@ export function SidebarProjectSwitcher() {
 
         <ScrollArea className="max-h-72">
           <div
-            role="listbox"
+            role="group"
             aria-label="Projects"
             className="flex flex-col gap-0.5 p-1"
           >
             {showAllOption ? (
               <button
                 type="button"
-                role="option"
-                aria-selected={isAllProjects}
+                aria-pressed={isAllProjects}
                 onClick={() => handleSelect(null)}
                 className={cn(
                   'hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm',

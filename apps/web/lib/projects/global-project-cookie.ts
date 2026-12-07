@@ -105,7 +105,7 @@ export function readGlobalProjectCookieForUser(
   }
 
   const payload = parseGlobalProjectCookie(raw);
-  if (!payload || payload.userId !== normalizedUserId) {
+  if (payload?.userId !== normalizedUserId) {
     return null;
   }
 
