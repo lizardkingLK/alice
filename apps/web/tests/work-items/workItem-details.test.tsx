@@ -753,7 +753,7 @@ describe('WorkItemDetails subtasks', () => {
   });
 });
 
-describe('WorkItemDetails project Figma shortcut', () => {
+describe('WorkItemDetails project integration shortcuts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     isUserOnlineMock.mockImplementation(() => false);
@@ -761,10 +761,13 @@ describe('WorkItemDetails project Figma shortcut', () => {
     configureNextNavigationMock({ pathname: '/work-items/wi-figma' });
   });
 
-  it('shows the associated project saved Figma URL for a regular viewer', () => {
+  it('shows the associated project Figma and GitHub shortcuts for a regular viewer', () => {
     const figmaUrl =
       'https://www.figma.com/design/file-1/Alice?node-id=1-2&t=abc123';
-    const project = projectFactory.build({ figma_url: figmaUrl });
+    const project = projectFactory.build({
+      figma_url: figmaUrl,
+      github_repo: 'alice/example-repository',
+    });
     const workItem = workItemFactory.build({
       id: 'wi-figma',
       project_id: project.id,
@@ -775,7 +778,9 @@ describe('WorkItemDetails project Figma shortcut', () => {
     expect(
       screen.getByRole('link', { name: 'Open Figma project design' })
     ).toHaveAttribute('href', figmaUrl);
-    expect(screen.queryByRole('link', { name: /GitHub/i })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Open GitHub repository' })
+    ).toHaveAttribute('href', 'https://github.com/alice/example-repository');
     expect(screen.queryByRole('link', { name: /Jira/i })).toBeNull();
     expect(screen.getByText(project.name)).toBeInTheDocument();
     expect(screen.getByText(workItem.assignee!.name)).toBeInTheDocument();
@@ -785,42 +790,112 @@ describe('WorkItemDetails project Figma shortcut', () => {
 
   it.each([
     {
-      label: 'missing URL',
-      project: projectFactory.build({ figma_url: null }),
+      label: 'Figma only',
+      project: projectFactory.build({
+        figma_url: 'https://www.figma.com/design/file-1/Alice',
+        github_repo: null,
+      }),
+      visibleName: 'Open Figma project design',
+      absentName: 'Open GitHub repository',
     },
     {
-      label: 'invalid URL',
+      label: 'GitHub only',
+      project: projectFactory.build({
+        figma_url: null,
+        github_repo: 'alice/example-repository',
+      }),
+      visibleName: 'Open GitHub repository',
+      absentName: 'Open Figma project design',
+    },
+  ])('renders $label configuration', ({ project, visibleName, absentName }) => {
+    const workItem = workItemFactory.build({
+      id: 'wi-integrations',
+      project_id: project.id,
+    });
+
+    render(<WorkItemDetails workItemDetails={workItem} project={project} />);
+
+    expect(screen.getByRole('link', { name: visibleName })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: absentName })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Jira/i })).toBeNull();
+  });
+
+  it.each([
+    {
+      label: 'missing destinations',
+      project: projectFactory.build({ figma_url: null, github_repo: null }),
+    },
+    {
+      label: 'invalid destinations',
       project: projectFactory.build({
         figma_url: 'https://example.com/not-figma',
+        github_repo: 'https://example.com/not-github',
       }),
     },
     {
       label: 'missing project',
       project: null,
     },
+  ])('omits shortcuts for $label without breaking details', ({ project }) => {
+    const workItem = workItemFactory.build({
+      id: 'wi-integrations',
+      project_id: project?.id ?? 'missing-project',
+    });
+
+    render(<WorkItemDetails workItemDetails={workItem} project={project} />);
+
+    expect(
+      screen.queryByRole('link', { name: 'Open Figma project design' })
+    ).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Open GitHub repository' })
+    ).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: workItem.title })
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      label: 'Figma',
+      project: projectFactory.build({
+        figma_url: 'https://example.com/not-figma',
+        github_repo: 'alice/example-repository',
+      }),
+      visibleName: 'Open GitHub repository',
+      absentName: 'Open Figma project design',
+    },
+    {
+      label: 'GitHub',
+      project: projectFactory.build({
+        figma_url: 'https://www.figma.com/design/file-1/Alice',
+        github_repo: 'https://example.com/not-github',
+      }),
+      visibleName: 'Open Figma project design',
+      absentName: 'Open GitHub repository',
+    },
   ])(
-    'omits the shortcut for $label without breaking details',
-    ({ project }) => {
+    'suppresses only an invalid $label destination',
+    ({ project, visibleName, absentName }) => {
       const workItem = workItemFactory.build({
-        id: 'wi-figma',
-        project_id: project?.id ?? 'missing-project',
+        id: 'wi-integrations',
+        project_id: project.id,
       });
 
       render(<WorkItemDetails workItemDetails={workItem} project={project} />);
 
       expect(
-        screen.queryByRole('link', { name: 'Open Figma project design' })
-      ).toBeNull();
-      expect(
-        screen.getByRole('heading', { name: workItem.title })
+        screen.getByRole('link', { name: visibleName })
       ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: absentName })).toBeNull();
     }
   );
 
-  it('does not expose a Figma URL from a project unrelated to the work item', () => {
+  it('does not expose shortcuts from a project unrelated to the work item', () => {
     const unrelatedProject = projectFactory.build({
       id: 'project-b',
       figma_url: 'https://www.figma.com/design/file-b/Unrelated',
+      github_repo: 'unrelated/repository',
     });
     const workItem = workItemFactory.build({
       id: 'wi-project-a',
@@ -834,9 +909,13 @@ describe('WorkItemDetails project Figma shortcut', () => {
     expect(
       screen.queryByRole('link', { name: 'Open Figma project design' })
     ).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Open GitHub repository' })
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: /Jira/i })).toBeNull();
   });
 
-  it('reflects updated and removed Figma URLs from refreshed project props', () => {
+  it('reflects updated and removed destinations from refreshed project props', () => {
     const workItem = workItemFactory.build({
       id: 'wi-figma',
       project_id: 'project-a',
@@ -846,6 +925,7 @@ describe('WorkItemDetails project Figma shortcut', () => {
     const project = projectFactory.build({
       id: 'project-a',
       figma_url: firstUrl,
+      github_repo: 'alice/first-repository',
     });
 
     const view = render(
@@ -854,36 +934,51 @@ describe('WorkItemDetails project Figma shortcut', () => {
     expect(
       screen.getByRole('link', { name: 'Open Figma project design' })
     ).toHaveAttribute('href', firstUrl);
+    expect(
+      screen.getByRole('link', { name: 'Open GitHub repository' })
+    ).toHaveAttribute('href', 'https://github.com/alice/first-repository');
 
     view.rerender(
       <WorkItemDetails
         workItemDetails={workItem}
-        project={{ ...project, figma_url: secondUrl }}
+        project={{
+          ...project,
+          figma_url: secondUrl,
+          github_repo: 'alice/second-repository',
+        }}
       />
     );
     expect(
       screen.getByRole('link', { name: 'Open Figma project design' })
     ).toHaveAttribute('href', secondUrl);
+    expect(
+      screen.getByRole('link', { name: 'Open GitHub repository' })
+    ).toHaveAttribute('href', 'https://github.com/alice/second-repository');
 
     view.rerender(
       <WorkItemDetails
         workItemDetails={workItem}
-        project={{ ...project, figma_url: null }}
+        project={{ ...project, figma_url: null, github_repo: null }}
       />
     );
     expect(
       screen.queryByRole('link', { name: 'Open Figma project design' })
     ).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Open GitHub repository' })
+    ).toBeNull();
   });
 
-  it('switches project Figma destinations without retaining the previous URL', () => {
+  it('switches project destinations without retaining previous links', () => {
     const projectA = projectFactory.build({
       id: 'project-a',
       figma_url: 'https://www.figma.com/design/file-a/Project-A',
+      github_repo: 'alice/project-a',
     });
     const projectB = projectFactory.build({
       id: 'project-b',
       figma_url: 'https://www.figma.com/design/file-b/Project-B',
+      github_repo: 'alice/project-b',
     });
     const workItemA = workItemFactory.build({
       id: 'wi-a',
@@ -904,6 +999,9 @@ describe('WorkItemDetails project Figma shortcut', () => {
     expect(
       screen.getByRole('link', { name: 'Open Figma project design' })
     ).toHaveAttribute('href', projectA.figma_url);
+    expect(
+      screen.getByRole('link', { name: 'Open GitHub repository' })
+    ).toHaveAttribute('href', 'https://github.com/alice/project-a');
 
     view.rerender(
       <WorkItemDetails
@@ -917,5 +1015,16 @@ describe('WorkItemDetails project Figma shortcut', () => {
     });
     expect(link).toHaveAttribute('href', projectB.figma_url);
     expect(link).not.toHaveAttribute('href', projectA.figma_url);
+    const githubLink = screen.getByRole('link', {
+      name: 'Open GitHub repository',
+    });
+    expect(githubLink).toHaveAttribute(
+      'href',
+      'https://github.com/alice/project-b'
+    );
+    expect(githubLink).not.toHaveAttribute(
+      'href',
+      'https://github.com/alice/project-a'
+    );
   });
 });

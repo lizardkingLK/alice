@@ -150,8 +150,11 @@ export function WorkItemSummaryBanner({
   const projectFallback =
     project?.key?.trim().slice(0, 2).toUpperCase() ||
     getInitials(project?.name);
-  const projectFigmaUrl =
-    project?.id === workItem.project_id ? project.figma_url : null;
+  const isAssociatedProject = project?.id === workItem.project_id;
+  const projectFigmaUrl = isAssociatedProject ? project.figma_url : null;
+  const projectGithubRepository = isAssociatedProject
+    ? project.github_repo
+    : null;
 
   return (
     <div
@@ -225,6 +228,7 @@ export function WorkItemSummaryBanner({
           ) : null}
           <ProjectIntegrationShortcuts
             figmaUrl={projectFigmaUrl}
+            githubRepository={projectGithubRepository}
             className="ml-1"
           />
         </div>
