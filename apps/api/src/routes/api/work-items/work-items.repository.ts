@@ -12,8 +12,12 @@ import {
   workItemListSelect,
   workItemListSelectWithDescription,
   type WorkItemDetailRow,
+  type WorkItemDetailRowDto,
   type WorkItemListRow,
+  type WorkItemListRowDto,
   type WorkItemListRowWithDescription,
+  type WorkItemListRowWithDescriptionDto,
+  withWorkItemKeyDtoField,
   type WorkItemPrismaListFilters,
   type WorkItemState,
   paginationMeta,
@@ -24,6 +28,7 @@ import {
   resolveProjectIdsFromAllowlistValue,
   workItemPmExternalFromJiraKey,
   withJiraIssueKeyDtoField,
+  formatWorkItemKey,
   githubRepoFromVcExternal,
 } from '@repo/types';
 import {
@@ -54,6 +59,8 @@ import {
 /** DB row plus wire alias for Jira issue key (from `pm_external`). */
 export type DbWorkItem = Tables<'work_items'> & {
   jira_issue_key?: string | null;
+  /** Derived `<current project key>-<work_item_number>`; never stored. */
+  work_item_key?: string | null;
 };
 
 /**
@@ -63,8 +70,10 @@ export type DbWorkItem = Tables<'work_items'> & {
 export function mapPrismaWorkItemMutationRow(
   row: WorkItemListRowWithDescription
 ): DbWorkItem {
+  const { project, ...rest } = row;
   return withJiraIssueKeyDtoField({
-    ...row,
+    ...rest,
+    work_item_key: formatWorkItemKey(project.key, rest.work_item_number),
     due_date: row.due_date
       ? (toDateOnly(row.due_date.toISOString()) as string)
       : null,
@@ -72,6 +81,30 @@ export function mapPrismaWorkItemMutationRow(
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
   }) as unknown as DbWorkItem;
+}
+
+/** Prisma list row → client DTO: adds `work_item_key`, folds out the project embed. */
+export function mapPrismaWorkItemListRow(
+  row: WorkItemListRow
+): WorkItemListRowDto;
+export function mapPrismaWorkItemListRow(
+  row: WorkItemListRowWithDescription
+): WorkItemListRowWithDescriptionDto;
+export function mapPrismaWorkItemListRow(
+  row: WorkItemListRow | WorkItemListRowWithDescription
+): WorkItemListRowDto | WorkItemListRowWithDescriptionDto {
+  const { project, ...rest } = row;
+  return {
+    ...rest,
+    work_item_key: formatWorkItemKey(project.key, rest.work_item_number),
+  };
+}
+
+/** Prisma detail row → client DTO (project embed kept; adds `work_item_key`). */
+export function mapPrismaWorkItemDetailRow(
+  row: WorkItemDetailRow
+): WorkItemDetailRowDto {
+  return withWorkItemKeyDtoField(row);
 }
 
 export interface DbGithubPullRequest {
@@ -119,7 +152,7 @@ export type UpdateWorkItemRecord = WorkItemUpdateBody & {
 
 const ASSIGNEE_SELECT = userRelationSelect('assignee', 'assignee_id');
 const REPORTER_SELECT = userRelationSelect('reporter', 'reporter_id');
-const WORK_ITEM_WITH_PEOPLE = `*, ${ASSIGNEE_SELECT}, ${REPORTER_SELECT}`;
+const WORK_ITEM_WITH_PEOPLE = `*, ${ASSIGNEE_SELECT}, ${REPORTER_SELECT}, project:projects(key)`;
 
 export class WorkItemRepository {
   constructor(private readonly db: SupabaseClient<Database>) {}
@@ -259,7 +292,9 @@ export class WorkItemRepository {
     limit: number;
     includeDescription?: boolean;
   }): Promise<
-    WorkItemPaginatedList<WorkItemListRow | WorkItemListRowWithDescription>
+    WorkItemPaginatedList<
+      WorkItemListRowDto | WorkItemListRowWithDescriptionDto
+    >
   > {
     const where = buildWorkItemPrismaListWhere(input.filters, input.search);
     const { skip, take } = workItemListPageSlice(input.page, input.limit);
@@ -280,7 +315,7 @@ export class WorkItemRepository {
       ]);
 
       return {
-        workItems,
+        workItems: workItems.map((row) => mapPrismaWorkItemListRow(row)),
         ...paginationMeta(totalCount, input.page, input.limit),
       };
     } catch (error) {
@@ -293,12 +328,15 @@ export class WorkItemRepository {
   /**
    * Express detail path (Prisma). Optional twin for `DATA_READS_VIA_API`.
    */
-  async getDetailById(workItemId: string): Promise<WorkItemDetailRow | null> {
+  async getDetailById(
+    workItemId: string
+  ): Promise<WorkItemDetailRowDto | null> {
     try {
-      return await prisma.work_items.findUnique({
+      const row = await prisma.work_items.findUnique({
         where: { id: workItemId },
         select: workItemDetailSelect,
       });
+      return row ? mapPrismaWorkItemDetailRow(row) : null;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error('error. failed to get work-item detail:', message);
@@ -346,9 +384,22 @@ export class WorkItemRepository {
       throw new Error('Failed to get work-item');
     }
 
-    return withJiraIssueKeyDtoField(
-      data as { pm_external?: unknown }
-    ) as unknown as DbWorkItem;
+    const { project, ...rest } = (data ?? {}) as {
+      pm_external?: unknown;
+      work_item_number?: number;
+      project?: { key: string } | null;
+    };
+    return withJiraIssueKeyDtoField({
+      ...rest,
+      ...(data
+        ? {
+            work_item_key: formatWorkItemKey(
+              project?.key,
+              rest.work_item_number
+            ),
+          }
+        : {}),
+    }) as unknown as DbWorkItem;
   }
 
   async getProjectWorkflowConfig(

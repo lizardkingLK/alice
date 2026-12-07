@@ -48,7 +48,7 @@ export const WORK_ITEM_REPORTER_POSTGREST_SELECT = userRelationSelect(
  * Field list must stay aligned with `workItemListSelect` keys.
  */
 export const WORK_ITEM_LIST_POSTGREST_COLUMNS =
-  'id, project_id, sprint_id, parent_id, title, slug, type, priority, labels, assignee_id, reporter_id, due_date, story_points, status, state, board_column_id, record_status, done_at, created_by, created_at, updated_by, updated_at, pm_external' as const;
+  'id, project_id, sprint_id, parent_id, title, slug, work_item_number, type, priority, labels, assignee_id, reporter_id, due_date, story_points, status, state, board_column_id, record_status, done_at, created_by, created_at, updated_by, updated_at, pm_external' as const;
 
 /** PostgREST select for list/board reads (optional TipTap description). */
 export function workItemListPostgrestSelect(
@@ -89,6 +89,8 @@ export const workItemListSelect = {
   parent_id: true,
   title: true,
   slug: true,
+  /** DB-allocated, project-scoped counter (read-only for clients). */
+  work_item_number: true,
   type: true,
   priority: true,
   labels: true,
@@ -108,6 +110,8 @@ export const workItemListSelect = {
   pm_external: true,
   assignee: { select: workItemUserSelect },
   reporter: { select: workItemUserSelect },
+  /** Current project key only — used to derive `work_item_key`. */
+  project: { select: { key: true } },
 } as const;
 
 export const workItemListSelectWithDescription = {
@@ -145,9 +149,23 @@ export type WireRow<T> = T extends null
         ? { [K in keyof T]: WireRow<T[K]> }
         : T;
 
-export type WorkItemListWireRow = WireRow<WorkItemListRow>;
-export type WorkItemListWithDescriptionWireRow =
-  WireRow<WorkItemListRowWithDescription>;
+/** Derived, never stored: `<project.key>-<work_item_number>`. */
+export type WorkItemKeyDto = { work_item_key: string | null };
+
+/** Prisma list row as returned to clients (project embed folded into the key). */
+export type WorkItemListRowDto = Omit<WorkItemListRow, 'project'> &
+  WorkItemKeyDto;
+export type WorkItemListRowWithDescriptionDto = Omit<
+  WorkItemListRowWithDescription,
+  'project'
+> &
+  WorkItemKeyDto;
+export type WorkItemDetailRowDto = WorkItemDetailRow & WorkItemKeyDto;
+
+export type WorkItemListWireRow = WireRow<Omit<WorkItemListRow, 'project'>>;
+export type WorkItemListWithDescriptionWireRow = WireRow<
+  Omit<WorkItemListRowWithDescription, 'project'>
+>;
 export type WorkItemDetailWireRow = WireRow<WorkItemDetailRow>;
 
 /** User embed on work-item read rows (PostgREST / Express JSON). */
@@ -166,6 +184,8 @@ export type WorkItemReadRow = Omit<
   WorkItemListWireRow,
   'assignee' | 'reporter'
 > & {
+  /** Derived `<project.key>-<work_item_number>`; absent on PostgREST-only reads. */
+  work_item_key?: string | null;
   assignee: WorkItemUserWireRow | null;
   reporter: WorkItemUserWireRow | null;
   description?: WorkItemListWithDescriptionWireRow['description'];

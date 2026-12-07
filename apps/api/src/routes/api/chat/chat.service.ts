@@ -23,6 +23,7 @@ import {
   type WorkItemPriority,
   type WorkItemType,
   withJiraIssueKeyDtoField,
+  formatWorkItemKey,
 } from '@repo/types';
 import {
   type ChatViewContext,
@@ -470,6 +471,7 @@ function isFlatItemHierarchyValid(
 
 interface ExistingWorkItemMatch {
   id: string;
+  work_item_number: number;
   title: string;
   slug?: string | null;
   jira_issue_key: string | null;
@@ -551,6 +553,27 @@ async function updateExistingWorkItemRecord(params: {
   });
 }
 
+/**
+ * Display key for chat action responses: the database-allocated
+ * `<project key>-<number>`. External Jira keys are surfaced separately.
+ */
+function resolveChatWorkItemKey(
+  projectKey: string,
+  row: {
+    id: string;
+    work_item_number: number;
+    work_item_key?: string | null;
+    jira_issue_key?: string | null;
+  }
+): string {
+  return (
+    row.work_item_key ??
+    formatWorkItemKey(projectKey, row.work_item_number) ??
+    row.jira_issue_key ??
+    row.id
+  );
+}
+
 function identifyOmittedWorkItems(params: {
   projectKey: string;
   existingWorkItems: ExistingWorkItemRecord[];
@@ -562,9 +585,7 @@ function identifyOmittedWorkItems(params: {
   );
   return omittedExisting.map((omitted) => ({
     id: omitted.id,
-    key:
-      omitted.jira_issue_key ||
-      `${projectKey}-${omitted.id.slice(0, 4).toUpperCase()}`,
+    key: resolveChatWorkItemKey(projectKey, omitted),
     title: omitted.title,
   }));
 }
@@ -624,6 +645,7 @@ async function rollbackBatchImport(params: {
 
 interface ExistingWorkItemRecord {
   id: string;
+  work_item_number: number;
   title: string;
   slug?: string | null;
   jira_issue_key: string | null;
@@ -767,12 +789,11 @@ async function executeSingleNodeImport(
       node,
     });
 
-    const workItemKey =
-      existing.jira_issue_key ||
-      `${ctx.projectKey}-${existing.id.slice(0, 4).toUpperCase()}`;
+    const workItemKey = resolveChatWorkItemKey(ctx.projectKey, existing);
     const summary = {
       id: existing.id,
       key: workItemKey,
+      jiraIssueKey: existing.jira_issue_key ?? undefined,
       title: node.title || existing.title,
       slug: existing.slug ?? undefined,
       projectKey: ctx.projectKey,
@@ -817,10 +838,11 @@ async function executeSingleNodeImport(
     workItemId = created.id;
     ctx.createdItemIds.push(created.id);
 
-    const workItemKey = `${ctx.projectKey}-${created.id.slice(0, 4).toUpperCase()}`;
+    const workItemKey = resolveChatWorkItemKey(ctx.projectKey, created);
     const summary = {
       id: created.id,
       key: workItemKey,
+      jiraIssueKey: created.jira_issue_key ?? undefined,
       title: created.title,
       slug: created.slug ?? undefined,
       projectKey: ctx.projectKey,
@@ -1506,11 +1528,12 @@ export class ChatService {
       due_date: null,
     });
     const projectKey = project.key || 'TASK';
-    const workItemKey = `${projectKey}-${workItem.id.slice(0, 4).toUpperCase()}`;
+    const workItemKey = resolveChatWorkItemKey(projectKey, workItem);
     const typeDef = typeDefs.find((def) => def.key === typeValue);
     const result = {
       id: workItem.id,
       key: workItemKey,
+      jiraIssueKey: workItem.jira_issue_key ?? undefined,
       title: workItem.title,
       type: typeValue,
       typeName: typeDef?.name ?? typeValue,
@@ -1774,6 +1797,7 @@ export class ChatService {
       },
       select: {
         id: true,
+        work_item_number: true,
         title: true,
         slug: true,
         pm_external: true,
