@@ -43,6 +43,7 @@ import {
   restoreProject,
   type Project,
 } from '@/app/projects/_services/projects.mutations.client';
+import { invalidateProjectDropdownCache } from '@/app/projects/_services/projects.cache.actions.server';
 import type { User } from '@/app/users/_services/users.mutations.client';
 import { ProjectDetailsEditDialog } from '@/app/projects/_components/project-details/project-details-edit-dialog';
 
@@ -567,8 +568,13 @@ export function ProjectSummaryBanner({
         currentUserId,
         failureFallback: 'Failed to restore project.',
         onError: setActionError,
-        onSuccess: () => {
+        onSuccess: async () => {
           setConfirmMode(null);
+          try {
+            await invalidateProjectDropdownCache();
+          } catch {
+            // Best-effort cache invalidation before refresh.
+          }
           router.refresh();
         },
       });
@@ -583,6 +589,7 @@ export function ProjectSummaryBanner({
     startTransition(async () => {
       try {
         const accepted = await hardDeleteProject(project.id);
+        await invalidateProjectDropdownCache().catch(() => {});
         toast.success(accepted.message);
         setConfirmMode(null);
         router.push('/projects?tab=archived');

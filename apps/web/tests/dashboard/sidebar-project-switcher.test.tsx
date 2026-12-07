@@ -208,36 +208,14 @@ describe('SidebarProjectSwitcher', () => {
     expect(screen.getByText('No matching projects.')).toBeInTheDocument();
   });
 
-  it('defers visible switcher in DashboardSidebar by default and wires global nav hrefs when enabled', () => {
-    expect(ENABLE_SIDEBAR_PROJECT_SWITCHER).toBe(false);
+  it('enables visible switcher and global nav hrefs in DashboardSidebar by default and supports opting out', () => {
+    expect(ENABLE_SIDEBAR_PROJECT_SWITCHER).toBe(true);
 
     const { rerender } = render(
       <TooltipProvider>
         <GlobalProjectProvider userId="user-1" initialState={makeState()}>
           <SidebarProvider>
             <DashboardSidebar userId="user-1" role="member" />
-          </SidebarProvider>
-        </GlobalProjectProvider>
-      </TooltipProvider>
-    );
-
-    expect(
-      screen.queryByRole('button', { name: /Project switcher/i })
-    ).toBeNull();
-    expect(screen.getByRole('link', { name: /^Board$/i })).toHaveAttribute(
-      'href',
-      '/board'
-    );
-
-    rerender(
-      <TooltipProvider>
-        <GlobalProjectProvider userId="user-1" initialState={makeState()}>
-          <SidebarProvider>
-            <DashboardSidebar
-              userId="user-1"
-              role="member"
-              showProjectSwitcher
-            />
           </SidebarProvider>
         </GlobalProjectProvider>
       </TooltipProvider>
@@ -257,6 +235,28 @@ describe('SidebarProjectSwitcher', () => {
     expect(screen.getByRole('link', { name: /^My Work$/i })).toHaveAttribute(
       'href',
       '/member/projects/ALPHA'
+    );
+
+    rerender(
+      <TooltipProvider>
+        <GlobalProjectProvider userId="user-1" initialState={makeState()}>
+          <SidebarProvider>
+            <DashboardSidebar
+              userId="user-1"
+              role="member"
+              showProjectSwitcher={false}
+            />
+          </SidebarProvider>
+        </GlobalProjectProvider>
+      </TooltipProvider>
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Project switcher/i })
+    ).toBeNull();
+    expect(screen.getByRole('link', { name: /^Board$/i })).toHaveAttribute(
+      'href',
+      '/board'
     );
   });
 });

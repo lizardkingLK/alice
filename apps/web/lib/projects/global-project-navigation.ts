@@ -15,9 +15,9 @@ import { GLOBAL_PROJECT_ALL } from '@/lib/projects/global-project-cookie';
 
 /**
  * Feature flag gating the visible sidebar project switcher and global nav hrefs.
- * Deferred to `false` in Phase 3 until core routes are migrated in Phase 4.
+ * Enabled in Phase 6 after core routes, secondary pages, and Realtime hardening.
  */
-export const ENABLE_SIDEBAR_PROJECT_SWITCHER = false;
+export const ENABLE_SIDEBAR_PROJECT_SWITCHER = true;
 
 /**
  * Query parameters that are project-specific or pagination-bound and must be

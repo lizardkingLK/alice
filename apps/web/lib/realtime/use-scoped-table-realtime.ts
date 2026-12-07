@@ -60,6 +60,7 @@ export function useScopedTableRealtime<T extends { id?: string }>(
       return;
     }
 
+    let disposed = false;
     const supabase = createClient();
     const channelName = `${channelPrefix}:${scopeKey}`;
     let channel = supabase.channel(channelName);
@@ -74,6 +75,9 @@ export function useScopedTableRealtime<T extends { id?: string }>(
           ...(filter ? { filter } : {}),
         },
         (payload) => {
+          if (disposed) {
+            return;
+          }
           onChangeRef.current({
             eventType: event,
             new: (payload.new as T | null) ?? null,
@@ -86,6 +90,7 @@ export function useScopedTableRealtime<T extends { id?: string }>(
     channel.subscribe();
 
     return () => {
+      disposed = true;
       supabase.removeChannel(channel);
     };
     // eventsKey serializes `events` so identity churn does not resubscribe.
