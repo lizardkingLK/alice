@@ -122,17 +122,14 @@ export function resolveWorkItemProjectKey(
 export function formatCalendarWorkItemDisplayKey(
   item: WorkItemProjectLookup,
   projects: readonly ProjectKeyLookup[]
-): string {
+): string | null {
   const projectKey =
     item.project?.key ??
     projects.find((project) => project.id === item.project_id)?.key ??
     null;
-  const derived =
-    item.work_item_key ?? formatWorkItemKey(projectKey, item.work_item_number);
-  if (derived) {
-    return derived;
-  }
-  return `${resolveWorkItemProjectKey(item, projects)}-${item.id.slice(-4)}`;
+  return (
+    item.work_item_key ?? formatWorkItemKey(projectKey, item.work_item_number)
+  );
 }
 
 export function matchesCalendarWorkItemSearch(

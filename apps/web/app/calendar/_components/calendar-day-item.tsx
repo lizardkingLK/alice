@@ -37,6 +37,19 @@ function resolveOnlineStatus(
   return userId ? isUserOnline(userId) : false;
 }
 
+function CalendarItemKeyLabel({
+  displayKey,
+}: Readonly<{ displayKey: string | null }>) {
+  if (!displayKey) {
+    return null;
+  }
+  return (
+    <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold">
+      {displayKey}
+    </span>
+  );
+}
+
 export function CalendarDayItem({
   item,
   compact,
@@ -124,9 +137,7 @@ export function CalendarDayItem({
             item.type
           )}
         />
-        <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold">
-          {displayKey}
-        </span>
+        <CalendarItemKeyLabel displayKey={displayKey} />
         <TruncatedText className="text-foreground min-w-0 text-sm font-medium">
           {item.title}
         </TruncatedText>

@@ -36,6 +36,7 @@ import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.ser
 import { isWorkItemOverdue } from '@/app/work-items/_helpers/work-item-due-date';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
 import { workItemDetailHref } from '@/app/work-items/_helpers/work-item-links';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { resolveWorkItemStateColumnModel } from '@/app/work-items/_helpers/work-item-state-column';
 import { RegistryTitleCell } from '@/components/registry-title-cell';
 import { UserAvatar } from '@/components/user-avatar';
@@ -85,6 +86,7 @@ const titleRenderer = ({
   const sprintSlug =
     workItem.sprint?.slug ??
     (workItem.sprint_id ? sprintSlugsById.get(workItem.sprint_id) : undefined);
+  const displayKey = resolveWorkItemDisplayKey(workItem, projectKey);
 
   return (
     <RegistryTitleCell
@@ -97,7 +99,19 @@ const titleRenderer = ({
         sprintSlug,
       })}
       title={workItem.title}
-      subtitle={`Created ${formatDate(workItem.created_at)}`}
+      subtitle={
+        displayKey ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="text-foreground/80 font-mono font-semibold">
+              {displayKey}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Created {formatDate(workItem.created_at)}</span>
+          </span>
+        ) : (
+          `Created ${formatDate(workItem.created_at)}`
+        )
+      }
       leading={
         isHierarchy ? (
           <div className="flex size-7 shrink-0 items-center justify-center">

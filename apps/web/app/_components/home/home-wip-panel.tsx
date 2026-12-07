@@ -53,6 +53,7 @@ export function HomeWipList({
               href={href}
               title={item.title}
               status={item.status}
+              workItemKey={item.workItemKey}
               projectKey={item.projectKey}
             />
           </li>

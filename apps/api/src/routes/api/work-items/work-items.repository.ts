@@ -951,21 +951,25 @@ export class WorkItemRepository {
       created_at: Date;
       source: {
         id: string;
+        work_item_number: number;
         title: string;
         slug: string;
         type: string;
         status: string;
         state: unknown;
         updated_at: Date;
+        project: { key: string };
       };
       target: {
         id: string;
+        work_item_number: number;
         title: string;
         slug: string;
         type: string;
         status: string;
         state: unknown;
         updated_at: Date;
+        project: { key: string };
       };
     }
   ) {
@@ -976,6 +980,11 @@ export class WorkItemRepository {
       project_id: row.project_id,
       related: {
         id: related.id,
+        work_item_number: related.work_item_number,
+        work_item_key: formatWorkItemKey(
+          related.project.key,
+          related.work_item_number
+        ),
         title: related.title,
         slug: related.slug,
         type: related.type,
@@ -992,30 +1001,7 @@ export class WorkItemRepository {
       where: {
         OR: [{ source_id: workItemId }, { target_id: workItemId }],
       },
-      include: {
-        source: {
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            type: true,
-            status: true,
-            state: true,
-            updated_at: true,
-          },
-        },
-        target: {
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            type: true,
-            status: true,
-            state: true,
-            updated_at: true,
-          },
-        },
-      },
+      include: this.linkPeerInclude,
       orderBy: { created_at: 'desc' },
     });
 
@@ -1026,23 +1012,27 @@ export class WorkItemRepository {
     source: {
       select: {
         id: true,
+        work_item_number: true,
         title: true,
         slug: true,
         type: true,
         status: true,
         state: true,
         updated_at: true,
+        project: { select: { key: true } },
       },
     },
     target: {
       select: {
         id: true,
+        work_item_number: true,
         title: true,
         slug: true,
         type: true,
         status: true,
         state: true,
         updated_at: true,
+        project: { select: { key: true } },
       },
     },
   } as const;

@@ -9,6 +9,7 @@ type WorkItemListRowProps = {
   readonly href: string;
   readonly title: string;
   readonly status: Tables<'work_items'>['status'];
+  readonly workItemKey?: string | null;
   readonly projectKey?: string | null;
   readonly meta?: string | null;
   readonly className?: string;
@@ -21,10 +22,12 @@ export function WorkItemListRow({
   href,
   title,
   status,
+  workItemKey,
   projectKey,
   meta,
   className,
 }: Readonly<WorkItemListRowProps>) {
+  const displayKey = workItemKey?.trim() || projectKey?.trim() || null;
   return (
     <Link
       href={href}
@@ -46,9 +49,9 @@ export function WorkItemListRow({
           {title}
         </TruncatedText>
         <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[10px]">
-          {projectKey ? (
+          {displayKey ? (
             <span className="font-mono font-semibold tracking-tight">
-              {projectKey}
+              {displayKey}
             </span>
           ) : null}
           <WorkItemStatusBadge status={status} />

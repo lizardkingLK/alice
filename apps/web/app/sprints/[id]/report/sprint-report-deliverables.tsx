@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import { PriorityBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-priority';
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { useRealtime } from '@/components/realtime/realtime-provider';
 import { UserAvatar } from '@/components/user-avatar';
 import { FileText } from '@repo/ui/lib/icons';
@@ -131,9 +132,8 @@ export function SprintReportDeliverables({
                         />
                       </td>
                       <td className="p-4 font-mono text-xs font-semibold whitespace-nowrap">
-                        {item.project
-                          ? `${item.project.key}-${item.id.slice(0, 4).toUpperCase()}`
-                          : item.id.slice(0, 8).toUpperCase()}
+                        {resolveWorkItemDisplayKey(item, item.project?.key) ??
+                          '—'}
                       </td>
                       <td className="text-foreground max-w-xs truncate p-4 font-medium">
                         {item.title}

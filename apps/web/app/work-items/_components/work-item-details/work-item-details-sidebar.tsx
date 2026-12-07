@@ -26,7 +26,10 @@ import {
   patchWorkItemDynamicFields,
 } from '@/app/work-items/_helpers/work-item-dynamic-fields';
 import type { WorkItemDetailsPreferences } from '@/app/work-items/_helpers/work-item-details-preferences';
-import { formatWorkItemKey } from '@/app/work-items/_helpers/work-item-key';
+import {
+  resolveWorkItemDisplayKey,
+  resolveWorkItemJiraKey,
+} from '@/app/work-items/_helpers/work-item-key';
 import { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import { useRealtime } from '@/components/realtime/realtime-provider';
 import { UserAvatar } from '@/components/user-avatar';
@@ -864,13 +867,25 @@ function SidebarMoreFieldsBlock({
         </DetailRow>
       ) : null}
 
-      {moreFieldsItems.shortId ? (
+      {moreFieldsItems.shortId &&
+      resolveWorkItemDisplayKey(workItem, workItem.project?.key) ? (
         <DetailRow label="Short ID">
           <Badge
             variant="outline"
             className="text-muted-foreground font-mono text-xs font-medium"
           >
-            {formatWorkItemKey(workItem)}
+            {resolveWorkItemDisplayKey(workItem, workItem.project?.key)}
+          </Badge>
+        </DetailRow>
+      ) : null}
+
+      {resolveWorkItemJiraKey(workItem) ? (
+        <DetailRow label="Jira">
+          <Badge
+            variant="outline"
+            className="text-muted-foreground font-mono text-xs font-medium"
+          >
+            {resolveWorkItemJiraKey(workItem)}
           </Badge>
         </DetailRow>
       ) : null}

@@ -6,10 +6,10 @@ import { WorkItemStatusBadge } from '@/app/work-items/_components/work-item-badg
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
 import { resolveWorkItemTypeDefFromProjects } from '@/app/work-items/_helpers/resolve-work-item-type-def-from-projects';
 import {
-  projectDisplayKey,
   resolveBacklogAssigneeAvatar,
   type BacklogAssignee,
 } from '@/app/backlog/_helpers/backlog-item-utils';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
 import { UserAvatar } from '@/components/user-avatar';
@@ -40,7 +40,7 @@ export function BacklogIssueRow({
 }: Readonly<BacklogIssueRowProps>) {
   const { isUserOnline } = useRealtime();
   const projectKey = projects.find((p) => p.id === item.project_id)?.key;
-  const displayKey = projectDisplayKey(projectKey, item.id);
+  const displayKey = resolveWorkItemDisplayKey(item, projectKey);
   const membersById = useMemo(
     () => new Map(projectMembers.map((member) => [member.id, member])),
     [projectMembers]
@@ -79,9 +79,11 @@ export function BacklogIssueRow({
           )}
         />
 
-        <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold tracking-tight">
-          {displayKey}
-        </span>
+        {displayKey ? (
+          <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold tracking-tight">
+            {displayKey}
+          </span>
+        ) : null}
 
         <TruncatedText className="text-foreground group-hover:text-primary min-w-0 pl-1 text-sm font-medium transition-colors">
           {item.title}

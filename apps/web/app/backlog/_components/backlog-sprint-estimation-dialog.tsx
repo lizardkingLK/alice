@@ -30,7 +30,7 @@ import {
 import { AlertCircle, Loader2, Sparkles } from '@repo/ui/lib/icons';
 import { PriorityBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-priority';
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
-import { projectDisplayKey } from '@/app/backlog/_helpers/backlog-item-utils';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import { generateSprintEstimates } from '@/app/sprints/_services/sprint-estimation.mutations.client';
@@ -115,6 +115,9 @@ function EstimateRow({
   item?: DbWorkItem;
   projectKey?: string;
 }>) {
+  const displayKey = item
+    ? resolveWorkItemDisplayKey(item, projectKey)
+    : estimate.workItemId;
   const fallbackTitle = `Work item ${estimate.workItemId.slice(0, 8).toUpperCase()}`;
   return (
     <TableRow data-testid="sprint-estimate-row">
@@ -127,11 +130,11 @@ function EstimateRow({
             >
               {item?.title ?? fallbackTitle}
             </p>
-            <p className="text-muted-foreground mt-0.5 font-mono text-xs">
-              {item
-                ? projectDisplayKey(projectKey, item.id)
-                : estimate.workItemId}
-            </p>
+            {displayKey ? (
+              <p className="text-muted-foreground mt-0.5 font-mono text-xs">
+                {displayKey}
+              </p>
+            ) : null}
           </div>
           {item ? (
             <div className="flex flex-wrap items-center gap-1.5">
