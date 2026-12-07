@@ -10,6 +10,7 @@ import { getDbUser } from '@/lib/auth';
 import { safeServerFetch } from '@/lib/safe-server-fetch';
 import { getAccessibleProjectList } from '@/lib/projects/accessible-project-list';
 import { filterActiveProjects } from '@/lib/projects/active-projects';
+import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
 import { EMPTY_ACTIVE_SPRINTS_PAGE } from '@/app/board/_services/board.reads.defaults.server';
 import { getSprintsPaginatedServer } from '@/app/sprints/_services/sprints.reads.server';
 import type { RawSearchParams } from '@/lib/search-params';
@@ -28,12 +29,19 @@ export async function DashboardOverviewData({
   searchParams,
 }: Readonly<DashboardOverviewDataProps>) {
   const params = await searchParams;
+  const dbUser = await getDbUser();
+  const globalProjectState = await resolveServerGlobalProject({
+    userId: dbUser?.id ?? null,
+  });
+
   if (isMockOverviewFlag(params.mockOverview)) {
-    const burndownBootstrap = await getDashboardBurndownBootstrap();
+    const burndownBootstrap = await getDashboardBurndownBootstrap({
+      projectId: globalProjectState.activeProjectId,
+      projectIds: globalProjectState.projects.map((project) => project.id),
+    });
     return <DashboardOverview burndownBootstrap={burndownBootstrap} />;
   }
 
-  const dbUser = await getDbUser();
   if (!dbUser) {
     return <DashboardChartsSlider slides={[]} />;
   }
@@ -57,9 +65,16 @@ export async function DashboardOverviewData({
     readProductivityDashboardPreferencesBootstrap(),
   ]);
 
+  const activeProjects = filterActiveProjects(projects);
+  const activeProjectIds = activeProjects.map((project) => project.id);
+
   const [productivityBootstrap, prefetchedSeries] = await Promise.all([
     safeServerFetch(
-      getProductivityDashboardBootstrap(dbUser.id, { projects }),
+      getProductivityDashboardBootstrap(dbUser.id, {
+        projects,
+        projectId: globalProjectState.activeProjectId,
+        projectIds: activeProjectIds,
+      }),
       {
         myWork: { assignedOpen: 0, pendingStories: 0, inProgress: 0 },
         projects: [],
@@ -76,7 +91,6 @@ export async function DashboardOverviewData({
     prefetchDashboardSlideChartSeries(slides[0]),
   ]);
 
-  const activeProjects = filterActiveProjects(projects);
   const accessibleProjects = activeProjects.map((project) => ({
     id: project.id,
     name: project.name,

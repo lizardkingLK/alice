@@ -27,14 +27,36 @@ const EMPTY_SPRINTS = {
   },
 };
 
+export type GetDashboardBurndownBootstrapOptions = {
+  readonly projectId?: string | null;
+  readonly projectIds?: readonly string[];
+};
+
 /**
- * Prefetch candidates + default Ongoing burndown for the dashboard widget.
- * Direct Supabase RSC reads (PERFORMANCE §2.4 / §3) — no Express hop.
- * Client may re-select using board-defaults localStorage and refetch via action.
+ * Prefetch candidates + default Ongoing burndown for the dashboard widget,
+ * scoped to the effective global project (or all authorized active projects).
  */
-export async function getDashboardBurndownBootstrap(): Promise<DashboardBurndownBootstrap> {
+export async function getDashboardBurndownBootstrap(
+  options?: GetDashboardBurndownBootstrapOptions
+): Promise<DashboardBurndownBootstrap> {
+  if (
+    !options?.projectId &&
+    options?.projectIds &&
+    options.projectIds.length === 0
+  ) {
+    return { sprints: [], defaultSprintId: null, burndown: null };
+  }
+
+  let sprintScope:
+    { readonly projectId?: string; readonly projectIds?: string[] } | undefined;
+  if (options?.projectId) {
+    sprintScope = { projectId: options.projectId };
+  } else if (options?.projectIds) {
+    sprintScope = { projectIds: [...options.projectIds] };
+  }
+
   const { sprints } = await safeServerFetch(
-    getSprintsPaginatedServer('active', 1, 50),
+    getSprintsPaginatedServer('active', 1, 50, undefined, sprintScope),
     EMPTY_SPRINTS,
     'fetch dashboard burndown sprints'
   );

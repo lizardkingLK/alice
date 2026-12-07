@@ -24,13 +24,27 @@ type WorkItemRow = {
   project: { key: string | null; name: string } | null;
 };
 
+export type MyWorkProjectScope = {
+  readonly projectId?: string | null;
+  readonly projectIds?: readonly string[];
+};
+
 /** Assigned active items that are not Done or Draft, most recently updated first. */
 export async function listAssignedWipItems(
   userId: string,
-  limit: number = MY_WORK_WIP_LIMIT
+  limit: number = MY_WORK_WIP_LIMIT,
+  projectScope?: MyWorkProjectScope
 ): Promise<HomeLaunchpadWorkItem[]> {
+  if (
+    !projectScope?.projectId &&
+    projectScope?.projectIds &&
+    projectScope.projectIds.length === 0
+  ) {
+    return [];
+  }
+
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from('work_items')
     .select(
       `id, work_item_number, title, slug, status, updated_at, ${projectRelationSelect()}`
@@ -38,7 +52,15 @@ export async function listAssignedWipItems(
     .eq('record_status', 'active')
     .eq('assignee_id', userId)
     .neq('status', WorkItemStatusEnum.Done)
-    .neq('status', WorkItemStatusEnum.Draft)
+    .neq('status', WorkItemStatusEnum.Draft);
+
+  if (projectScope?.projectId) {
+    query = query.eq('project_id', projectScope.projectId);
+  } else if (projectScope?.projectIds) {
+    query = query.in('project_id', [...projectScope.projectIds]);
+  }
+
+  const { data, error } = await query
     .order('updated_at', { ascending: false })
     .limit(limit);
 
@@ -68,14 +90,29 @@ export async function listAssignedWipItems(
 
 async function countAssignedByStatus(
   userId: string,
-  status?: typeof WorkItemStatusEnum.Done
+  status?: typeof WorkItemStatusEnum.Done,
+  projectScope?: MyWorkProjectScope
 ): Promise<number> {
+  if (
+    !projectScope?.projectId &&
+    projectScope?.projectIds &&
+    projectScope.projectIds.length === 0
+  ) {
+    return 0;
+  }
+
   const supabase = await createClient();
   let query = supabase
     .from('work_items')
     .select('id', { count: 'exact', head: true })
     .eq('record_status', 'active')
     .eq('assignee_id', userId);
+
+  if (projectScope?.projectId) {
+    query = query.eq('project_id', projectScope.projectId);
+  } else if (projectScope?.projectIds) {
+    query = query.in('project_id', [...projectScope.projectIds]);
+  }
 
   if (status) {
     query = query.eq('status', status);
@@ -90,11 +127,12 @@ async function countAssignedByStatus(
 }
 
 export async function getAssignedCompletion(
-  userId: string
+  userId: string,
+  projectScope?: MyWorkProjectScope
 ): Promise<HomeLaunchpadCompletion> {
   const [totalCount, doneCount] = await Promise.all([
-    countAssignedByStatus(userId),
-    countAssignedByStatus(userId, WorkItemStatusEnum.Done),
+    countAssignedByStatus(userId, undefined, projectScope),
+    countAssignedByStatus(userId, WorkItemStatusEnum.Done, projectScope),
   ]);
 
   return {
