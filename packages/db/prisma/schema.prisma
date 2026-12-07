@@ -345,6 +345,8 @@ model projects {
   figma_binding_generation Int @default(0)
   logo_url          String?
   cover_picture     String?
+  /// Monotonic allocator state for project-scoped work item numbers.
+  last_work_item_number Int @default(0)
 
   owner           users             @relation("ProjectOwner", fields: [owner_id], references: [id])
   created_by_user users?            @relation("ProjectCreatedBy", fields: [created_by], references: [id], onDelete: SetNull)
@@ -467,6 +469,8 @@ model sprints {
 model work_items {
   id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   project_id   String           @db.Uuid
+  /// Database-trigger allocated, positive sequence number within the project.
+  work_item_number Int          @default(0)
   sprint_id    String?          @db.Uuid
   parent_id    String?          @db.Uuid
   title        String
@@ -520,6 +524,7 @@ model work_items {
   links_as_target      work_item_links[] @relation("WorkItemLinkTarget")
 
   @@unique([project_id, slug])
+  @@unique([project_id, work_item_number])
   @@index([record_status])
   @@index([project_id, record_status])
   @@index([assignee_id])

@@ -27,16 +27,19 @@ export type AggregateWork_items = {
 }
 
 export type Work_itemsAvgAggregateOutputType = {
+  work_item_number: number | null
   story_points: number | null
 }
 
 export type Work_itemsSumAggregateOutputType = {
+  work_item_number: number | null
   story_points: number | null
 }
 
 export type Work_itemsMinAggregateOutputType = {
   id: string | null
   project_id: string | null
+  work_item_number: number | null
   sprint_id: string | null
   parent_id: string | null
   title: string | null
@@ -63,6 +66,7 @@ export type Work_itemsMinAggregateOutputType = {
 export type Work_itemsMaxAggregateOutputType = {
   id: string | null
   project_id: string | null
+  work_item_number: number | null
   sprint_id: string | null
   parent_id: string | null
   title: string | null
@@ -89,6 +93,7 @@ export type Work_itemsMaxAggregateOutputType = {
 export type Work_itemsCountAggregateOutputType = {
   id: number
   project_id: number
+  work_item_number: number
   sprint_id: number
   parent_id: number
   title: number
@@ -119,16 +124,19 @@ export type Work_itemsCountAggregateOutputType = {
 
 
 export type Work_itemsAvgAggregateInputType = {
+  work_item_number?: true
   story_points?: true
 }
 
 export type Work_itemsSumAggregateInputType = {
+  work_item_number?: true
   story_points?: true
 }
 
 export type Work_itemsMinAggregateInputType = {
   id?: true
   project_id?: true
+  work_item_number?: true
   sprint_id?: true
   parent_id?: true
   title?: true
@@ -155,6 +163,7 @@ export type Work_itemsMinAggregateInputType = {
 export type Work_itemsMaxAggregateInputType = {
   id?: true
   project_id?: true
+  work_item_number?: true
   sprint_id?: true
   parent_id?: true
   title?: true
@@ -181,6 +190,7 @@ export type Work_itemsMaxAggregateInputType = {
 export type Work_itemsCountAggregateInputType = {
   id?: true
   project_id?: true
+  work_item_number?: true
   sprint_id?: true
   parent_id?: true
   title?: true
@@ -298,6 +308,7 @@ export type work_itemsGroupByArgs<ExtArgs extends runtime.Types.Extensions.Inter
 export type Work_itemsGroupByOutputType = {
   id: string
   project_id: string
+  work_item_number: number
   sprint_id: string | null
   parent_id: string | null
   title: string
@@ -351,6 +362,7 @@ export type work_itemsWhereInput = {
   NOT?: Prisma.work_itemsWhereInput | Prisma.work_itemsWhereInput[]
   id?: Prisma.UuidFilter<"work_items"> | string
   project_id?: Prisma.UuidFilter<"work_items"> | string
+  work_item_number?: Prisma.IntFilter<"work_items"> | number
   sprint_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   parent_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   title?: Prisma.StringFilter<"work_items"> | string
@@ -399,6 +411,7 @@ export type work_itemsWhereInput = {
 export type work_itemsOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
+  work_item_number?: Prisma.SortOrder
   sprint_id?: Prisma.SortOrderInput | Prisma.SortOrder
   parent_id?: Prisma.SortOrderInput | Prisma.SortOrder
   title?: Prisma.SortOrder
@@ -447,10 +460,12 @@ export type work_itemsOrderByWithRelationInput = {
 export type work_itemsWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   project_id_slug?: Prisma.work_itemsProject_idSlugCompoundUniqueInput
+  project_id_work_item_number?: Prisma.work_itemsProject_idWork_item_numberCompoundUniqueInput
   AND?: Prisma.work_itemsWhereInput | Prisma.work_itemsWhereInput[]
   OR?: Prisma.work_itemsWhereInput[]
   NOT?: Prisma.work_itemsWhereInput | Prisma.work_itemsWhereInput[]
   project_id?: Prisma.UuidFilter<"work_items"> | string
+  work_item_number?: Prisma.IntFilter<"work_items"> | number
   sprint_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   parent_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   title?: Prisma.StringFilter<"work_items"> | string
@@ -494,11 +509,12 @@ export type work_itemsWhereUniqueInput = Prisma.AtLeast<{
   chart_hierarchy_rollup?: Prisma.XOR<Prisma.Work_item_chart_hierarchy_rollupsNullableScalarRelationFilter, Prisma.work_item_chart_hierarchy_rollupsWhereInput> | null
   links_as_source?: Prisma.Work_item_linksListRelationFilter
   links_as_target?: Prisma.Work_item_linksListRelationFilter
-}, "id" | "project_id_slug">
+}, "id" | "project_id_slug" | "project_id_work_item_number">
 
 export type work_itemsOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
+  work_item_number?: Prisma.SortOrder
   sprint_id?: Prisma.SortOrderInput | Prisma.SortOrder
   parent_id?: Prisma.SortOrderInput | Prisma.SortOrder
   title?: Prisma.SortOrder
@@ -537,6 +553,7 @@ export type work_itemsScalarWhereWithAggregatesInput = {
   NOT?: Prisma.work_itemsScalarWhereWithAggregatesInput | Prisma.work_itemsScalarWhereWithAggregatesInput[]
   id?: Prisma.UuidWithAggregatesFilter<"work_items"> | string
   project_id?: Prisma.UuidWithAggregatesFilter<"work_items"> | string
+  work_item_number?: Prisma.IntWithAggregatesFilter<"work_items"> | number
   sprint_id?: Prisma.UuidNullableWithAggregatesFilter<"work_items"> | string | null
   parent_id?: Prisma.UuidNullableWithAggregatesFilter<"work_items"> | string | null
   title?: Prisma.StringWithAggregatesFilter<"work_items"> | string
@@ -566,6 +583,7 @@ export type work_itemsScalarWhereWithAggregatesInput = {
 
 export type work_itemsCreateInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -608,6 +626,7 @@ export type work_itemsCreateInput = {
 export type work_itemsUncheckedCreateInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -648,6 +667,7 @@ export type work_itemsUncheckedCreateInput = {
 
 export type work_itemsUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -690,6 +710,7 @@ export type work_itemsUpdateInput = {
 export type work_itemsUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -731,6 +752,7 @@ export type work_itemsUncheckedUpdateInput = {
 export type work_itemsCreateManyInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -760,6 +782,7 @@ export type work_itemsCreateManyInput = {
 
 export type work_itemsUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -784,6 +807,7 @@ export type work_itemsUpdateManyMutationInput = {
 export type work_itemsUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -831,9 +855,15 @@ export type work_itemsProject_idSlugCompoundUniqueInput = {
   slug: string
 }
 
+export type work_itemsProject_idWork_item_numberCompoundUniqueInput = {
+  project_id: string
+  work_item_number: number
+}
+
 export type work_itemsCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
+  work_item_number?: Prisma.SortOrder
   sprint_id?: Prisma.SortOrder
   parent_id?: Prisma.SortOrder
   title?: Prisma.SortOrder
@@ -862,12 +892,14 @@ export type work_itemsCountOrderByAggregateInput = {
 }
 
 export type work_itemsAvgOrderByAggregateInput = {
+  work_item_number?: Prisma.SortOrder
   story_points?: Prisma.SortOrder
 }
 
 export type work_itemsMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
+  work_item_number?: Prisma.SortOrder
   sprint_id?: Prisma.SortOrder
   parent_id?: Prisma.SortOrder
   title?: Prisma.SortOrder
@@ -894,6 +926,7 @@ export type work_itemsMaxOrderByAggregateInput = {
 export type work_itemsMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   project_id?: Prisma.SortOrder
+  work_item_number?: Prisma.SortOrder
   sprint_id?: Prisma.SortOrder
   parent_id?: Prisma.SortOrder
   title?: Prisma.SortOrder
@@ -918,6 +951,7 @@ export type work_itemsMinOrderByAggregateInput = {
 }
 
 export type work_itemsSumOrderByAggregateInput = {
+  work_item_number?: Prisma.SortOrder
   story_points?: Prisma.SortOrder
 }
 
@@ -1390,6 +1424,7 @@ export type work_itemsUpdateOneWithoutVersion_control_commitsNestedInput = {
 
 export type work_itemsCreateWithoutAssigneeInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1431,6 +1466,7 @@ export type work_itemsCreateWithoutAssigneeInput = {
 export type work_itemsUncheckedCreateWithoutAssigneeInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -1480,6 +1516,7 @@ export type work_itemsCreateManyAssigneeInputEnvelope = {
 
 export type work_itemsCreateWithoutReporterInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1521,6 +1558,7 @@ export type work_itemsCreateWithoutReporterInput = {
 export type work_itemsUncheckedCreateWithoutReporterInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -1570,6 +1608,7 @@ export type work_itemsCreateManyReporterInputEnvelope = {
 
 export type work_itemsCreateWithoutCreated_by_userInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1611,6 +1650,7 @@ export type work_itemsCreateWithoutCreated_by_userInput = {
 export type work_itemsUncheckedCreateWithoutCreated_by_userInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -1660,6 +1700,7 @@ export type work_itemsCreateManyCreated_by_userInputEnvelope = {
 
 export type work_itemsCreateWithoutUpdated_by_userInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1701,6 +1742,7 @@ export type work_itemsCreateWithoutUpdated_by_userInput = {
 export type work_itemsUncheckedCreateWithoutUpdated_by_userInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -1770,6 +1812,7 @@ export type work_itemsScalarWhereInput = {
   NOT?: Prisma.work_itemsScalarWhereInput | Prisma.work_itemsScalarWhereInput[]
   id?: Prisma.UuidFilter<"work_items"> | string
   project_id?: Prisma.UuidFilter<"work_items"> | string
+  work_item_number?: Prisma.IntFilter<"work_items"> | number
   sprint_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   parent_id?: Prisma.UuidNullableFilter<"work_items"> | string | null
   title?: Prisma.StringFilter<"work_items"> | string
@@ -1847,6 +1890,7 @@ export type work_itemsUpdateManyWithWhereWithoutUpdated_by_userInput = {
 
 export type work_itemsCreateWithoutProjectInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1887,6 +1931,7 @@ export type work_itemsCreateWithoutProjectInput = {
 
 export type work_itemsUncheckedCreateWithoutProjectInput = {
   id?: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -1953,6 +1998,7 @@ export type work_itemsUpdateManyWithWhereWithoutProjectInput = {
 
 export type work_itemsCreateWithoutSprintInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -1994,6 +2040,7 @@ export type work_itemsCreateWithoutSprintInput = {
 export type work_itemsUncheckedCreateWithoutSprintInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   parent_id?: string | null
   title: string
   slug: string
@@ -2059,6 +2106,7 @@ export type work_itemsUpdateManyWithWhereWithoutSprintInput = {
 
 export type work_itemsCreateWithoutChildrenInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2100,6 +2148,7 @@ export type work_itemsCreateWithoutChildrenInput = {
 export type work_itemsUncheckedCreateWithoutChildrenInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -2144,6 +2193,7 @@ export type work_itemsCreateOrConnectWithoutChildrenInput = {
 
 export type work_itemsCreateWithoutParentInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2185,6 +2235,7 @@ export type work_itemsCreateWithoutParentInput = {
 export type work_itemsUncheckedCreateWithoutParentInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   title: string
   slug: string
@@ -2245,6 +2296,7 @@ export type work_itemsUpdateToOneWithWhereWithoutChildrenInput = {
 
 export type work_itemsUpdateWithoutChildrenInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2286,6 +2338,7 @@ export type work_itemsUpdateWithoutChildrenInput = {
 export type work_itemsUncheckedUpdateWithoutChildrenInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2341,6 +2394,7 @@ export type work_itemsUpdateManyWithWhereWithoutParentInput = {
 
 export type work_itemsCreateWithoutLinks_as_sourceInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2382,6 +2436,7 @@ export type work_itemsCreateWithoutLinks_as_sourceInput = {
 export type work_itemsUncheckedCreateWithoutLinks_as_sourceInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -2426,6 +2481,7 @@ export type work_itemsCreateOrConnectWithoutLinks_as_sourceInput = {
 
 export type work_itemsCreateWithoutLinks_as_targetInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2467,6 +2523,7 @@ export type work_itemsCreateWithoutLinks_as_targetInput = {
 export type work_itemsUncheckedCreateWithoutLinks_as_targetInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -2522,6 +2579,7 @@ export type work_itemsUpdateToOneWithWhereWithoutLinks_as_sourceInput = {
 
 export type work_itemsUpdateWithoutLinks_as_sourceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2563,6 +2621,7 @@ export type work_itemsUpdateWithoutLinks_as_sourceInput = {
 export type work_itemsUncheckedUpdateWithoutLinks_as_sourceInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2613,6 +2672,7 @@ export type work_itemsUpdateToOneWithWhereWithoutLinks_as_targetInput = {
 
 export type work_itemsUpdateWithoutLinks_as_targetInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2654,6 +2714,7 @@ export type work_itemsUpdateWithoutLinks_as_targetInput = {
 export type work_itemsUncheckedUpdateWithoutLinks_as_targetInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2693,6 +2754,7 @@ export type work_itemsUncheckedUpdateWithoutLinks_as_targetInput = {
 
 export type work_itemsCreateWithoutActivitiesInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2734,6 +2796,7 @@ export type work_itemsCreateWithoutActivitiesInput = {
 export type work_itemsUncheckedCreateWithoutActivitiesInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -2789,6 +2852,7 @@ export type work_itemsUpdateToOneWithWhereWithoutActivitiesInput = {
 
 export type work_itemsUpdateWithoutActivitiesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2830,6 +2894,7 @@ export type work_itemsUpdateWithoutActivitiesInput = {
 export type work_itemsUncheckedUpdateWithoutActivitiesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2869,6 +2934,7 @@ export type work_itemsUncheckedUpdateWithoutActivitiesInput = {
 
 export type work_itemsCreateWithoutChart_hierarchy_rollupInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -2910,6 +2976,7 @@ export type work_itemsCreateWithoutChart_hierarchy_rollupInput = {
 export type work_itemsUncheckedCreateWithoutChart_hierarchy_rollupInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -2965,6 +3032,7 @@ export type work_itemsUpdateToOneWithWhereWithoutChart_hierarchy_rollupInput = {
 
 export type work_itemsUpdateWithoutChart_hierarchy_rollupInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3006,6 +3074,7 @@ export type work_itemsUpdateWithoutChart_hierarchy_rollupInput = {
 export type work_itemsUncheckedUpdateWithoutChart_hierarchy_rollupInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3045,6 +3114,7 @@ export type work_itemsUncheckedUpdateWithoutChart_hierarchy_rollupInput = {
 
 export type work_itemsCreateWithoutWorklogsInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3086,6 +3156,7 @@ export type work_itemsCreateWithoutWorklogsInput = {
 export type work_itemsUncheckedCreateWithoutWorklogsInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -3141,6 +3212,7 @@ export type work_itemsUpdateToOneWithWhereWithoutWorklogsInput = {
 
 export type work_itemsUpdateWithoutWorklogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3182,6 +3254,7 @@ export type work_itemsUpdateWithoutWorklogsInput = {
 export type work_itemsUncheckedUpdateWithoutWorklogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3221,6 +3294,7 @@ export type work_itemsUncheckedUpdateWithoutWorklogsInput = {
 
 export type work_itemsCreateWithoutCommentsInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3262,6 +3336,7 @@ export type work_itemsCreateWithoutCommentsInput = {
 export type work_itemsUncheckedCreateWithoutCommentsInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -3317,6 +3392,7 @@ export type work_itemsUpdateToOneWithWhereWithoutCommentsInput = {
 
 export type work_itemsUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3358,6 +3434,7 @@ export type work_itemsUpdateWithoutCommentsInput = {
 export type work_itemsUncheckedUpdateWithoutCommentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3397,6 +3474,7 @@ export type work_itemsUncheckedUpdateWithoutCommentsInput = {
 
 export type work_itemsCreateWithoutAttachmentsInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3438,6 +3516,7 @@ export type work_itemsCreateWithoutAttachmentsInput = {
 export type work_itemsUncheckedCreateWithoutAttachmentsInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -3493,6 +3572,7 @@ export type work_itemsUpdateToOneWithWhereWithoutAttachmentsInput = {
 
 export type work_itemsUpdateWithoutAttachmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3534,6 +3614,7 @@ export type work_itemsUpdateWithoutAttachmentsInput = {
 export type work_itemsUncheckedUpdateWithoutAttachmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3573,6 +3654,7 @@ export type work_itemsUncheckedUpdateWithoutAttachmentsInput = {
 
 export type work_itemsCreateWithoutVersion_control_pull_requestsInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3614,6 +3696,7 @@ export type work_itemsCreateWithoutVersion_control_pull_requestsInput = {
 export type work_itemsUncheckedCreateWithoutVersion_control_pull_requestsInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -3669,6 +3752,7 @@ export type work_itemsUpdateToOneWithWhereWithoutVersion_control_pull_requestsIn
 
 export type work_itemsUpdateWithoutVersion_control_pull_requestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3710,6 +3794,7 @@ export type work_itemsUpdateWithoutVersion_control_pull_requestsInput = {
 export type work_itemsUncheckedUpdateWithoutVersion_control_pull_requestsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3749,6 +3834,7 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_pull_requestsInput =
 
 export type work_itemsCreateWithoutVersion_control_branchesInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3790,6 +3876,7 @@ export type work_itemsCreateWithoutVersion_control_branchesInput = {
 export type work_itemsUncheckedCreateWithoutVersion_control_branchesInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -3845,6 +3932,7 @@ export type work_itemsUpdateToOneWithWhereWithoutVersion_control_branchesInput =
 
 export type work_itemsUpdateWithoutVersion_control_branchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3886,6 +3974,7 @@ export type work_itemsUpdateWithoutVersion_control_branchesInput = {
 export type work_itemsUncheckedUpdateWithoutVersion_control_branchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3925,6 +4014,7 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_branchesInput = {
 
 export type work_itemsCreateWithoutVersion_control_commitsInput = {
   id?: string
+  work_item_number?: number
   title: string
   slug: string
   type: string
@@ -3966,6 +4056,7 @@ export type work_itemsCreateWithoutVersion_control_commitsInput = {
 export type work_itemsUncheckedCreateWithoutVersion_control_commitsInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4021,6 +4112,7 @@ export type work_itemsUpdateToOneWithWhereWithoutVersion_control_commitsInput = 
 
 export type work_itemsUpdateWithoutVersion_control_commitsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4062,6 +4154,7 @@ export type work_itemsUpdateWithoutVersion_control_commitsInput = {
 export type work_itemsUncheckedUpdateWithoutVersion_control_commitsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4102,6 +4195,7 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_commitsInput = {
 export type work_itemsCreateManyAssigneeInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4131,6 +4225,7 @@ export type work_itemsCreateManyAssigneeInput = {
 export type work_itemsCreateManyReporterInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4160,6 +4255,7 @@ export type work_itemsCreateManyReporterInput = {
 export type work_itemsCreateManyCreated_by_userInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4189,6 +4285,7 @@ export type work_itemsCreateManyCreated_by_userInput = {
 export type work_itemsCreateManyUpdated_by_userInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4217,6 +4314,7 @@ export type work_itemsCreateManyUpdated_by_userInput = {
 
 export type work_itemsUpdateWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4258,6 +4356,7 @@ export type work_itemsUpdateWithoutAssigneeInput = {
 export type work_itemsUncheckedUpdateWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4298,6 +4397,7 @@ export type work_itemsUncheckedUpdateWithoutAssigneeInput = {
 export type work_itemsUncheckedUpdateManyWithoutAssigneeInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4326,6 +4426,7 @@ export type work_itemsUncheckedUpdateManyWithoutAssigneeInput = {
 
 export type work_itemsUpdateWithoutReporterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4367,6 +4468,7 @@ export type work_itemsUpdateWithoutReporterInput = {
 export type work_itemsUncheckedUpdateWithoutReporterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4407,6 +4509,7 @@ export type work_itemsUncheckedUpdateWithoutReporterInput = {
 export type work_itemsUncheckedUpdateManyWithoutReporterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4435,6 +4538,7 @@ export type work_itemsUncheckedUpdateManyWithoutReporterInput = {
 
 export type work_itemsUpdateWithoutCreated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4476,6 +4580,7 @@ export type work_itemsUpdateWithoutCreated_by_userInput = {
 export type work_itemsUncheckedUpdateWithoutCreated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4516,6 +4621,7 @@ export type work_itemsUncheckedUpdateWithoutCreated_by_userInput = {
 export type work_itemsUncheckedUpdateManyWithoutCreated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4544,6 +4650,7 @@ export type work_itemsUncheckedUpdateManyWithoutCreated_by_userInput = {
 
 export type work_itemsUpdateWithoutUpdated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4585,6 +4692,7 @@ export type work_itemsUpdateWithoutUpdated_by_userInput = {
 export type work_itemsUncheckedUpdateWithoutUpdated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4625,6 +4733,7 @@ export type work_itemsUncheckedUpdateWithoutUpdated_by_userInput = {
 export type work_itemsUncheckedUpdateManyWithoutUpdated_by_userInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4653,6 +4762,7 @@ export type work_itemsUncheckedUpdateManyWithoutUpdated_by_userInput = {
 
 export type work_itemsCreateManyProjectInput = {
   id?: string
+  work_item_number?: number
   sprint_id?: string | null
   parent_id?: string | null
   title: string
@@ -4682,6 +4792,7 @@ export type work_itemsCreateManyProjectInput = {
 
 export type work_itemsUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4722,6 +4833,7 @@ export type work_itemsUpdateWithoutProjectInput = {
 
 export type work_itemsUncheckedUpdateWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4762,6 +4874,7 @@ export type work_itemsUncheckedUpdateWithoutProjectInput = {
 
 export type work_itemsUncheckedUpdateManyWithoutProjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4792,6 +4905,7 @@ export type work_itemsUncheckedUpdateManyWithoutProjectInput = {
 export type work_itemsCreateManySprintInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   parent_id?: string | null
   title: string
   slug: string
@@ -4820,6 +4934,7 @@ export type work_itemsCreateManySprintInput = {
 
 export type work_itemsUpdateWithoutSprintInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4861,6 +4976,7 @@ export type work_itemsUpdateWithoutSprintInput = {
 export type work_itemsUncheckedUpdateWithoutSprintInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4901,6 +5017,7 @@ export type work_itemsUncheckedUpdateWithoutSprintInput = {
 export type work_itemsUncheckedUpdateManyWithoutSprintInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4930,6 +5047,7 @@ export type work_itemsUncheckedUpdateManyWithoutSprintInput = {
 export type work_itemsCreateManyParentInput = {
   id?: string
   project_id: string
+  work_item_number?: number
   sprint_id?: string | null
   title: string
   slug: string
@@ -4958,6 +5076,7 @@ export type work_itemsCreateManyParentInput = {
 
 export type work_itemsUpdateWithoutParentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   type?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4999,6 +5118,7 @@ export type work_itemsUpdateWithoutParentInput = {
 export type work_itemsUncheckedUpdateWithoutParentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5039,6 +5159,7 @@ export type work_itemsUncheckedUpdateWithoutParentInput = {
 export type work_itemsUncheckedUpdateManyWithoutParentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   title?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5180,6 +5301,7 @@ export type Work_itemsCountOutputTypeCountLinks_as_targetArgs<ExtArgs extends ru
 export type work_itemsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
+  work_item_number?: boolean
   sprint_id?: boolean
   parent_id?: boolean
   title?: boolean
@@ -5229,6 +5351,7 @@ export type work_itemsSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type work_itemsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
+  work_item_number?: boolean
   sprint_id?: boolean
   parent_id?: boolean
   title?: boolean
@@ -5266,6 +5389,7 @@ export type work_itemsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
 export type work_itemsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   project_id?: boolean
+  work_item_number?: boolean
   sprint_id?: boolean
   parent_id?: boolean
   title?: boolean
@@ -5303,6 +5427,7 @@ export type work_itemsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
 export type work_itemsSelectScalar = {
   id?: boolean
   project_id?: boolean
+  work_item_number?: boolean
   sprint_id?: boolean
   parent_id?: boolean
   title?: boolean
@@ -5330,7 +5455,7 @@ export type work_itemsSelectScalar = {
   pm_external?: boolean
 }
 
-export type work_itemsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "sprint_id" | "parent_id" | "title" | "slug" | "type" | "priority" | "description" | "labels" | "assignee_id" | "reporter_id" | "due_date" | "story_points" | "status" | "state" | "board_column_id" | "status_category" | "state_id" | "state_workflow_id" | "record_status" | "done_at" | "created_by" | "created_at" | "updated_by" | "updated_at" | "pm_external", ExtArgs["result"]["work_items"]>
+export type work_itemsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "project_id" | "work_item_number" | "sprint_id" | "parent_id" | "title" | "slug" | "type" | "priority" | "description" | "labels" | "assignee_id" | "reporter_id" | "due_date" | "story_points" | "status" | "state" | "board_column_id" | "status_category" | "state_id" | "state_workflow_id" | "record_status" | "done_at" | "created_by" | "created_at" | "updated_by" | "updated_at" | "pm_external", ExtArgs["result"]["work_items"]>
 export type work_itemsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   project?: boolean | Prisma.projectsDefaultArgs<ExtArgs>
   sprint?: boolean | Prisma.work_items$sprintArgs<ExtArgs>
@@ -5396,6 +5521,10 @@ export type $work_itemsPayload<ExtArgs extends runtime.Types.Extensions.Internal
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     project_id: string
+    /**
+     * Database-trigger allocated, positive sequence number within the project.
+     */
+    work_item_number: number
     sprint_id: string | null
     parent_id: string | null
     title: string
@@ -5881,6 +6010,7 @@ export interface Prisma__work_itemsClient<T, Null = never, ExtArgs extends runti
 export interface work_itemsFieldRefs {
   readonly id: Prisma.FieldRef<"work_items", 'String'>
   readonly project_id: Prisma.FieldRef<"work_items", 'String'>
+  readonly work_item_number: Prisma.FieldRef<"work_items", 'Int'>
   readonly sprint_id: Prisma.FieldRef<"work_items", 'String'>
   readonly parent_id: Prisma.FieldRef<"work_items", 'String'>
   readonly title: Prisma.FieldRef<"work_items", 'String'>
