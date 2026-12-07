@@ -293,6 +293,13 @@ describe('projects unused Prisma GET routes', () => {
         connected: false,
         project_key: null,
         connection_id: null,
+        site_url: null,
+      },
+      design: {
+        figma: {
+          connected: false,
+          url: null,
+        },
       },
       ai_agents: {
         binding_count: 0,
@@ -313,6 +320,45 @@ describe('projects unused Prisma GET routes', () => {
         mockProjectDetail.id,
         '11111111-1111-4111-8111-111111111111'
       );
+    });
+  });
+
+  it('rejects an unauthenticated integrations summary request before calling the service', async () => {
+    requireApiAuthMock.mockImplementationOnce(
+      (
+        _req: unknown,
+        res: { status: (code: number) => { json: (body: unknown) => void } }
+      ) => {
+        res.status(401).json({ error: 'Unauthorized' });
+      }
+    );
+
+    await withApp(async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/api/projects/${mockProjectDetail.id}/integrations-summary`
+      );
+
+      expect(response.status).toBe(401);
+      await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
+    });
+
+    expect(getProjectIntegrationsSummaryMock).not.toHaveBeenCalled();
+  });
+
+  it('returns forbidden when an actor cannot access the integrations summary', async () => {
+    getProjectIntegrationsSummaryMock.mockRejectedValueOnce(
+      new Error('Unauthorized project workspace access.')
+    );
+
+    await withApp(async (baseUrl) => {
+      const response = await fetch(
+        `${baseUrl}/api/projects/${mockProjectDetail.id}/integrations-summary`
+      );
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toEqual({
+        error: 'Unauthorized project workspace access.',
+      });
     });
   });
 

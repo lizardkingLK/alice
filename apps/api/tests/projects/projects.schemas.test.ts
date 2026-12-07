@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildDefaultProjectTypeDefs } from '@repo/types';
+import {
+  buildDefaultProjectTypeDefs,
+  projectIntegrationsSummarySchema,
+} from '@repo/types';
 import {
   createProjectSchema,
   updateProjectSchema,
@@ -33,6 +36,33 @@ const validTeam = {
   tech_stack: 'TypeScript',
   status: 'active' as const,
   member_ids: ['33333333-3333-4333-8333-333333333333'],
+};
+
+const validIntegrationsSummary = {
+  project_id: '11111111-1111-4111-8111-111111111111',
+  source_control: {
+    provider: 'github' as const,
+    connected: true,
+    repo: 'acme/alice',
+    connection_id: '22222222-2222-4222-8222-222222222222',
+  },
+  project_management: {
+    provider: 'jira' as const,
+    connected: true,
+    project_key: 'ALICE',
+    connection_id: '33333333-3333-4333-8333-333333333333',
+    site_url: 'https://acme.atlassian.net',
+  },
+  design: {
+    figma: {
+      connected: true,
+      url: 'https://www.figma.com/design/file-1/Alice',
+    },
+  },
+  ai_agents: {
+    binding_count: 0,
+    default_integration_id: null,
+  },
 };
 
 describe('projects schemas', () => {
@@ -462,6 +492,35 @@ describe('projects schemas', () => {
         github_connection_id: '11111111-1111-4111-8111-111111111111',
       });
       expect(parsed.success).toBe(true);
+    });
+  });
+
+  describe('projectIntegrationsSummarySchema', () => {
+    it('accepts a validated Jira site URL in the summary contract', () => {
+      const parsed = projectIntegrationsSummarySchema.parse(
+        validIntegrationsSummary
+      );
+
+      expect(parsed.project_management.site_url).toBe(
+        'https://acme.atlassian.net'
+      );
+    });
+
+    it('defaults an omitted Jira site URL to null for older API responses', () => {
+      const olderProjectManagement = {
+        provider: validIntegrationsSummary.project_management.provider,
+        connected: validIntegrationsSummary.project_management.connected,
+        project_key: validIntegrationsSummary.project_management.project_key,
+        connection_id:
+          validIntegrationsSummary.project_management.connection_id,
+      };
+
+      const parsed = projectIntegrationsSummarySchema.parse({
+        ...validIntegrationsSummary,
+        project_management: olderProjectManagement,
+      });
+
+      expect(parsed.project_management.site_url).toBeNull();
     });
   });
 });

@@ -41,6 +41,7 @@ import {
   workItemStateToJson,
   workflowConfigEnvelopeSchema,
   WORKFLOW_ORPHANED_STATES_CODE,
+  tryParseJiraProviderConfig,
   type WorkItemStatus,
   type WorkflowOrphanedStateGroup,
   type WorkflowStateCategory,
@@ -52,6 +53,7 @@ import {
   IntegrationStatus,
   NotificationType as NotificationTypeEnum,
   Prisma,
+  ProjectManagementVendor,
   type ProjectStatus,
 } from '@repo/types/prisma';
 import { randomUUID } from 'node:crypto';
@@ -133,6 +135,39 @@ function promoteWorkflowToDefaultOrThrow(
 
 /** Keep concurrent placement updates under session pool_size (often 15). */
 const WORK_ITEM_PLACEMENT_CHUNK_SIZE = 5;
+
+const ATLASSIAN_CLOUD_SITE_HOST =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.atlassian\.net$/;
+
+function jiraSiteUrlFromProviderConfig(value: unknown): string | null {
+  const config = tryParseJiraProviderConfig(value);
+  if (!config) {
+    return null;
+  }
+
+  try {
+    const url = new URL(config.site_url);
+    const hasUnexpectedComponents =
+      url.protocol !== 'https:' ||
+      url.username !== '' ||
+      url.password !== '' ||
+      url.port !== '' ||
+      (url.pathname !== '' && url.pathname !== '/') ||
+      url.search !== '' ||
+      url.hash !== '';
+
+    if (
+      hasUnexpectedComponents ||
+      !ATLASSIAN_CLOUD_SITE_HOST.test(url.hostname)
+    ) {
+      return null;
+    }
+
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 
 type WorkItemPlacementChunkRunner<T> = (chunk: readonly T[]) => Promise<void>;
 
@@ -437,6 +472,18 @@ export class ProjectsService {
 
     const projectDefault = bindings.find((row) => row.is_default_for_project);
     const wire = withGithubProjectDtoFields(withJiraProjectDtoFields(project));
+    const jiraConnection = project.pm_connection_id
+      ? await prisma.project_management_connections.findFirst({
+          where: {
+            id: project.pm_connection_id,
+            vendor: ProjectManagementVendor.jira,
+          },
+          select: { provider_config: true },
+        })
+      : null;
+    const jiraSiteUrl = jiraSiteUrlFromProviderConfig(
+      jiraConnection?.provider_config
+    );
 
     return {
       project_id: projectId,
@@ -451,6 +498,7 @@ export class ProjectsService {
         connected: Boolean(wire.jira_connection_id || wire.jira_project_key),
         project_key: wire.jira_project_key,
         connection_id: wire.jira_connection_id,
+        site_url: jiraSiteUrl,
       },
       design: {
         figma: {
