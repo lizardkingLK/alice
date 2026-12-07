@@ -7,7 +7,6 @@ import { filterActiveProjects } from '@/lib/projects/active-projects';
 import {
   GLOBAL_PROJECT_COOKIE_NAME,
   toGlobalProjectOptions,
-  type GlobalProjectOption,
 } from '@/lib/projects/global-project-cookie';
 import {
   resolveGlobalProjectSelection,
@@ -25,10 +24,9 @@ const readGlobalProjectCookieServer = cache(
 );
 
 /**
- * Request-deduplicated read of authorized active projects for `userId`.
- * Reuses `getAccessibleProjectList` + `filterActiveProjects`.
+ * Request-deduplicated read of all authorized non-deleted projects (active + archived).
  */
-export const getRequestAccessibleActiveProjects = cache(
+const getRequestAccessibleProjects = cache(
   async (userId: string): Promise<Project[]> => {
     if (!userId) {
       return [];
@@ -39,13 +37,27 @@ export const getRequestAccessibleActiveProjects = cache(
       [],
       'load accessible projects for global project state'
     );
+    return accessible.filter((project) => !project.deleted_at);
+  }
+);
+
+/**
+ * Request-deduplicated read of authorized active projects for `userId`.
+ * Reuses `getAccessibleProjectList` + `filterActiveProjects`.
+ */
+export const getRequestAccessibleActiveProjects = cache(
+  async (userId: string): Promise<Project[]> => {
+    const accessible = await getRequestAccessibleProjects(userId);
     return filterActiveProjects(accessible);
   }
 );
 
 /**
  * Resolve and validate the global project selection on the server.
- * Never falls back to another project when an explicit route is unauthorized.
+ * - Switcher list and saved cookies only accept authorized active projects.
+ * - Explicit route scopes may authorize archived non-deleted projects without
+ *   exposing them in the active switcher list.
+ * - Never falls back to another project when an explicit route is unauthorized.
  */
 export async function resolveServerGlobalProject(options?: {
   readonly userId?: string | null;
@@ -56,67 +68,18 @@ export async function resolveServerGlobalProject(options?: {
       ? options.userId
       : ((await getDbUser())?.id ?? null);
 
-  const [rawCookie, activeProjects] = await Promise.all([
+  const [rawCookie, accessibleProjects] = await Promise.all([
     readGlobalProjectCookieServer(),
-    userId ? getRequestAccessibleActiveProjects(userId) : Promise.resolve([]),
+    userId ? getRequestAccessibleProjects(userId) : Promise.resolve([]),
   ]);
+
+  const activeProjects = filterActiveProjects(accessibleProjects);
 
   return resolveGlobalProjectSelection({
     userId,
     accessibleActiveProjects: toGlobalProjectOptions(activeProjects),
+    accessibleAuthorizedProjects: toGlobalProjectOptions(accessibleProjects),
     rawCookie,
     routeScope: options?.routeScope,
   });
-}
-
-export type AuthorizedRouteProjectResult =
-  | {
-      readonly authorized: true;
-      readonly project: GlobalProjectOption;
-      readonly state: ResolvedGlobalProjectState;
-    }
-  | {
-      readonly authorized: false;
-      readonly reason: 'unauthenticated' | 'unauthorized';
-      readonly state: ResolvedGlobalProjectState;
-    };
-
-/**
- * Validate an explicit project route against the viewer's authorized active
- * projects without falling back to the cookie or another project.
- * Callers can render `<ProjectWorkspaceAccessDenied />` when `!authorized`.
- */
-export async function resolveAuthorizedRouteProject(options: {
-  readonly userId?: string | null;
-  readonly projectId?: string | null;
-  readonly projectKey?: string | null;
-}): Promise<AuthorizedRouteProjectResult> {
-  const userId =
-    options.userId !== undefined
-      ? options.userId
-      : ((await getDbUser())?.id ?? null);
-
-  const state = await resolveServerGlobalProject({
-    userId,
-    routeScope: {
-      kind: 'project',
-      projectId: options.projectId,
-      projectKey: options.projectKey,
-    },
-  });
-
-  if (!userId) {
-    return { authorized: false, reason: 'unauthenticated', state };
-  }
-
-  if (state.isExplicitRouteUnauthorized || !state.activeProjectId) {
-    return { authorized: false, reason: 'unauthorized', state };
-  }
-
-  const project = state.projects.find((p) => p.id === state.activeProjectId);
-  if (!project) {
-    return { authorized: false, reason: 'unauthorized', state };
-  }
-
-  return { authorized: true, project, state };
 }

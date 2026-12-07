@@ -201,17 +201,32 @@ export default function WorkItemsTable({
         router.push(query ? `${pathname}?${query}` : pathname);
         return;
       }
+      const nextProjectKey = projectKeyForId(projects, params.get('project'));
+      const preserveExplicitAll =
+        !nextProjectKey &&
+        (params.get('project') === projectAllValue ||
+          searchParams.get('project') === projectAllValue);
       const href = buildGlobalFilterHref({
         area: isAssigneeLocked ? 'member' : 'work-items',
-        projectKey: projectKeyForId(projects, params.get('project')),
+        projectKey: nextProjectKey,
         sprintSlug: isAssigneeLocked
           ? null
           : sprintSlugForId(sprints, params.get('sprint')),
         searchParams: params,
+        preserveExplicitAll,
       });
       router.push(href);
     },
-    [isAssigneeLocked, isProjectLocked, pathname, projects, router, sprints]
+    [
+      isAssigneeLocked,
+      isProjectLocked,
+      pathname,
+      projectAllValue,
+      projects,
+      router,
+      searchParams,
+      sprints,
+    ]
   );
 
   const seedEntityFiltersFromLocalState = useCallback(
@@ -282,10 +297,15 @@ export default function WorkItemsTable({
     [pathname, router, searchParams]
   );
 
+  const sprintFilterActive = Boolean(
+    sprintQuery.value && sprintQuery.value !== sprintQuery.allValue
+  );
+
   const hasActiveFilters = hasActiveWorkItemFilters({
     searchParams,
     isProjectLocked,
     isAssigneeLocked,
+    sprintFilterActive,
   });
 
   const activeLabels = useMemo(
@@ -294,23 +314,13 @@ export default function WorkItemsTable({
   );
 
   const appliedFilterItems = useMemo(() => {
-    const projectActive =
-      !isProjectLocked &&
-      Boolean(projectQuery.value && projectQuery.value !== projectAllValue);
     const sprintActive = Boolean(
       sprintQuery.value && sprintQuery.value !== sprintQuery.allValue
     );
 
     return buildAppliedFilterBadgeItems({
       search: searchParams.get('search')?.trim() || null,
-      project: projectActive
-        ? {
-            id: projectQuery.value,
-            name:
-              projects.find((project) => project.id === projectQuery.value)
-                ?.name ?? projectQuery.value,
-          }
-        : null,
+      project: null,
       sprint: sprintActive
         ? {
             id: sprintQuery.value,
@@ -345,11 +355,7 @@ export default function WorkItemsTable({
     assigneeQuery.allValue,
     assigneeQuery.value,
     isAssigneeLocked,
-    isProjectLocked,
-    projectAllValue,
     projectMembers,
-    projectQuery.value,
-    projects,
     searchParams,
     sprintQuery.allValue,
     sprintQuery.value,
@@ -476,17 +482,25 @@ export default function WorkItemsTable({
 
   const handleClearFilters = () => {
     setSearchQuery('');
-    setProjectFilterValue(projectAllValue);
     setSprintFilterValue(sprintQuery.allValue);
     typeQuery.setValue(typeQuery.allValue);
     assigneeQuery.setValue(assigneeQuery.allValue);
     labelsQuery.setValue(labelsQuery.allValue);
+    let activeProjectId: string | undefined;
+    if (isProjectLocked) {
+      activeProjectId = lockedProjectId;
+    } else if (projectQuery.value && projectQuery.value !== projectAllValue) {
+      activeProjectId = projectQuery.value;
+    }
     const next = buildClearedWorkItemFilterParams({
       searchParams,
       listView,
-      lockedProjectId: isProjectLocked ? lockedProjectId : undefined,
+      lockedProjectId: activeProjectId,
       lockedAssigneeId: isAssigneeLocked ? lockedAssigneeId : undefined,
     });
+    if (!activeProjectId && searchParams.get('project') === projectAllValue) {
+      next.set('project', projectAllValue);
+    }
     pushWorkItemGlobalHref(next);
   };
 
@@ -665,7 +679,8 @@ export default function WorkItemsTable({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onClearSearch={handleClearSearch}
-        isProjectLocked
+        isProjectLocked={isProjectLocked}
+        hideProjectFilter
         isAssigneeLocked={isAssigneeLocked}
         listView={listView}
         tab={tab}

@@ -51,12 +51,22 @@ const PROJECTS = [
 function makeState(
   overrides: Partial<ResolvedGlobalProjectState> = {}
 ): ResolvedGlobalProjectState {
+  const activeProjectId =
+    overrides.activeProjectId !== undefined
+      ? overrides.activeProjectId
+      : 'proj-alpha';
+  const projects = overrides.projects ?? PROJECTS;
   return {
-    activeProjectId: 'proj-alpha',
+    activeProjectId,
     activeProjectKey: 'ALPHA',
+    activeProject:
+      overrides.activeProject !== undefined
+        ? overrides.activeProject
+        : (projects.find((project) => project.id === activeProjectId) ?? null),
+    isActiveProjectArchived: false,
     savedProjectId: 'proj-alpha',
     savedProjectKey: 'ALPHA',
-    projects: PROJECTS,
+    projects,
     source: 'cookie',
     isRouteOverride: false,
     isExplicitRouteUnauthorized: false,

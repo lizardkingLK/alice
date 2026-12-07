@@ -100,6 +100,8 @@ function makeGlobalState(
   return {
     activeProjectId: 'proj-alpha',
     activeProjectKey: 'ALPHA',
+    activeProject: { id: 'proj-alpha', key: 'ALPHA', name: 'Alpha' },
+    isActiveProjectArchived: false,
     savedProjectId: 'proj-alpha',
     savedProjectKey: 'ALPHA',
     projects: [

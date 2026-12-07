@@ -223,22 +223,10 @@ export function BacklogFilterDialog({
     }
 
     if (activeFieldId === BacklogFilterFieldId.Sprint) {
-      setDraft((current) => {
-        const selectedSprint = sprints.find((s) => s.id === value);
-        const sprintProjectId = selectedSprint?.project?.id;
-        if (
-          value !== QUERY_FILTER_ALL_VALUE &&
-          sprintProjectId &&
-          current[BacklogFilterFieldId.Project] === QUERY_FILTER_ALL_VALUE
-        ) {
-          return {
-            ...current,
-            [BacklogFilterFieldId.Project]: sprintProjectId,
-            [BacklogFilterFieldId.Sprint]: value,
-          };
-        }
-        return { ...current, [BacklogFilterFieldId.Sprint]: value };
-      });
+      setDraft((current) => ({
+        ...current,
+        [BacklogFilterFieldId.Sprint]: value,
+      }));
       return;
     }
 

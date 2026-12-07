@@ -28,10 +28,7 @@ vi.mock('@/lib/projects/accessible-project-list', () => ({
     getAccessibleProjectListMock(...args),
 }));
 
-import {
-  resolveAuthorizedRouteProject,
-  resolveServerGlobalProject,
-} from '@/lib/projects/global-project.server';
+import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
 
 const ACTIVE_PROJECTS = [
   { id: 'proj-1', key: 'ALPHA', name: 'Alpha' },
@@ -191,7 +188,7 @@ describe('resolveGlobalProjectSelection', () => {
   });
 });
 
-describe('resolveServerGlobalProject & resolveAuthorizedRouteProject', () => {
+describe('resolveServerGlobalProject', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -247,7 +244,7 @@ describe('resolveServerGlobalProject & resolveAuthorizedRouteProject', () => {
     expect(state.shouldClearStaleCookie).toBe(true);
   });
 
-  it('returns unauthorized without falling back for inaccessible explicit routes', async () => {
+  it('returns unauthorized without falling back for inaccessible explicit routes while authorizing archived routes', async () => {
     cookieGetMock.mockReturnValue({
       value: encodeGlobalProjectCookie({
         userId: 'user-1',
@@ -256,26 +253,38 @@ describe('resolveServerGlobalProject & resolveAuthorizedRouteProject', () => {
     });
     getAccessibleProjectListMock.mockResolvedValue([
       makeProject({ id: 'proj-1', key: 'ALPHA', name: 'Alpha' }),
+      makeProject({
+        id: 'proj-archived',
+        key: 'ARC',
+        name: 'Archived',
+        status: 'archived',
+      }),
     ]);
 
-    const denied = await resolveAuthorizedRouteProject({
+    const denied = await resolveServerGlobalProject({
       userId: 'user-1',
-      projectKey: 'SECRET',
+      routeScope: { kind: 'project', projectKey: 'SECRET' },
     });
-    expect(denied.authorized).toBe(false);
-    if (!denied.authorized) {
-      expect(denied.reason).toBe('unauthorized');
-      expect(denied.state.activeProjectId).toBeNull();
-      expect(denied.state.isExplicitRouteUnauthorized).toBe(true);
-    }
+    expect(denied.activeProjectId).toBeNull();
+    expect(denied.isExplicitRouteUnauthorized).toBe(true);
+    expect(denied.source).toBe('route-unauthorized');
 
-    const unauth = await resolveAuthorizedRouteProject({
-      userId: null,
-      projectKey: 'ALPHA',
+    const archivedRoute = await resolveServerGlobalProject({
+      userId: 'user-1',
+      routeScope: { kind: 'project', projectKey: 'ARC' },
     });
-    expect(unauth.authorized).toBe(false);
-    if (!unauth.authorized) {
-      expect(unauth.reason).toBe('unauthenticated');
-    }
+    expect(archivedRoute.isExplicitRouteUnauthorized).toBe(false);
+    expect(archivedRoute.isActiveProjectArchived).toBe(true);
+    expect(archivedRoute.activeProjectId).toBe('proj-archived');
+    expect(archivedRoute.projects).toEqual([
+      { id: 'proj-1', key: 'ALPHA', name: 'Alpha' },
+    ]);
+
+    const unauth = await resolveServerGlobalProject({
+      userId: null,
+      routeScope: { kind: 'project', projectKey: 'ALPHA' },
+    });
+    expect(unauth.isExplicitRouteUnauthorized).toBe(true);
+    expect(unauth.activeProjectId).toBeNull();
   });
 });

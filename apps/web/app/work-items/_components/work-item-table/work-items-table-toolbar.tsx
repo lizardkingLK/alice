@@ -3,7 +3,6 @@
 import { Button } from '@repo/ui/components/ui/button';
 import { Archive, CircleDot, List, ListTree, Plus } from '@repo/ui/lib/icons';
 import type { VisibilityState } from '@tanstack/react-table';
-import type { BoardDefaultsPreference } from '@/app/board/_helpers/board-defaults-storage';
 import {
   AppliedFilterBadges,
   type AppliedFilterBadgeItem,
@@ -66,6 +65,7 @@ export function WorkItemsTableToolbar({
   onSearchChange,
   onClearSearch,
   isProjectLocked,
+  hideProjectFilter = false,
   isAssigneeLocked,
   listView,
   tab,
@@ -84,7 +84,6 @@ export function WorkItemsTableToolbar({
   columnVisibility,
   onApplyColumnVisibility,
   columnsHydrated,
-  onSaveWorkspaceDefaults,
   hasActiveFilters,
   appliedFilterItems,
   onRemoveAppliedFilter,
@@ -98,6 +97,8 @@ export function WorkItemsTableToolbar({
   onSearchChange: (value: string) => void;
   onClearSearch: () => void;
   isProjectLocked: boolean;
+  /** Hide the dialog Project filter without locking the Project table column. */
+  hideProjectFilter?: boolean;
   isAssigneeLocked: boolean;
   /** URL `view` — keeps Flat/Hierarchy switch in sync while searching. */
   listView: WorkItemListView;
@@ -123,10 +124,6 @@ export function WorkItemsTableToolbar({
   // eslint-disable-next-line no-unused-vars -- apply staged columns
   onApplyColumnVisibility: (visibility: VisibilityState) => void;
   columnsHydrated: boolean;
-  onSaveWorkspaceDefaults?: (
-    // eslint-disable-next-line no-unused-vars -- callback signature
-    preference: BoardDefaultsPreference | null
-  ) => void;
   hasActiveFilters: boolean;
   appliedFilterItems: readonly AppliedFilterBadgeItem[];
   // eslint-disable-next-line no-unused-vars -- chip dismiss batch
@@ -158,10 +155,9 @@ export function WorkItemsTableToolbar({
           typeQuery={typeQuery}
           assigneeQuery={assigneeQuery}
           labelsQuery={labelsQuery}
-          isProjectLocked={isProjectLocked}
+          isProjectLocked={isProjectLocked || hideProjectFilter}
           isAssigneeLocked={isAssigneeLocked}
           onApplyFilters={onApplyFilters}
-          onSaveWorkspaceDefaults={onSaveWorkspaceDefaults}
           hasActiveFilters={hasActiveFilters}
         />
 

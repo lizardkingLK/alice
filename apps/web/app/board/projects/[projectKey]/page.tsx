@@ -4,6 +4,7 @@ import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { BoardData } from '@/app/board/_components/board-data';
 import { BoardPageSkeleton } from '@/app/board/_components/board-page-skeleton';
 import { resolveGlobalFilterPath } from '@/app/board/_helpers/resolve-global-filter-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { globalBoardHref } from '@/app/projects/_helpers/project-tree-links';
 import type { RawSearchParams } from '@/lib/search-params';
 
@@ -24,12 +25,21 @@ export default async function BoardProjectFilterPage({
 }>) {
   const { projectKey: rawProjectKey } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectId, projectKey, injectedSearchParams } =
-    await resolveGlobalFilterPath({
-      area: 'board',
-      rawProjectKey,
-      searchParams: resolvedSearchParams,
-    });
+  const resolved = await resolveGlobalFilterPath({
+    area: 'board',
+    rawProjectKey,
+    searchParams: resolvedSearchParams,
+  });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Track progress, update task statuses, and organize work-items in real-time."
+        parentLabel="Board"
+        parentHref="/board"
+      />
+    );
+  }
+  const { projectId, projectKey, injectedSearchParams } = resolved;
 
   return (
     <DashboardShell

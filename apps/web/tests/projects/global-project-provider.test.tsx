@@ -29,6 +29,8 @@ function makeState(
   return {
     activeProjectId: null,
     activeProjectKey: null,
+    activeProject: null,
+    isActiveProjectArchived: false,
     savedProjectId: null,
     savedProjectKey: null,
     projects: PROJECTS,

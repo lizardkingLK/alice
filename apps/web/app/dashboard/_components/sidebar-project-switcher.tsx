@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  Archive,
   Check,
   ChevronsUpDown,
   FolderKanban,
@@ -40,7 +41,8 @@ const ALL_PROJECTS_LABEL = 'All Projects';
 function resolveTriggerPresentation(
   activeProject: GlobalProjectOption | null,
   projectsCount: number,
-  isUnauthorized: boolean
+  isUnauthorized: boolean,
+  isArchived: boolean
 ) {
   if (isUnauthorized) {
     return {
@@ -49,6 +51,20 @@ function resolveTriggerPresentation(
       tooltip: 'Project: No access',
       icon: (
         <ShieldAlert className="text-destructive size-4 shrink-0" aria-hidden />
+      ),
+    };
+  }
+
+  if (activeProject && isArchived) {
+    return {
+      label: activeProject.name,
+      subLabel: `${activeProject.key} · Archived`,
+      tooltip: `${activeProject.key} · ${activeProject.name} (Archived)`,
+      icon: (
+        <Archive
+          className="text-muted-foreground size-4 shrink-0"
+          aria-hidden
+        />
       ),
     };
   }
@@ -149,6 +165,7 @@ export function SidebarProjectSwitcher() {
     projects,
     activeProject,
     activeProjectId,
+    isActiveProjectArchived,
     savedProjectId,
     isRouteOverride,
     isExplicitRouteUnauthorized,
@@ -161,7 +178,8 @@ export function SidebarProjectSwitcher() {
   const trigger = resolveTriggerPresentation(
     activeProject,
     projects.length,
-    isExplicitRouteUnauthorized
+    isExplicitRouteUnauthorized,
+    isActiveProjectArchived
   );
 
   const handleOpenChange = (nextOpen: boolean) => {

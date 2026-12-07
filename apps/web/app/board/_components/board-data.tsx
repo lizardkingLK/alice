@@ -155,6 +155,15 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
   ]);
 
   const activeProjects = filterActiveProjects(projects);
+  const archivedScopedProject =
+    scopedProjectId && !activeProjects.some((p) => p.id === scopedProjectId)
+      ? projects.find(
+          (project) => project.id === scopedProjectId && !project.deleted_at
+        )
+      : undefined;
+  const boardProjects = archivedScopedProject
+    ? [...activeProjects, archivedScopedProject]
+    : activeProjects;
   const sprints = sprintsResult.sprints.filter(
     (sprint) => !sprint.project?.id || accessibleIds.includes(sprint.project.id)
   );
@@ -191,7 +200,7 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
       transitionAuthRules={boardConfig.transitionAuthRules}
       transitionActor={transitionActor}
       initialWorkItems={boardItems}
-      projects={activeProjects}
+      projects={boardProjects}
       sprints={sprints}
       users={users}
       projectFilter={scopedProjectId ?? ''}

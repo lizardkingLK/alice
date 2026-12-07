@@ -4,6 +4,7 @@ import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { BacklogData } from '@/app/backlog/_components/backlog-data';
 import { BacklogPageSkeleton } from '@/app/backlog/_components/backlog-page-skeleton';
 import { resolveGlobalFilterPath } from '@/app/board/_helpers/resolve-global-filter-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { globalBacklogHref } from '@/app/projects/_helpers/project-tree-links';
 import type { RawSearchParams } from '@/lib/search-params';
 
@@ -24,11 +25,21 @@ export default async function BacklogProjectFilterPage({
 }>) {
   const { projectKey: rawProjectKey } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectId, projectKey } = await resolveGlobalFilterPath({
+  const resolved = await resolveGlobalFilterPath({
     area: 'backlog',
     rawProjectKey,
     searchParams: resolvedSearchParams,
   });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Plan sprints, prioritize tasks, and manage your product backlog."
+        parentLabel="Backlog"
+        parentHref="/backlog"
+      />
+    );
+  }
+  const { projectId, projectKey } = resolved;
 
   return (
     <DashboardShell

@@ -52,6 +52,8 @@ export function buildGlobalFilterHref(options: {
   readonly projectKey?: string | null;
   readonly sprintSlug?: string | null;
   readonly searchParams?: URLSearchParams;
+  /** Keep explicit `?project=all` when no concrete project key is present. */
+  readonly preserveExplicitAll?: boolean;
 }): string {
   const rest = options.searchParams
     ? stripEntityFilterParams(options.searchParams)
@@ -59,6 +61,9 @@ export function buildGlobalFilterHref(options: {
 
   const key = options.projectKey?.trim();
   if (!key || key === ALL_PROJECTS_ID) {
+    if (options.preserveExplicitAll) {
+      rest.set('project', ALL_PROJECTS_ID);
+    }
     return appendSearchParams(globalFilterRootHref(options.area), rest);
   }
 

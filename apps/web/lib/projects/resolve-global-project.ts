@@ -21,17 +21,21 @@ export type ResolvedGlobalProjectState = {
   readonly activeProjectId: string | null;
   /** Effective active project key resolved strictly from current authorized project data. */
   readonly activeProjectKey: string | null;
+  /** Effective active project metadata (may be an authorized archived project on a route override). */
+  readonly activeProject: GlobalProjectOption | null;
+  /** True when the effective route project is an authorized archived project (excluded from switcher list). */
+  readonly isActiveProjectArchived: boolean;
   /** Validated saved preference from cookie (`null` for All Projects / none / invalid). */
   readonly savedProjectId: string | null;
   /** Validated saved project key resolved strictly from current authorized project data. */
   readonly savedProjectKey: string | null;
-  /** Authorized active projects available to the signed-in user. */
+  /** Authorized active projects available to the signed-in user in the switcher. */
   readonly projects: readonly GlobalProjectOption[];
   /** Precedence source that determined the effective selection. */
   readonly source: GlobalProjectResolutionSource;
   /** True when an explicit route scope (deep link or explicit All Projects) overrides the saved cookie. */
   readonly isRouteOverride: boolean;
-  /** True when an explicit route targeted an invalid, inactive, or unauthorized project. */
+  /** True when an explicit route targeted an invalid, deleted, or unauthorized project. */
   readonly isExplicitRouteUnauthorized: boolean;
   /** True when a cookie was present but invalid, mismatched user, or no longer accessible/active. */
   readonly shouldClearStaleCookie: boolean;
@@ -110,18 +114,26 @@ function findAuthorizedProject(
  * Resolve effective and saved global project state with strict precedence:
  * 1. Authorized explicit route scope (invalid/inaccessible route does NOT fall back)
  * 2. Explicit All Projects
- * 3. Validated user-scoped cookie
+ * 3. Validated user-scoped cookie (active projects only)
  * 4. All Projects (default)
  *
- * Project keys are always derived from `accessibleActiveProjects`.
+ * Project keys are always derived from current authorized project data.
  */
 export function resolveGlobalProjectSelection(options: {
   readonly userId: string | null | undefined;
   readonly accessibleActiveProjects: readonly GlobalProjectOption[];
+  /**
+   * All non-deleted projects the user is authorized to access (including archived).
+   * Used solely to authorize explicit route scopes without adding archived projects
+   * to the active switcher list or allowing them as saved cookie preferences.
+   */
+  readonly accessibleAuthorizedProjects?: readonly GlobalProjectOption[];
   readonly rawCookie: string | null | undefined;
   readonly routeScope?: ExplicitRouteProjectScope;
 }): ResolvedGlobalProjectState {
   const { userId, accessibleActiveProjects, rawCookie } = options;
+  const authorizedProjects =
+    options.accessibleAuthorizedProjects ?? accessibleActiveProjects;
   const routeScope = options.routeScope ?? { kind: 'none' };
   const hasRawCookie =
     typeof rawCookie === 'string' && rawCookie.trim().length > 0;
@@ -136,11 +148,36 @@ export function resolveGlobalProjectSelection(options: {
   const savedProjectKey = savedProject?.key ?? null;
 
   if (routeScope.kind === 'project') {
-    const matched = findAuthorizedProject(accessibleActiveProjects, routeScope);
-    if (matched) {
+    const matchedActive = findAuthorizedProject(
+      accessibleActiveProjects,
+      routeScope
+    );
+    if (matchedActive) {
       return {
-        activeProjectId: matched.id,
-        activeProjectKey: matched.key,
+        activeProjectId: matchedActive.id,
+        activeProjectKey: matchedActive.key,
+        activeProject: matchedActive,
+        isActiveProjectArchived: false,
+        savedProjectId,
+        savedProjectKey,
+        projects: accessibleActiveProjects,
+        source: 'route',
+        isRouteOverride: true,
+        isExplicitRouteUnauthorized: false,
+        shouldClearStaleCookie,
+      };
+    }
+
+    const matchedArchived = findAuthorizedProject(
+      authorizedProjects,
+      routeScope
+    );
+    if (matchedArchived) {
+      return {
+        activeProjectId: matchedArchived.id,
+        activeProjectKey: matchedArchived.key,
+        activeProject: matchedArchived,
+        isActiveProjectArchived: true,
         savedProjectId,
         savedProjectKey,
         projects: accessibleActiveProjects,
@@ -154,6 +191,8 @@ export function resolveGlobalProjectSelection(options: {
     return {
       activeProjectId: null,
       activeProjectKey: null,
+      activeProject: null,
+      isActiveProjectArchived: false,
       savedProjectId,
       savedProjectKey,
       projects: accessibleActiveProjects,
@@ -168,6 +207,8 @@ export function resolveGlobalProjectSelection(options: {
     return {
       activeProjectId: null,
       activeProjectKey: null,
+      activeProject: null,
+      isActiveProjectArchived: false,
       savedProjectId,
       savedProjectKey,
       projects: accessibleActiveProjects,
@@ -182,6 +223,8 @@ export function resolveGlobalProjectSelection(options: {
     return {
       activeProjectId: savedProject.id,
       activeProjectKey: savedProject.key,
+      activeProject: savedProject,
+      isActiveProjectArchived: false,
       savedProjectId,
       savedProjectKey,
       projects: accessibleActiveProjects,
@@ -195,6 +238,8 @@ export function resolveGlobalProjectSelection(options: {
   return {
     activeProjectId: null,
     activeProjectKey: null,
+    activeProject: null,
+    isActiveProjectArchived: false,
     savedProjectId: null,
     savedProjectKey: null,
     projects: accessibleActiveProjects,

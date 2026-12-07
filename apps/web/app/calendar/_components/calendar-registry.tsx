@@ -1,10 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, ListTodo } from '@repo/ui/lib/icons';
 import { Button } from '@repo/ui/components/ui/button';
-import { applyProjectFilterToSearchParams } from '@/app/board/_services/board.defaults.shared';
+import {
+  buildGlobalFilterHref,
+  projectKeyForId,
+  sprintSlugForId,
+} from '@/app/board/_helpers/global-filter-href';
+import { useOptionalGlobalProject } from '@/components/projects/global-project-provider';
 import type { Project } from '@/app/projects/_services/projects.mutations.client';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
@@ -72,7 +77,6 @@ export function CalendarRegistry({
   userId,
 }: Readonly<CalendarRegistryProps>) {
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [localWorkItems, setLocalWorkItems] = useState<DbWorkItem[]>([]);
@@ -137,6 +141,9 @@ export function CalendarRegistry({
     [projects]
   );
 
+  const globalProject = useOptionalGlobalProject();
+  const allowUnscopedRealtime = globalProject?.isAllProjects ?? false;
+
   const dueDateDrag = useCalendarDueDateDrag({
     localWorkItems,
     setLocalWorkItems,
@@ -146,6 +153,7 @@ export function CalendarRegistry({
       projectQuery.value && projectQuery.value !== QUERY_FILTER_ALL_VALUE
         ? projectQuery.value
         : null,
+    allowUnscopedAll: allowUnscopedRealtime,
     resolveProjectKey: projectKeyById,
     resolveWorkItem,
     onItemScheduled,
@@ -213,30 +221,42 @@ export function CalendarRegistry({
     });
   };
 
-  const handleProjectChange = useCallback(
-    (val: string) => {
+  const pushCalendarSprintHref = useCallback(
+    (nextSprint: string) => {
       const params = new URLSearchParams(searchParams.toString());
-      applyProjectFilterToSearchParams(params, {
-        nextProject: val,
-        sprints,
-        pageMode: 'delete',
-      });
-      const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname);
-      logAction({
-        type: 'filter_project',
-        entity: {
-          id: val,
-          value: val,
-          label: projects.find((p) => p.id === val)?.name ?? 'All Projects',
-        },
-      });
+      params.delete('page');
+      params.set('tab', 'calendar');
+      const activeProjectId =
+        projectQuery.value && projectQuery.value !== QUERY_FILTER_ALL_VALUE
+          ? projectQuery.value
+          : null;
+      const normalizedSprint =
+        nextSprint &&
+        nextSprint !== QUERY_FILTER_ALL_VALUE &&
+        nextSprint !== ALL_OPTION
+          ? nextSprint
+          : null;
+      const nextProjectKey = projectKeyForId(projects, activeProjectId);
+      const preserveExplicitAll =
+        !nextProjectKey &&
+        searchParams.get('project') === QUERY_FILTER_ALL_VALUE;
+
+      sprintQuery.setValue(normalizedSprint ?? QUERY_FILTER_ALL_VALUE);
+      router.push(
+        buildGlobalFilterHref({
+          area: 'board',
+          projectKey: nextProjectKey,
+          sprintSlug: sprintSlugForId(sprints, normalizedSprint),
+          searchParams: params,
+          preserveExplicitAll,
+        })
+      );
     },
-    [pathname, projects, router, searchParams, sprints]
+    [projectQuery.value, projects, router, searchParams, sprintQuery, sprints]
   );
 
   const handleSprintChange = (val: string) => {
-    sprintQuery.setFilter(val);
+    pushCalendarSprintHref(val);
     logAction({
       type: 'filter_project',
       entity: {
@@ -268,35 +288,17 @@ export function CalendarRegistry({
   };
 
   const handleApplyCalendarFilters = (draft: CalendarFilterDraft) => {
-    const currentProject = projectQuery.value || QUERY_FILTER_ALL_VALUE;
     const currentSprint = sprintQuery.value || QUERY_FILTER_ALL_VALUE;
 
-    if (draft.project !== currentProject || draft.sprint !== currentSprint) {
-      const params = new URLSearchParams(searchParams.toString());
-      applyProjectFilterToSearchParams(params, {
-        nextProject: draft.project,
-        sprints,
-        pageMode: 'delete',
-      });
-      if (
-        draft.sprint &&
-        draft.sprint !== QUERY_FILTER_ALL_VALUE &&
-        draft.sprint !== ALL_OPTION
-      ) {
-        params.set('sprint', draft.sprint);
-      } else {
-        params.delete('sprint');
-      }
-      const query = params.toString();
-      router.push(query ? `${pathname}?${query}` : pathname);
+    if (draft.sprint !== currentSprint) {
+      pushCalendarSprintHref(draft.sprint);
       logAction({
         type: 'filter_project',
         entity: {
-          id: draft.project,
-          value: draft.project,
+          id: draft.sprint,
+          value: draft.sprint,
           label:
-            projects.find((p) => p.id === draft.project)?.name ??
-            'All Projects',
+            sprints.find((s) => s.id === draft.sprint)?.name ?? 'All Sprints',
         },
       });
     }
@@ -311,9 +313,6 @@ export function CalendarRegistry({
 
   const hasActiveCalendarFilters = Boolean(
     (allowAllFilters &&
-      projectQuery.value &&
-      projectQuery.value !== QUERY_FILTER_ALL_VALUE) ||
-    (allowAllFilters &&
       sprintQuery.value &&
       sprintQuery.value !== QUERY_FILTER_ALL_VALUE) ||
     selectedAssigneeId !== ALL_OPTION ||
@@ -323,17 +322,7 @@ export function CalendarRegistry({
   const appliedFilterItems = useMemo(
     () =>
       buildAppliedFilterBadgeItems({
-        project:
-          allowAllFilters &&
-          projectQuery.value &&
-          projectQuery.value !== QUERY_FILTER_ALL_VALUE
-            ? {
-                id: projectQuery.value,
-                name:
-                  projects.find((p) => p.id === projectQuery.value)?.name ??
-                  projectQuery.value,
-              }
-            : null,
+        project: null,
         sprint:
           allowAllFilters &&
           sprintQuery.value &&
@@ -364,8 +353,6 @@ export function CalendarRegistry({
       }),
     [
       allowAllFilters,
-      projectQuery.value,
-      projects,
       selectedAssigneeId,
       selectedType,
       sprintQuery.value,
@@ -376,10 +363,6 @@ export function CalendarRegistry({
 
   const handleRemoveAppliedFilter = (chipIds: readonly string[]) => {
     for (const chipId of chipIds) {
-      if (chipId === 'project' && allowAllFilters) {
-        handleProjectChange(QUERY_FILTER_ALL_VALUE);
-        continue;
-      }
       if (chipId === 'sprint') {
         handleSprintChange(QUERY_FILTER_ALL_VALUE);
         continue;
@@ -395,12 +378,7 @@ export function CalendarRegistry({
   };
 
   const handleClearCalendarFilters = () => {
-    if (allowAllFilters) {
-      handleProjectChange(QUERY_FILTER_ALL_VALUE);
-    } else if (
-      sprintQuery.value &&
-      sprintQuery.value !== QUERY_FILTER_ALL_VALUE
-    ) {
+    if (sprintQuery.value && sprintQuery.value !== QUERY_FILTER_ALL_VALUE) {
       handleSprintChange(QUERY_FILTER_ALL_VALUE);
     }
     handleAssigneeChange(ALL_OPTION);

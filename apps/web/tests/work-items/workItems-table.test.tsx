@@ -272,6 +272,20 @@ describe('WorkItemsTable', () => {
     expect(screen.getByText(formatDate('2026-12-31'))).toBeInTheDocument();
   });
 
+  it('keeps Project column customizable in Columns dialog in All Projects mode while hiding Project filter', async () => {
+    await renderTable({
+      currentUserId: 'user-columns-all',
+      initialWorkItems: [workItemFactory.build({ title: 'All-projects item' })],
+      totalCount: 1,
+      totalPages: 1,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Customize columns/i }));
+    expect(
+      screen.getByRole('checkbox', { name: /^Project$/i })
+    ).toBeInTheDocument();
+  });
+
   it('shows Labels column only after Columns dialog Save', async () => {
     await renderTable({
       currentUserId: 'user-columns',

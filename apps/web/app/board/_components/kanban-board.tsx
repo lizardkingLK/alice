@@ -53,6 +53,7 @@ import { useBoardStatusMoves } from '@/app/board/_hooks/use-board-status-moves';
 import { useBoardSyncPrefs } from '@/app/board/_hooks/use-board-sync-prefs';
 import { PendingSyncIndicator } from '@/components/pending-sync-indicator';
 import { useSoftInvalidateProject } from '@/lib/soft-invalidate/use-soft-invalidate-project';
+import { useOptionalGlobalProject } from '@/components/projects/global-project-provider';
 import type { Project } from '@/app/projects/_services/projects.mutations.shared';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import { PriorityBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-priority';
@@ -682,7 +683,6 @@ export function KanbanBoard({
   sprintFilter,
   allowAllFilters,
   userId,
-  needsClientBootstrap,
 }: Readonly<KanbanBoardProps>) {
   const { isUserOnline } = useRealtime();
   const router = useRouter();
@@ -784,7 +784,12 @@ export function KanbanBoard({
   );
 
   const createProjects = useMemo(
-    () => projectsForCreate(projects, projectQuery.value, projectAllValue),
+    () =>
+      projectsForCreate(
+        projects.filter((project) => project.status === 'active'),
+        projectQuery.value,
+        projectAllValue
+      ),
     [projectAllValue, projectQuery.value, projects]
   );
 
@@ -817,6 +822,9 @@ export function KanbanBoard({
     [projects]
   );
 
+  const globalProject = useOptionalGlobalProject();
+  const allowUnscopedRealtime = globalProject?.isAllProjects ?? false;
+
   const { pendingStatusIds, dimPendingCards, applyStatusChange } =
     useBoardStatusMoves({
       workItems,
@@ -827,6 +835,7 @@ export function KanbanBoard({
       userId,
       syncPrefs,
       realtimeProjectId,
+      allowUnscopedRealtime,
       resolveProjectKey: projectKeyById,
       setStatusError,
       transitionAuthRules,
@@ -838,14 +847,10 @@ export function KanbanBoard({
     [workItems]
   );
 
-  const boardFilterFieldIds = useMemo(() => {
-    const fields: WorkItemsFilterFieldId[] = [];
-    if (allowAllFilters || projects.length > 0) {
-      fields.push('project');
-    }
-    fields.push('sprint', 'priority', 'labels');
-    return fields;
-  }, [allowAllFilters, projects.length]);
+  const boardFilterFieldIds = useMemo<WorkItemsFilterFieldId[]>(
+    () => ['sprint', 'priority', 'labels'],
+    []
+  );
 
   const priorityQuery = useMemo<FilterQuery>(
     () => ({
@@ -872,10 +877,8 @@ export function KanbanBoard({
     priorityFilter !== QUERY_FILTER_ALL_VALUE ||
     assigneeFilter !== null ||
     hasLabelsFilter;
-  const hasActiveFilters =
-    hasLocalFilters || projectFilterActive || sprintFilterActive;
+  const hasActiveFilters = hasLocalFilters || sprintFilterActive;
   const hasDialogFilters =
-    projectFilterActive ||
     sprintFilterActive ||
     priorityFilter !== QUERY_FILTER_ALL_VALUE ||
     hasLabelsFilter;
@@ -906,7 +909,7 @@ export function KanbanBoard({
     () =>
       buildBoardAppliedFilterItems({
         search,
-        projectFilterActive,
+        projectFilterActive: false,
         projectId: projectQuery.value,
         projects,
         sprintFilterActive,
@@ -921,7 +924,6 @@ export function KanbanBoard({
       activeLabels,
       assigneeFilter,
       priorityFilter,
-      projectFilterActive,
       projectQuery.value,
       projects,
       search,
@@ -995,12 +997,6 @@ export function KanbanBoard({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-4">
-      {needsClientBootstrap ? (
-        <div className="text-muted-foreground shrink-0 rounded-lg border px-3 py-2 text-sm">
-          Loading your board defaults…
-        </div>
-      ) : null}
-
       {statusError ? (
         <BoardStatusErrorBanner
           message={statusError}

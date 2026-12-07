@@ -6,6 +6,7 @@ import { RegistryPageSkeleton } from '@/components/registry-page-skeleton';
 import { buildProjectBreadcrumbOverrides } from '@/app/projects/_helpers/project-links';
 import { projectScopedHref } from '@/app/projects/_helpers/project-tree-links';
 import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { getDbUser } from '@/lib/auth';
 import { buildLoginPath } from '@/lib/auth-redirect';
 import { getRequestPathForLoginNext } from '@/lib/auth-redirect.server';
@@ -26,11 +27,21 @@ export default async function ProjectMemberPage({
 
   const { id: rawParam } = await params;
   const resolvedSearchParams = await searchParams;
-  const { project, projectKey } = await resolveProjectPathParam({
+  const resolved = await resolveProjectPathParam({
     rawParam,
     area: 'member',
     searchParams: resolvedSearchParams,
   });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Your assigned work in this project."
+        parentLabel="Projects"
+        parentHref="/projects"
+      />
+    );
+  }
+  const { project, projectKey } = resolved;
 
   return (
     <DashboardShell

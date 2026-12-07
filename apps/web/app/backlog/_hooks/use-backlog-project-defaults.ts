@@ -53,15 +53,22 @@ export function useBacklogProjectDefaults({
 
   // Keep project filter synced with server-resolved/locked project scope
   // rather than overriding it from legacy localStorage project defaults.
+  // Preserve valid sprint selections when sprint data refreshes.
   useEffect(() => {
     const nextProject = lockedProjectId ?? 'all';
     setProjectFilter(nextProject);
     setSprintFilter((currentSprint) => {
-      if (!currentSprint || nextProject === 'all') {
+      if (!currentSprint) {
         return '';
       }
       const sprint = sprints.find((entry) => entry.id === currentSprint);
-      return sprint?.project?.id === nextProject ? currentSprint : '';
+      if (!sprint) {
+        return '';
+      }
+      if (nextProject !== 'all' && sprint.project?.id !== nextProject) {
+        return '';
+      }
+      return currentSprint;
     });
   }, [lockedProjectId, sprints]);
 

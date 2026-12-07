@@ -28,6 +28,7 @@ export type GlobalProjectContextValue = {
   readonly activeProjectId: string | null;
   readonly activeProjectKey: string | null;
   readonly activeProject: GlobalProjectOption | null;
+  readonly isActiveProjectArchived: boolean;
   readonly savedProjectId: string | null;
   readonly savedProjectKey: string | null;
   readonly source: GlobalProjectResolutionSource;
@@ -100,6 +101,8 @@ export function GlobalProjectProvider({
         ...prev,
         activeProjectId: savedProjectId,
         activeProjectKey: savedProjectKey,
+        activeProject: matched,
+        isActiveProjectArchived: false,
         savedProjectId,
         savedProjectKey,
         source: savedProjectId ? 'cookie' : 'default-all',
@@ -155,11 +158,13 @@ export function GlobalProjectProvider({
   }, [setSavedProject]);
 
   const value = useMemo<GlobalProjectContextValue>(() => {
-    const activeProject = state.activeProjectId
-      ? (state.projects.find(
-          (project) => project.id === state.activeProjectId
-        ) ?? null)
-      : null;
+    const activeProject =
+      state.activeProject ??
+      (state.activeProjectId
+        ? (state.projects.find(
+            (project) => project.id === state.activeProjectId
+          ) ?? null)
+        : null);
 
     return {
       userId,
@@ -167,6 +172,7 @@ export function GlobalProjectProvider({
       activeProjectId: state.activeProjectId,
       activeProjectKey: state.activeProjectKey,
       activeProject,
+      isActiveProjectArchived: state.isActiveProjectArchived,
       savedProjectId: state.savedProjectId,
       savedProjectKey: state.savedProjectKey,
       source: state.source,

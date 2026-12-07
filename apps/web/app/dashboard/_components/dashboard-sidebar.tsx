@@ -194,9 +194,11 @@ export function DashboardSidebar({
   const search = searchParams.toString();
   const { state } = useSidebar();
   const isCollapsed = state === 'collapsed';
-  const preference = useWorkspaceDefaultsNavPreference(userId);
   const globalProject = useOptionalGlobalProject();
   const useGlobalNav = showProjectSwitcher && globalProject !== null;
+  const preference = useWorkspaceDefaultsNavPreference(
+    useGlobalNav ? null : userId
+  );
   const globalSelection: GlobalSidebarSelection | null = useGlobalNav
     ? {
         activeProjectId: globalProject.activeProjectId,
