@@ -104,8 +104,7 @@ function UserLimitNotice({
   const atCap = warning.tone === 'at-cap';
 
   return (
-    <div
-      role="status"
+    <output
       className={cn(
         'flex items-center gap-2 rounded-lg border p-3 text-sm',
         atCap
@@ -115,7 +114,7 @@ function UserLimitNotice({
     >
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span>{warning.message}</span>
-    </div>
+    </output>
   );
 }
 

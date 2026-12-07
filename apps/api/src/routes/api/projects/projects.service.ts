@@ -297,7 +297,7 @@ async function assertInitialTeamUsers(
   }
 
   const manager = users.find((user) => user.id === team.manager_id);
-  if (!manager || manager.membership_status !== 'active') {
+  if (manager?.membership_status !== 'active') {
     throw new ProjectTeamValidationError(
       'Team manager must have finished signup.'
     );

@@ -6,7 +6,7 @@ import { prisma } from '../../../lib/prisma';
  * Active kill-switch users whose record is not archived or deleted.
  * Pending invites count: they already occupy a seat.
  */
-export async function countBillableUsers(): Promise<number> {
+export function countBillableUsers(): Promise<number> {
   return prisma.users.count({
     where: {
       active: true,

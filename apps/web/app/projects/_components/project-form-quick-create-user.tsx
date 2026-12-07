@@ -61,7 +61,7 @@ async function recoverFromCreateRace(
 ) {
   try {
     const existing = await resolveUserByEmail(email);
-    if (existing && existing.active) {
+    if (existing?.active) {
       onVerified(existing);
       return;
     }
