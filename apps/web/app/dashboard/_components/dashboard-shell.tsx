@@ -4,6 +4,12 @@ import { SidebarInset, SidebarProvider } from '@repo/ui/components/ui/sidebar';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
 import { cn } from '@repo/ui/lib/utils';
 import { getDbUser } from '@/lib/auth';
+import { GlobalProjectProvider } from '@/components/projects/global-project-provider';
+import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
+import {
+  parseExplicitProjectScope,
+  type ExplicitRouteProjectScope,
+} from '@/lib/projects/resolve-global-project';
 import { DashboardHeader } from './dashboard-header';
 import { DashboardSidebar } from './dashboard-sidebar';
 import type { DashboardBreadcrumbOverride } from './dashboard-breadcrumb';
@@ -19,8 +25,10 @@ type DashboardShellProps = {
   breadcrumbAsTrail?: boolean;
   /** Sidebar favorite label override (e.g. work-item title). */
   favoriteLabel?: string;
-  /** Optional project scope for Save View share modes. */
+  /** Optional project scope for Save View share modes and route-level project precedence. */
   projectId?: string | null;
+  /** Optional explicit route project scope (e.g., `{ kind: 'all' }` or `{ kind: 'project', projectKey }`). */
+  explicitProjectScope?: ExplicitRouteProjectScope;
   children: ReactNode;
   /**
    * When true, the top navbar stays pinned while page content scrolls.
@@ -50,6 +58,7 @@ export async function DashboardShell({
   breadcrumbAsTrail,
   favoriteLabel,
   projectId,
+  explicitProjectScope,
   children,
   stickyHeader = false,
   contentScrollable = true,
@@ -59,6 +68,14 @@ export async function DashboardShell({
     getDbUser(),
     readSidebarDefaultOpen(),
   ]);
+
+  const routeScope =
+    explicitProjectScope ?? parseExplicitProjectScope({ projectId });
+
+  const globalProjectState = await resolveServerGlobalProject({
+    userId: dbUser?.id ?? null,
+    routeScope,
+  });
 
   const header = (
     <DashboardHeader
@@ -83,40 +100,45 @@ export async function DashboardShell({
 
   return (
     <TooltipProvider>
-      <SidebarProvider
-        defaultOpen={sidebarDefaultOpen}
-        className="h-svh overflow-hidden"
+      <GlobalProjectProvider
+        userId={dbUser?.id ?? null}
+        initialState={globalProjectState}
       >
-        <DashboardSidebar
-          userId={dbUser?.id ?? null}
-          role={dbUser?.role ?? null}
-        />
-        <SidebarInset className="min-h-0 overflow-hidden">
-          <ChatLauncherProvider
-            currentUserName={dbUser?.name}
-            currentUserImageUrl={dbUser?.profile_picture}
-            currentUserId={dbUser?.id}
-            currentUserRole={dbUser?.role}
-          >
-            <DashboardRuntimeProviders
-              userId={dbUser?.id ?? null}
-              initialRole={dbUser?.role ?? null}
+        <SidebarProvider
+          defaultOpen={sidebarDefaultOpen}
+          className="h-svh overflow-hidden"
+        >
+          <DashboardSidebar
+            userId={dbUser?.id ?? null}
+            role={dbUser?.role ?? null}
+          />
+          <SidebarInset className="min-h-0 overflow-hidden">
+            <ChatLauncherProvider
+              currentUserName={dbUser?.name}
+              currentUserImageUrl={dbUser?.profile_picture}
+              currentUserId={dbUser?.id}
+              currentUserRole={dbUser?.role}
             >
-              {stickyHeader ? (
-                <>
-                  {header}
-                  <div className={scrollRegionClass}>{body}</div>
-                </>
-              ) : (
-                <div className={scrollRegionClass}>
-                  {header}
-                  {body}
-                </div>
-              )}
-            </DashboardRuntimeProviders>
-          </ChatLauncherProvider>
-        </SidebarInset>
-      </SidebarProvider>
+              <DashboardRuntimeProviders
+                userId={dbUser?.id ?? null}
+                initialRole={dbUser?.role ?? null}
+              >
+                {stickyHeader ? (
+                  <>
+                    {header}
+                    <div className={scrollRegionClass}>{body}</div>
+                  </>
+                ) : (
+                  <div className={scrollRegionClass}>
+                    {header}
+                    {body}
+                  </div>
+                )}
+              </DashboardRuntimeProviders>
+            </ChatLauncherProvider>
+          </SidebarInset>
+        </SidebarProvider>
+      </GlobalProjectProvider>
     </TooltipProvider>
   );
 }
