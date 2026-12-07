@@ -5,6 +5,7 @@ import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
 import { cn } from '@repo/ui/lib/utils';
 import { getDbUser } from '@/lib/auth';
 import { GlobalProjectProvider } from '@/components/projects/global-project-provider';
+import { ProjectWorkspaceAccessDenied } from '@/app/projects/_components/project-details/project-workspace-access-denied';
 import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
 import {
   parseExplicitProjectScope,
@@ -29,6 +30,14 @@ type DashboardShellProps = {
   projectId?: string | null;
   /** Optional explicit route project scope (e.g., `{ kind: 'all' }` or `{ kind: 'project', projectKey }`). */
   explicitProjectScope?: ExplicitRouteProjectScope;
+  /**
+   * When provided and the explicit project route is unauthorized, render the
+   * existing `<ProjectWorkspaceAccessDenied />` UI instead of `children`.
+   */
+  unauthorizedProjectFallback?: {
+    readonly projectName: string;
+    readonly projectKey?: string | null;
+  };
   children: ReactNode;
   /**
    * When true, the top navbar stays pinned while page content scrolls.
@@ -59,6 +68,7 @@ export async function DashboardShell({
   favoriteLabel,
   projectId,
   explicitProjectScope,
+  unauthorizedProjectFallback,
   children,
   stickyHeader = false,
   contentScrollable = true,
@@ -87,9 +97,22 @@ export async function DashboardShell({
     />
   );
 
+  const renderedChildren =
+    unauthorizedProjectFallback &&
+    globalProjectState.isExplicitRouteUnauthorized ? (
+      <div className="flex flex-1 items-center justify-center p-6">
+        <ProjectWorkspaceAccessDenied
+          projectName={unauthorizedProjectFallback.projectName}
+          projectKey={unauthorizedProjectFallback.projectKey}
+        />
+      </div>
+    ) : (
+      children
+    );
+
   const body = (
     <div className={cn('flex min-h-0 flex-1 flex-col p-6', contentClassName)}>
-      {children}
+      {renderedChildren}
     </div>
   );
 

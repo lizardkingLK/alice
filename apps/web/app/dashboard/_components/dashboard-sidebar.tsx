@@ -46,6 +46,13 @@ import {
 import { canAccessNavGroup } from '@/lib/rbac/route-policy';
 import type { AppRole } from '@/lib/rbac/roles';
 import { SidebarNavLink } from '@/app/dashboard/_components/sidebar-nav-link';
+import { SidebarProjectSwitcher } from '@/app/dashboard/_components/sidebar-project-switcher';
+import { useOptionalGlobalProject } from '@/components/projects/global-project-provider';
+import {
+  ENABLE_SIDEBAR_PROJECT_SWITCHER,
+  resolveGlobalSidebarNavHref,
+  type GlobalSidebarSelection,
+} from '@/lib/projects/global-project-navigation';
 
 function isNavActive(pathname: string, path: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
@@ -55,17 +62,23 @@ function SidebarNavItems({
   items,
   pathname,
   preference,
+  globalSelection,
 }: Readonly<{
   items: readonly DashboardNavItem[];
   pathname: string;
   preference: BoardDefaultsPreference | null;
+  globalSelection: GlobalSidebarSelection | null;
 }>) {
   return (
     <SidebarMenu>
       {items.map(({ path, label, icon }) => (
         <SidebarNavLink
           key={path}
-          href={buildWorkspaceNavHref(path, preference)}
+          href={
+            globalSelection
+              ? resolveGlobalSidebarNavHref(path, globalSelection)
+              : buildWorkspaceNavHref(path, preference)
+          }
           label={label}
           icon={icon}
           isActive={isNavActive(pathname, path)}
@@ -80,11 +93,13 @@ function SidebarNavGroup({
   items,
   pathname,
   preference,
+  globalSelection,
 }: Readonly<{
   label: string;
   items: readonly DashboardNavItem[];
   pathname: string;
   preference: BoardDefaultsPreference | null;
+  globalSelection: GlobalSidebarSelection | null;
 }>) {
   return (
     <SidebarGroup>
@@ -94,6 +109,7 @@ function SidebarNavGroup({
           items={items}
           pathname={pathname}
           preference={preference}
+          globalSelection={globalSelection}
         />
       </SidebarGroupContent>
     </SidebarGroup>
@@ -164,11 +180,14 @@ type DashboardSidebarProps = {
   readonly userId?: string | null;
   /** App role from `public.users.role`; null hides role-gated nav items. */
   readonly role?: AppRole | null;
+  /** Gate for rendering the global project switcher and global nav hrefs. */
+  readonly showProjectSwitcher?: boolean;
 };
 
 export function DashboardSidebar({
   userId = null,
   role = null,
+  showProjectSwitcher = ENABLE_SIDEBAR_PROJECT_SWITCHER,
 }: Readonly<DashboardSidebarProps>) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -176,6 +195,17 @@ export function DashboardSidebar({
   const { state } = useSidebar();
   const isCollapsed = state === 'collapsed';
   const preference = useWorkspaceDefaultsNavPreference(userId);
+  const globalProject = useOptionalGlobalProject();
+  const useGlobalNav = showProjectSwitcher && globalProject !== null;
+  const globalSelection: GlobalSidebarSelection | null = useGlobalNav
+    ? {
+        activeProjectId: globalProject.activeProjectId,
+        activeProjectKey: globalProject.activeProjectKey,
+        savedProjectId: globalProject.savedProjectId,
+        savedProjectKey: globalProject.savedProjectKey,
+        isExplicitRouteUnauthorized: globalProject.isExplicitRouteUnauthorized,
+      }
+    : null;
   const { favorites } = useFavorites(userId);
   const showSystem = canAccessNavGroup(role, 'system');
   const showProjects = canAccessNavGroup(role, 'projects');
@@ -189,16 +219,20 @@ export function DashboardSidebar({
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-sidebar-border flex h-16 shrink-0 items-center overflow-hidden border-b px-2">
-        <Link
-          href="/"
-          className={cn(
-            'flex h-16 flex-col justify-center text-base font-semibold tracking-tight whitespace-nowrap',
-            'transition-[opacity,max-width] duration-200 ease-out',
-            isCollapsed && 'pointer-events-none max-w-0 opacity-0'
-          )}
-        >
-          Alice
-        </Link>
+        {useGlobalNav ? (
+          <SidebarProjectSwitcher />
+        ) : (
+          <Link
+            href="/"
+            className={cn(
+              'flex h-16 flex-col justify-center text-base font-semibold tracking-tight whitespace-nowrap',
+              'transition-[opacity,max-width] duration-200 ease-out',
+              isCollapsed && 'pointer-events-none max-w-0 opacity-0'
+            )}
+          >
+            Alice
+          </Link>
+        )}
       </SidebarHeader>
 
       <SidebarContent className="p-0">
@@ -223,6 +257,7 @@ export function DashboardSidebar({
               items={platformItems}
               pathname={pathname}
               preference={preference}
+              globalSelection={globalSelection}
             />
 
             <SidebarGroup>
@@ -262,6 +297,7 @@ export function DashboardSidebar({
               items={HELP_NAV}
               pathname={pathname}
               preference={preference}
+              globalSelection={globalSelection}
             />
           </div>
         </ScrollArea>
