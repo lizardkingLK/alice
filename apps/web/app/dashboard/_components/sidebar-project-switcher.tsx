@@ -288,11 +288,8 @@ export function SidebarProjectSwitcher() {
         </div>
 
         <ScrollArea className="max-h-72">
-          <div
-            role="group"
-            aria-label="Projects"
-            className="flex flex-col gap-0.5 p-1"
-          >
+          <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-1">
+            <legend className="sr-only">Projects</legend>
             {showAllOption ? (
               <button
                 type="button"
@@ -335,7 +332,7 @@ export function SidebarProjectSwitcher() {
                 No matching projects.
               </p>
             ) : null}
-          </div>
+          </fieldset>
         </ScrollArea>
       </PopoverContent>
     </Popover>
