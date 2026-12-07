@@ -46,6 +46,8 @@ export default async function MemberProjectFilterPage({
           url: globalMemberHref({ projectKey }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >
       <Suspense fallback={<RegistryPageSkeleton {...MEMBER_PAGE_SKELETON} />}>
         <WorkItemsData

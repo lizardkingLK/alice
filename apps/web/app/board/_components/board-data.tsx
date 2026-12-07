@@ -1,7 +1,6 @@
 import { BoardWorkspace } from '@/app/board/_components/board-workspace';
 import { getBoardTransitionActorContext } from '@/app/board/_helpers/board-actor-context.server';
 import type { BoardTransitionAuthRule } from '@/app/board/_helpers/board-transition-auth';
-import { needsWorkspaceProjectBootstrap } from '@/app/board/_helpers/workspace-defaults-shared';
 import { EMPTY_ACTIVE_SPRINTS_PAGE } from '@/app/board/_services/board.reads.defaults.server';
 import { getSprintsPaginatedServer } from '@/app/sprints/_services/sprints.reads.server';
 import { getUserList } from '@/app/users/_services/users.reads.server';
@@ -122,6 +121,7 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
 
   const scopedProjectId =
     projectId && accessibleIds.includes(projectId) ? projectId : undefined;
+  const isUnauthorizedExplicitProject = Boolean(projectId) && !scopedProjectId;
 
   const [projects, sprintsResult, workItems, users] = await Promise.all([
     dbUser
@@ -136,7 +136,9 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
       EMPTY_ACTIVE_SPRINTS_PAGE,
       'fetch sprints for board'
     ),
-    activeTab === 'calendar' || accessibleIds.length === 0
+    activeTab === 'calendar' ||
+    accessibleIds.length === 0 ||
+    isUnauthorizedExplicitProject
       ? Promise.resolve([])
       : safeServerFetch(
           getWorkItems({
@@ -177,9 +179,6 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
     );
   }
 
-  const needsClientBootstrap = needsWorkspaceProjectBootstrap(
-    resolvedSearchParams.project
-  );
   const boardItems = workItems.filter((item) => item.status !== 'Draft');
 
   return (
@@ -199,7 +198,7 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
       sprintFilter={sprintId ?? ''}
       allowAllFilters
       userId={dbUser?.id ?? null}
-      needsClientBootstrap={needsClientBootstrap}
+      needsClientBootstrap={false}
     />
   );
 }

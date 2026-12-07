@@ -41,6 +41,8 @@ export default async function BacklogProjectFilterPage({
           url: globalBacklogHref({ projectKey }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >
       <Suspense fallback={<BacklogPageSkeleton />}>
         <BacklogData lockedProjectId={projectId} />

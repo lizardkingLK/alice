@@ -35,7 +35,6 @@ import {
   QUERY_FILTER_ALL_VALUE,
   useQueryFilter,
 } from '@/hooks/use-query-filter';
-import { SprintsFilterDialog } from '@/app/sprints/_components/sprints-filter-dialog';
 import { SprintDeleteConfirmDialog } from './sprint-delete-confirm-dialog';
 import { buildWorkspaceFilterRedirectPath } from '@/app/board/_services/board.defaults.shared';
 import { replaceEntityInList } from '@/lib/replace-entity-in-list';
@@ -232,15 +231,6 @@ function SprintsWorkspaceToolbar(props: {
             className="bg-background/50 h-10 py-2 pr-4 pl-10"
           />
         </div>
-
-        {props.isProjectLocked ? null : (
-          <SprintsFilterDialog
-            projects={props.projects}
-            projectValue={props.projectValue}
-            hasActiveFilters={props.projectValue !== QUERY_FILTER_ALL_VALUE}
-            onApplyProject={props.onApplyProject}
-          />
-        )}
 
         {showClearFilters ? (
           <AppliedFilterBadges

@@ -460,10 +460,11 @@ describe('WorkItemsTable', () => {
     expect(mockPush).toHaveBeenCalledWith('/work-items?page=1&limit=5');
   });
 
-  it('navigates when project type or assignee filters change', async () => {
+  it('navigates when work type or assignee filters change within active project', async () => {
     // Arrange
     const projects = projectFactory.buildList(1);
     const projectMembers = userFactory.buildList(1);
+    const projectId = projects[0]!.id;
     const projectKey = projects[0]!.key;
     const assigneeId = projectMembers[0]!.id;
     render(
@@ -477,7 +478,7 @@ describe('WorkItemsTable', () => {
         limit={10}
         totalPages={1}
         search=""
-        projectFilter=""
+        projectFilter={projectId}
         sprintFilter=""
         typeFilter=""
         assigneeFilter=""
@@ -485,21 +486,13 @@ describe('WorkItemsTable', () => {
     );
     await waitForColumnsHydrated();
 
-    // Act — project selection alone does not navigate
-    await pickFilterFieldOption('Project', projects[0]!.name);
+    // Act — type selection alone does not navigate; Project filter is controlled globally
+    await pickFilterFieldOption('Work type', 'Task');
+    expect(screen.queryByRole('button', { name: /^Project$/i })).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
 
-    // Act — Okay applies staged filters
+    // Act — Okay applies staged filters while keeping project in path mask
     fireEvent.click(screen.getByRole('button', { name: /^Okay$/i }));
-
-    // Assert — project lives in the path mask
-    expect(mockPush).toHaveBeenCalledWith(
-      `/work-items/projects/${projectKey}?page=1`
-    );
-
-    // Act — type (keeps previously applied project from optimistic state)
-    mockPush.mockClear();
-    await applyFilterFieldOption('Work type', 'Task');
 
     // Assert
     expect(mockPush).toHaveBeenCalledWith(
@@ -538,7 +531,7 @@ describe('WorkItemsTable', () => {
     );
 
     // Act
-    await pickFilterFieldOption('Project', projects[0]!.name);
+    await pickFilterFieldOption('Work type', 'Task');
     const footerClose = screen
       .getAllByRole('button', { name: /^Close$/i })
       .find((button) => !button.querySelector('svg'));

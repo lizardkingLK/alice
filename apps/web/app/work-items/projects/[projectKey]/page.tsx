@@ -25,11 +25,12 @@ export default async function WorkItemsProjectFilterPage({
 }>) {
   const { projectKey: rawProjectKey } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectKey, injectedSearchParams } = await resolveGlobalFilterPath({
-    area: 'work-items',
-    rawProjectKey,
-    searchParams: resolvedSearchParams,
-  });
+  const { projectId, projectKey, injectedSearchParams } =
+    await resolveGlobalFilterPath({
+      area: 'work-items',
+      rawProjectKey,
+      searchParams: resolvedSearchParams,
+    });
 
   return (
     <DashboardShell
@@ -42,6 +43,8 @@ export default async function WorkItemsProjectFilterPage({
           url: globalWorkItemsHref({ projectKey }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >
       <Suspense
         fallback={

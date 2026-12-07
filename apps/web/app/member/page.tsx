@@ -5,6 +5,7 @@ import { WorkItemsData } from '@/app/work-items/_components/work-items-data';
 import { RegistryPageSkeleton } from '@/components/registry-page-skeleton';
 import { redirectLegacyGlobalFilterQuery } from '@/app/board/_helpers/redirect-legacy-filter-query';
 import { getDbUser } from '@/lib/auth';
+import { parseExplicitProjectScope } from '@/lib/projects/resolve-global-project';
 import { buildLoginPath } from '@/lib/auth-redirect';
 import { getRequestPathForLoginNext } from '@/lib/auth-redirect.server';
 import type { RawSearchParams } from '@/lib/search-params';
@@ -34,10 +35,18 @@ export default async function MemberDashboard({
     searchParams: resolvedSearchParams,
   });
 
+  const rawProject = Array.isArray(resolvedSearchParams.project)
+    ? resolvedSearchParams.project[0]
+    : resolvedSearchParams.project;
+  const explicitProjectScope = parseExplicitProjectScope({
+    projectId: rawProject,
+  });
+
   return (
     <DashboardShell
       description={MEMBER_PAGE_DESCRIPTION}
       breadcrumbOverrides={MEMBER_BREADCRUMBS}
+      explicitProjectScope={explicitProjectScope}
     >
       <Suspense fallback={<RegistryPageSkeleton {...MEMBER_PAGE_SKELETON} />}>
         <WorkItemsData

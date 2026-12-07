@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, ListTodo } from '@repo/ui/lib/icons';
 import { Button } from '@repo/ui/components/ui/button';
-import { useBoardDefaultsBootstrap } from '@/app/board/_hooks/use-board-defaults-bootstrap';
 import { applyProjectFilterToSearchParams } from '@/app/board/_services/board.defaults.shared';
 import type { Project } from '@/app/projects/_services/projects.mutations.client';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
@@ -71,7 +70,6 @@ export function CalendarRegistry({
   sprintFilter,
   allowAllFilters,
   userId,
-  needsClientBootstrap,
 }: Readonly<CalendarRegistryProps>) {
   const router = useRouter();
   const pathname = usePathname();
@@ -96,15 +94,11 @@ export function CalendarRegistry({
   const projectQuery = useQueryFilter('project', projectFilter);
   const sprintQuery = useQueryFilter('sprint', sprintFilter);
 
-  const boardDefaults = useBoardDefaultsBootstrap({
-    userId,
-    needsClientBootstrap,
-    projectFilter,
-    sprintFilter,
-    projects,
-    sprints,
-  });
-  const { saveDefaults } = boardDefaults;
+  // Reset project-dependent client filters when the effective project changes.
+  useEffect(() => {
+    setSelectedAssigneeId(ALL_OPTION);
+    setSelectedType(ALL_OPTION);
+  }, [projectFilter]);
 
   const accessibleProjectIds = useMemo(
     () => projects.map((project) => project.id),
@@ -550,7 +544,6 @@ export function CalendarRegistry({
             allowAllFilters={allowAllFilters}
             hasActiveFilters={hasActiveCalendarFilters}
             onApplyFilters={handleApplyCalendarFilters}
-            onSaveWorkspaceDefaults={userId ? saveDefaults : undefined}
           />
 
           {hasActiveCalendarFilters ? (

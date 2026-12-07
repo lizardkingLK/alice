@@ -24,11 +24,12 @@ export default async function BoardProjectFilterPage({
 }>) {
   const { projectKey: rawProjectKey } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectKey, injectedSearchParams } = await resolveGlobalFilterPath({
-    area: 'board',
-    rawProjectKey,
-    searchParams: resolvedSearchParams,
-  });
+  const { projectId, projectKey, injectedSearchParams } =
+    await resolveGlobalFilterPath({
+      area: 'board',
+      rawProjectKey,
+      searchParams: resolvedSearchParams,
+    });
 
   return (
     <DashboardShell
@@ -41,6 +42,8 @@ export default async function BoardProjectFilterPage({
           url: globalBoardHref({ projectKey }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
       contentScrollable={false}
     >
       <Suspense fallback={<BoardPageSkeleton />}>

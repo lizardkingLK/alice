@@ -47,6 +47,10 @@ export default async function ProjectMemberPage({
       ]}
       favoriteLabel={`${project.name} My Work`}
       projectId={project.id}
+      unauthorizedProjectFallback={{
+        projectName: project.name,
+        projectKey: project.key,
+      }}
     >
       <Suspense fallback={<RegistryPageSkeleton {...MEMBER_PAGE_SKELETON} />}>
         <WorkItemsData

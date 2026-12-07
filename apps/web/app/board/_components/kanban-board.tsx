@@ -48,7 +48,6 @@ import {
   useBoardLayout,
 } from '@/app/board/_components/board-layout-menu';
 import { BoardGroupedColumnsView } from '@/app/board/_components/board-grouped-columns-view';
-import { useBoardDefaultsBootstrap } from '@/app/board/_hooks/use-board-defaults-bootstrap';
 import { useBoardFilterActions } from '@/app/board/_hooks/use-board-filter-actions';
 import { useBoardStatusMoves } from '@/app/board/_hooks/use-board-status-moves';
 import { useBoardSyncPrefs } from '@/app/board/_hooks/use-board-sync-prefs';
@@ -702,15 +701,12 @@ export function KanbanBoard({
     setWorkItems(initialWorkItems);
   }, [initialWorkItems]);
 
-  const boardDefaults = useBoardDefaultsBootstrap({
-    userId,
-    needsClientBootstrap,
-    projectFilter,
-    sprintFilter,
-    projects,
-    sprints,
-  });
-  const { saveDefaults } = boardDefaults;
+  // Reset client-only filters when the effective project scope changes.
+  useEffect(() => {
+    setPriorityFilter('all');
+    setAssigneeFilter(null);
+    setSearch('');
+  }, [projectFilter]);
 
   const projectQueryBase = useQueryFilter('project', projectFilter);
   const sprintQueryBase = useQueryFilter('sprint', sprintFilter);
@@ -1032,10 +1028,9 @@ export function KanbanBoard({
             labelsQuery={labelsQuery}
             priorityQuery={priorityQuery}
             visibleFieldIds={boardFilterFieldIds}
-            isProjectLocked={!allowAllFilters && projects.length === 0}
+            isProjectLocked
             isAssigneeLocked
             onApplyFilters={handleApplyFilters}
-            onSaveWorkspaceDefaults={userId ? saveDefaults : undefined}
             hasActiveFilters={hasDialogFilters}
           />
 

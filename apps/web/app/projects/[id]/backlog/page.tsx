@@ -37,6 +37,10 @@ export default async function ProjectBacklogPage({
       ]}
       favoriteLabel={`${project.name} Backlog`}
       projectId={project.id}
+      unauthorizedProjectFallback={{
+        projectName: project.name,
+        projectKey: project.key,
+      }}
     >
       <Suspense fallback={<BacklogPageSkeleton />}>
         <BacklogData lockedProjectId={project.id} />

@@ -24,7 +24,7 @@ export default async function BoardProjectSprintFilterPage({
 }>) {
   const { projectKey: rawProjectKey, sprintSlug: rawSprintSlug } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectKey, sprintSlug, injectedSearchParams } =
+  const { projectId, projectKey, sprintSlug, injectedSearchParams } =
     await resolveGlobalFilterPath({
       area: 'board',
       rawProjectKey,
@@ -47,6 +47,8 @@ export default async function BoardProjectSprintFilterPage({
           url: globalBoardHref({ projectKey, sprintSlug }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
       contentScrollable={false}
     >
       <Suspense fallback={<BoardPageSkeleton />}>

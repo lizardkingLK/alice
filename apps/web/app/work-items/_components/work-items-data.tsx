@@ -5,7 +5,6 @@ import type {
   WorkItemAncestor,
   WorkItemListFilters,
 } from '@/app/work-items/_services/work-items.reads.server';
-import { needsWorkspaceProjectBootstrap } from '@/app/board/_helpers/workspace-defaults-shared';
 import { EMPTY_ACTIVE_SPRINTS_PAGE } from '@/app/board/_services/board.reads.defaults.server';
 import { getProjectMembersByProjectIds } from '@/app/projects/_services/projects.reads.server';
 import {
@@ -108,10 +107,7 @@ export async function WorkItemsData({
   // Members browse active items on /work-items; archived lives on My Work.
   const tab =
     currentUserRole === 'member' && !isAssigneeLocked ? 'active' : parsedTab;
-  const needsClientBootstrap =
-    !isProjectLocked &&
-    !isAssigneeLocked &&
-    needsWorkspaceProjectBootstrap(resolvedSearchParams.project);
+  const needsClientBootstrap = false;
 
   const accessibleProjects = dbUser
     ? await listAccessibleProjectIds(dbUser.id)

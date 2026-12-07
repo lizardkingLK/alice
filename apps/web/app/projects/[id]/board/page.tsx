@@ -40,6 +40,10 @@ export default async function ProjectBoardPage({
       contentScrollable={false}
       favoriteLabel={`${project.name} Board`}
       projectId={project.id}
+      unauthorizedProjectFallback={{
+        projectName: project.name,
+        projectKey: project.key,
+      }}
     >
       <Suspense fallback={<BoardPageSkeleton />}>
         <BoardData searchParams={injectedSearchParams} />

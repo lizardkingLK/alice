@@ -34,7 +34,6 @@ import {
 import { WorkItemsTableToolbar } from '@/app/work-items/_components/work-item-table/work-items-table-toolbar';
 import { WorkItemsSearchResultsPanel } from '@/app/work-items/_components/work-item-registry/work-items-search-results-panel';
 import type { DisplayRow } from '@/app/work-items/_components/work-item-table/work-items-table-types';
-import { useBoardDefaultsBootstrap } from '@/app/board/_hooks/use-board-defaults-bootstrap';
 import {
   buildGlobalFilterHref,
   projectKeyForId,
@@ -101,7 +100,6 @@ export default function WorkItemsTable({
   currentUserId,
   currentUserRole = 'member',
   tab = 'active',
-  needsClientBootstrap = false,
   initialColumnVisibility,
   columnVisibilityHasCookie = true,
 }: Readonly<WorkItemsTableProps>) {
@@ -189,22 +187,6 @@ export default function WorkItemsTable({
     [currentUserId, isProjectLocked]
   );
 
-  // Workspace defaults belong on /work-items (and board/backlog), not My Work
-  // (/member) or project-embedded lists — bootstrap would rewrite the URL.
-  const showWorkspaceDefaults =
-    Boolean(currentUserId) && !isProjectLocked && !isAssigneeLocked;
-
-  const boardDefaults = useBoardDefaultsBootstrap({
-    userId: showWorkspaceDefaults ? (currentUserId ?? null) : null,
-    basePath: '/work-items',
-    needsClientBootstrap: showWorkspaceDefaults && needsClientBootstrap,
-    projectFilter,
-    sprintFilter,
-    projects,
-    sprints,
-  });
-  const { saveDefaults } = boardDefaults;
-
   const listDescription = resolveWorkItemsListDescription({
     isAssigneeLocked,
     isProjectLocked,
@@ -220,14 +202,16 @@ export default function WorkItemsTable({
         return;
       }
       const href = buildGlobalFilterHref({
-        area: 'work-items',
+        area: isAssigneeLocked ? 'member' : 'work-items',
         projectKey: projectKeyForId(projects, params.get('project')),
-        sprintSlug: sprintSlugForId(sprints, params.get('sprint')),
+        sprintSlug: isAssigneeLocked
+          ? null
+          : sprintSlugForId(sprints, params.get('sprint')),
         searchParams: params,
       });
       router.push(href);
     },
-    [isProjectLocked, pathname, projects, router, sprints]
+    [isAssigneeLocked, isProjectLocked, pathname, projects, router, sprints]
   );
 
   const seedEntityFiltersFromLocalState = useCallback(
@@ -681,7 +665,7 @@ export default function WorkItemsTable({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         onClearSearch={handleClearSearch}
-        isProjectLocked={isProjectLocked}
+        isProjectLocked
         isAssigneeLocked={isAssigneeLocked}
         listView={listView}
         tab={tab}
@@ -700,9 +684,6 @@ export default function WorkItemsTable({
         columnVisibility={columnVisibility}
         onApplyColumnVisibility={handleApplyColumnVisibility}
         columnsHydrated={columnsHydrated}
-        onSaveWorkspaceDefaults={
-          showWorkspaceDefaults ? saveDefaults : undefined
-        }
         hasActiveFilters={hasActiveFilters}
         appliedFilterItems={appliedFilterItems}
         onRemoveAppliedFilter={handleRemoveAppliedFilter}
