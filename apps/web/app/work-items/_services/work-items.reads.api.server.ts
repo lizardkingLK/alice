@@ -1,4 +1,9 @@
-import { serializeWorkItemLabelsFilter, toDateOnly } from '@repo/types';
+import {
+  formatWorkItemKey,
+  serializeWorkItemLabelsFilter,
+  toDateOnly,
+  withJiraIssueKeyDtoField,
+} from '@repo/types';
 import { ApiError } from '@/lib/api/api-fetch.helper';
 import { apiFetch } from '@/lib/api/api-fetch.reads.use.server';
 import { asIso } from '@/lib/api/wire-date';
@@ -17,13 +22,27 @@ function asDueDate(value: unknown): string | null {
 
 /** Align Express JSON (ISO dates) with the v1 `WorkItemReadRow` wire shape. */
 export function mapWorkItemApiRow(row: Record<string, unknown>): DbWorkItem {
-  return {
+  const project =
+    row.project && typeof row.project === 'object'
+      ? (row.project as { key?: string | null })
+      : null;
+  const workItemNumber =
+    typeof row.work_item_number === 'number' ? row.work_item_number : undefined;
+  const workItemKey =
+    typeof row.work_item_key === 'string' || row.work_item_key === null
+      ? row.work_item_key
+      : formatWorkItemKey(project?.key, workItemNumber);
+
+  const normalized: Record<string, unknown> = {
     ...row,
+    ...(workItemKey !== undefined ? { work_item_key: workItemKey } : {}),
     due_date: asDueDate(row.due_date),
     done_at: row.done_at == null ? null : asIso(row.done_at),
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
-  } as unknown as DbWorkItem;
+  };
+
+  return withJiraIssueKeyDtoField(normalized) as unknown as DbWorkItem;
 }
 
 function setNullableId(

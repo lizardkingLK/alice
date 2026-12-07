@@ -1,4 +1,5 @@
 import type { ProjectTeamMemberCapacity } from '@/app/backlog/_helpers/backlog-sprint-capacity';
+import { formatWorkItemKey } from '@repo/types';
 import { getBacklogWorkspaceBundleFromRpc } from '@/app/backlog/_services/backlog.reads.supabase.server';
 import { getProjectTeamMemberCapacities } from '@/app/backlog/_services/backlog.team-capacity.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
@@ -122,12 +123,25 @@ export async function getBacklogWorkspace(): Promise<BacklogWorkspaceData> {
   ]);
 
   const activeProjects = filterActiveProjects(projects);
+  const projectKeyById = new Map(
+    projects.map((project) => [project.id, project.key] as const)
+  );
+  const initialWorkItems = bundle.initialWorkItems.map((item) => {
+    const derivedKey = formatWorkItemKey(
+      projectKeyById.get(item.project_id),
+      item.work_item_number
+    );
+    if (derivedKey === null || item.work_item_key === derivedKey) {
+      return item;
+    }
+    return { ...item, work_item_key: derivedKey };
+  });
 
   return {
     projects: activeProjects,
     projectMembers,
     teamCapacities: bundle.teamCapacities,
-    initialWorkItems: bundle.initialWorkItems,
+    initialWorkItems,
     sprints: bundle.sprints,
     userRole,
     currentUserId: dbUser?.id,

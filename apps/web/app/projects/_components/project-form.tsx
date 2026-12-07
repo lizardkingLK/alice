@@ -1836,6 +1836,12 @@ export function ProjectForm({
       pendingFields,
     });
     if (result) {
+      invalidateProjectDropdownCache().catch((cacheError: unknown) => {
+        console.warn(
+          'warn. failed to invalidate project dropdown cache after update:',
+          cacheError
+        );
+      });
       setMessage(`Project "${result.name}" updated.`);
       onProjectUpdated?.(result as Project);
     }

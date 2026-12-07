@@ -1,6 +1,10 @@
 import type { ProjectTeamMemberCapacity } from '@/app/backlog/_helpers/backlog-sprint-capacity';
 import type { DbWorkItem } from '@/app/work-items/_types/work-items.reads.types';
-import type { SprintRowWithProject } from '@repo/types';
+import {
+  formatWorkItemKey,
+  withJiraIssueKeyDtoField,
+  type SprintRowWithProject,
+} from '@repo/types';
 
 export type BacklogWorkspaceBundlePayload = {
   readonly workItems: DbWorkItem[];
@@ -50,11 +54,31 @@ export function parseBacklogWorkspaceBundle(
   }
   const row = data as Record<string, unknown>;
 
-  const workItems = asObjectArray(row.work_items).map((item) => ({
-    ...item,
-    assignee: null,
-    reporter: null,
-  })) as unknown as DbWorkItem[];
+  const workItems = asObjectArray(row.work_items).map((item) => {
+    const { project_key: projectKeyRaw, ...rest } = item;
+    const nestedProjectKey =
+      rest.project && typeof rest.project === 'object'
+        ? asNullableString((rest.project as Record<string, unknown>).key)
+        : null;
+    const projectKey = asNullableString(projectKeyRaw) ?? nestedProjectKey;
+    const workItemNumber =
+      typeof rest.work_item_number === 'number'
+        ? rest.work_item_number
+        : undefined;
+    const derivedKey = formatWorkItemKey(projectKey, workItemNumber);
+    const existingJira = asNullableString(rest.jira_issue_key);
+    const withJira =
+      existingJira !== null
+        ? { ...rest, jira_issue_key: existingJira }
+        : withJiraIssueKeyDtoField(rest);
+
+    return {
+      ...withJira,
+      ...(derivedKey !== null ? { work_item_key: derivedKey } : {}),
+      assignee: null,
+      reporter: null,
+    };
+  }) as unknown as DbWorkItem[];
 
   const sprintRows = asObjectArray(
     row.sprints

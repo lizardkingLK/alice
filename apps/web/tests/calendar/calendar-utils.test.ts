@@ -94,7 +94,7 @@ describe('calendar work item display + search helpers', () => {
     });
 
     expect(resolveWorkItemProjectKey(item, projects)).toBe('NURL');
-    expect(formatCalendarWorkItemDisplayKey(item, projects)).toBe('NURL-6789');
+    expect(formatCalendarWorkItemDisplayKey(item, projects)).toBe('NURL-1');
   });
 
   it('matches unscheduled search against title and display key', () => {
@@ -108,9 +108,7 @@ describe('calendar work item display + search helpers', () => {
     expect(matchesCalendarWorkItemSearch(item, 'timezone', projects)).toBe(
       true
     );
-    expect(matchesCalendarWorkItemSearch(item, 'nurl-6789', projects)).toBe(
-      true
-    );
+    expect(matchesCalendarWorkItemSearch(item, 'nurl-1', projects)).toBe(true);
     expect(matchesCalendarWorkItemSearch(item, 'missing', projects)).toBe(
       false
     );

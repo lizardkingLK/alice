@@ -70,6 +70,7 @@ describe('ReportsRepository', () => {
     findManyMock.mockResolvedValue([
       {
         id: '11111111-1111-4111-8111-111111111111',
+        work_item_number: 13,
         title: 'Custom QA',
         type: 'Task',
         priority: 'high',
@@ -100,6 +101,8 @@ describe('ReportsRepository', () => {
     });
 
     expect(result[0]).toMatchObject({
+      work_item_number: 13,
+      work_item_key: 'AL-13',
       statusCategory: 'in_progress',
       stateId: 'quality-review',
       dueDate: '2026-10-20',

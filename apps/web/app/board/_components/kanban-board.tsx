@@ -801,6 +801,12 @@ export function KanbanBoard({
     setIsDetailOpen(true);
   };
 
+  const projectKeyById = useMemo(
+    () =>
+      new Map(projects.map((project) => [project.id, project.key] as const)),
+    [projects]
+  );
+
   const { pendingStatusIds, dimPendingCards, applyStatusChange } =
     useBoardStatusMoves({
       workItems,
@@ -811,6 +817,7 @@ export function KanbanBoard({
       userId,
       syncPrefs,
       realtimeProjectId,
+      resolveProjectKey: projectKeyById,
       setStatusError,
       transitionAuthRules,
       transitionActor,

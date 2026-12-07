@@ -1,3 +1,4 @@
+import { formatWorkItemKey } from '@repo/types';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import { toLocalYYYYMMDD } from '@/app/_shared/utility';
 import { ALL_OPTION } from '@/app/_shared/values';
@@ -97,6 +98,8 @@ export type CalendarFilterOptions = {
 };
 
 type WorkItemProjectLookup = Pick<DbWorkItem, 'id' | 'project_id'> & {
+  readonly work_item_number?: number;
+  readonly work_item_key?: string | null;
   readonly project?: { readonly key?: string | null } | null;
 };
 
@@ -120,6 +123,15 @@ export function formatCalendarWorkItemDisplayKey(
   item: WorkItemProjectLookup,
   projects: readonly ProjectKeyLookup[]
 ): string {
+  const projectKey =
+    item.project?.key ??
+    projects.find((project) => project.id === item.project_id)?.key ??
+    null;
+  const derived =
+    item.work_item_key ?? formatWorkItemKey(projectKey, item.work_item_number);
+  if (derived) {
+    return derived;
+  }
   return `${resolveWorkItemProjectKey(item, projects)}-${item.id.slice(-4)}`;
 }
 

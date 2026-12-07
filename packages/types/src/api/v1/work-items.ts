@@ -50,6 +50,9 @@ export const WORK_ITEM_REPORTER_POSTGREST_SELECT = userRelationSelect(
 export const WORK_ITEM_LIST_POSTGREST_COLUMNS =
   'id, project_id, sprint_id, parent_id, title, slug, work_item_number, type, priority, labels, assignee_id, reporter_id, due_date, story_points, status, state, board_column_id, record_status, done_at, created_by, created_at, updated_by, updated_at, pm_external' as const;
 
+/** Minimal PostgREST project key embed — matches `workItemListSelect.project`. */
+export const WORK_ITEM_PROJECT_KEY_POSTGREST_SELECT = 'project:projects(key)';
+
 /** PostgREST select for list/board reads (optional TipTap description). */
 export function workItemListPostgrestSelect(
   includeDescription: boolean
@@ -57,7 +60,7 @@ export function workItemListPostgrestSelect(
   const columns = includeDescription
     ? `${WORK_ITEM_LIST_POSTGREST_COLUMNS}, description`
     : WORK_ITEM_LIST_POSTGREST_COLUMNS;
-  return `${columns}, ${WORK_ITEM_ASSIGNEE_POSTGREST_SELECT}, ${WORK_ITEM_REPORTER_POSTGREST_SELECT}`;
+  return `${columns}, ${WORK_ITEM_ASSIGNEE_POSTGREST_SELECT}, ${WORK_ITEM_REPORTER_POSTGREST_SELECT}, ${WORK_ITEM_PROJECT_KEY_POSTGREST_SELECT}`;
 }
 
 export const WORK_ITEM_PROJECT_POSTGREST_SELECT = projectRelationSelect();
@@ -199,7 +202,10 @@ export type WorkItemReadRow = Omit<
 export type WorkItemAncestorWireRow = Pick<
   WorkItemReadRow,
   'id' | 'type' | 'title' | 'slug' | 'parent_id'
->;
+> & {
+  work_item_number?: number;
+  work_item_key?: string | null;
+};
 
 export type WorkItemDueDateFilter =
   | 'null'

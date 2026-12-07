@@ -1,5 +1,6 @@
 import {
   commentContentToPlainText,
+  formatWorkItemKey,
   jiraIssueKeyFromPmExternal,
   type Json,
   type Tables,
@@ -17,6 +18,8 @@ export type CommentWorkItem = Pick<
   Tables<'work_items'>,
   'id' | 'title' | 'type'
 > & {
+  work_item_number?: number;
+  work_item_key?: string | null;
   key?: string;
   slug?: string | null;
   project?: Pick<Tables<'projects'>, 'id' | 'name' | 'key'> | null;
@@ -27,6 +30,7 @@ export type CommentWorkItemOptionRow = Pick<
   Tables<'work_items'>,
   'id' | 'title' | 'type' | 'project_id' | 'pm_external' | 'priority'
 > & {
+  work_item_number?: number;
   slug?: string | null;
   description?: Json | null;
   jira_issue_key?: string | null;
@@ -40,6 +44,9 @@ export type CommentWorkItemOption = Pick<
   'id' | 'title' | 'type' | 'project_id'
 > & {
   key: string;
+  work_item_number?: number;
+  work_item_key?: string | null;
+  jira_issue_key?: string | null;
   slug?: string | null;
   project_key?: string | null;
   project_name?: string;
@@ -54,14 +61,22 @@ export function mapCommentWorkItemOption(
 ): CommentWorkItemOption {
   const issueKey =
     row.jira_issue_key?.trim() ||
-    jiraIssueKeyFromPmExternal(row.pm_external)?.trim();
+    jiraIssueKeyFromPmExternal(row.pm_external)?.trim() ||
+    null;
+  const workItemKey = formatWorkItemKey(row.project?.key, row.work_item_number);
   const plain = commentContentToPlainText(row.description ?? null).trim();
   return {
     id: row.id,
     title: row.title,
     type: row.type,
     project_id: row.project_id,
+    ...(typeof row.work_item_number === 'number'
+      ? { work_item_number: row.work_item_number }
+      : {}),
+    work_item_key: workItemKey,
+    jira_issue_key: issueKey,
     key:
+      workItemKey ||
       issueKey ||
       `${row.project?.key || 'ITEM'}-${row.id.slice(0, 4).toUpperCase()}`,
     slug: row.slug ?? null,

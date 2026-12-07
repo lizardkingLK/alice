@@ -16,10 +16,12 @@ import { createClient } from '@/lib/supabase/client';
 import type { SoftInvalidateReason } from '@/lib/soft-invalidate/soft-invalidate-messages';
 import {
   applyProjectWorkflowUpdate,
+  evaluateProjectBaselineFocusChange,
   type SoftInvalidateProjectBaseline,
   type SoftInvalidateProjectRow,
 } from '@/lib/soft-invalidate/soft-invalidate-project-row';
 import { workflowConfigStamp } from '@/lib/soft-invalidate/workflow-config-stamp';
+import { invalidateProjectDropdownCache } from '@/app/projects/_services/projects.cache.actions.server';
 import { SoftInvalidateBanner } from './soft-invalidate-banner';
 import { normalizeProjectWorkItemTypeDefs } from '@repo/types';
 import {
@@ -68,13 +70,22 @@ type ProjectWatchEntry = {
   autoRefreshCount: number;
 };
 
+function invalidateProjectDropdownCacheBestEffort(context: string): void {
+  invalidateProjectDropdownCache().catch((error: unknown) => {
+    console.warn(
+      `warn. soft-invalidate failed to invalidate project dropdown cache (${context}):`,
+      error
+    );
+  });
+}
+
 async function fetchProjectBaseline(
   projectId: string
 ): Promise<SoftInvalidateProjectBaseline | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('projects')
-    .select('updated_at, workflow_config')
+    .select('key, updated_at, workflow_config')
     .eq('id', projectId)
     .maybeSingle();
 
@@ -89,6 +100,7 @@ async function fetchProjectBaseline(
   }
 
   return {
+    key: data.key,
     stamp: workflowConfigStamp(data.workflow_config),
     updatedAt: data.updated_at,
   };
@@ -299,9 +311,18 @@ export function SoftInvalidateProvider({
         row,
         baseline,
         viewerUserId: userId,
+        oldRow: payload.old,
       });
       projectBaselineRef.current = result.nextBaseline;
-      if (row.id && row.workflow_config != null && userId) {
+      if (result.isCounterOnly) {
+        return;
+      }
+      if (
+        result.workflowChanged &&
+        row.id &&
+        row.workflow_config != null &&
+        userId
+      ) {
         const types = normalizeProjectWorkItemTypeDefs(
           (row.workflow_config as { work_item_types?: unknown }).work_item_types
         );
@@ -309,6 +330,9 @@ export function SoftInvalidateProvider({
           revision: result.nextBaseline.stamp || catalogRevisionFromDefs(types),
           types,
         });
+      }
+      if (result.keyChanged) {
+        invalidateProjectDropdownCacheBestEffort('realtime key change');
       }
       if (result.shouldInvalidate) {
         markWorkflowStale();
@@ -349,12 +373,17 @@ export function SoftInvalidateProvider({
           if (!next) {
             return;
           }
-          if (next.stamp !== baseline.stamp) {
-            projectBaselineRef.current = next;
-            markWorkflowStale();
-            return;
-          }
+          const focusChange = evaluateProjectBaselineFocusChange(
+            baseline,
+            next
+          );
           projectBaselineRef.current = next;
+          if (focusChange.keyChanged) {
+            invalidateProjectDropdownCacheBestEffort('focus key change');
+          }
+          if (focusChange.shouldInvalidate) {
+            markWorkflowStale();
+          }
         })
         .catch((error: unknown) => {
           console.warn(

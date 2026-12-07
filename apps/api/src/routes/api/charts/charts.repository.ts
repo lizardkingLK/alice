@@ -9,7 +9,8 @@ import {
   paginationMeta,
   parseWorkflowConfigEnvelope,
   workItemTypeDisplayName,
-  type ChartDrilldownItemRow,
+  type ChartDrilldownItemRowDto,
+  withWorkItemKeyDtoField,
   type ChartHierarchyMeasure,
   type ChartHierarchyRing,
   type ChartHierarchyRingLevel,
@@ -289,7 +290,7 @@ function emptyDrilldownPage(
   page: number,
   limit: number
 ): {
-  workItems: ChartDrilldownItemRow[];
+  workItems: ChartDrilldownItemRowDto[];
   totalCount: number;
   page: number;
   limit: number;
@@ -428,7 +429,7 @@ export class ChartsRepository {
   }
 
   async listDrilldown(query: ChartDrilldownScopedQuery): Promise<{
-    workItems: ChartDrilldownItemRow[];
+    workItems: ChartDrilldownItemRowDto[];
     totalCount: number;
     page: number;
     limit: number;
@@ -478,7 +479,7 @@ export class ChartsRepository {
   async listHierarchyDrilldown(
     query: ChartHierarchyDrilldownScopedQuery
   ): Promise<{
-    workItems: ChartDrilldownItemRow[];
+    workItems: ChartDrilldownItemRowDto[];
     totalCount: number;
     page: number;
     limit: number;
@@ -509,7 +510,7 @@ export class ChartsRepository {
     page: number,
     limit: number
   ): Promise<{
-    workItems: ChartDrilldownItemRow[];
+    workItems: ChartDrilldownItemRowDto[];
     totalCount: number;
     page: number;
     limit: number;
@@ -528,7 +529,7 @@ export class ChartsRepository {
     ]);
 
     return {
-      workItems: workItems as ChartDrilldownItemRow[],
+      workItems: workItems.map((row) => withWorkItemKeyDtoField(row)),
       ...paginationMeta(totalCount, page, limit),
     };
   }
