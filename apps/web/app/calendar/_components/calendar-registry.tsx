@@ -249,6 +249,7 @@ export function CalendarRegistry({
           sprintSlug: sprintSlugForId(sprints, normalizedSprint),
           searchParams: params,
           preserveExplicitAll,
+          unscopedSprintId: normalizedSprint,
         })
       );
     },

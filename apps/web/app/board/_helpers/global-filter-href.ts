@@ -54,6 +54,8 @@ export function buildGlobalFilterHref(options: {
   readonly searchParams?: URLSearchParams;
   /** Keep explicit `?project=all` when no concrete project key is present. */
   readonly preserveExplicitAll?: boolean;
+  /** Keep a sprint id in query state when no project path can carry its slug. */
+  readonly unscopedSprintId?: string | null;
 }): string {
   const rest = options.searchParams
     ? stripEntityFilterParams(options.searchParams)
@@ -63,6 +65,10 @@ export function buildGlobalFilterHref(options: {
   if (!key || key === ALL_PROJECTS_ID) {
     if (options.preserveExplicitAll) {
       rest.set('project', ALL_PROJECTS_ID);
+    }
+    const sprintId = options.unscopedSprintId?.trim();
+    if (sprintId && sprintId !== ALL_PROJECTS_ID) {
+      rest.set('sprint', sprintId);
     }
     return appendSearchParams(globalFilterRootHref(options.area), rest);
   }

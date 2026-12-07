@@ -323,14 +323,9 @@ function createWorkItemDialogDescription(
 }
 
 function resolveCreateDialogProjects(
-  lockCreateProject: boolean,
-  createProjects: readonly Project[],
-  projects: readonly Project[]
+  createProjects: readonly Project[]
 ): Project[] {
-  if (lockCreateProject && createProjects[0]) {
-    return [...createProjects];
-  }
-  return [...projects];
+  return createProjects.filter((project) => project.status === 'active');
 }
 
 function resolveDefaultSprintId(
@@ -531,6 +526,7 @@ type BoardClassicColumnsProps = {
   readonly draggedTaskId: string | null;
   readonly pendingStatusIds: ReadonlySet<string>;
   readonly dimPendingCards: boolean;
+  readonly canCreateWorkItem: boolean;
   // eslint-disable-next-line no-unused-vars -- callback
   readonly onSelectItem: (item: DbWorkItem) => void;
   // eslint-disable-next-line no-unused-vars -- callback
@@ -555,6 +551,7 @@ function BoardClassicColumns({
   draggedTaskId,
   pendingStatusIds,
   dimPendingCards,
+  canCreateWorkItem,
   onSelectItem,
   onCreateInColumn,
   onItemDragStart,
@@ -595,6 +592,7 @@ function BoardClassicColumns({
                       variant="ghost"
                       className="cursor-pointer"
                       aria-label={`Create work item in ${column.name}`}
+                      disabled={!canCreateWorkItem}
                       onClick={() => onCreateInColumn(column)}
                     >
                       <Plus className="size-4" />
@@ -797,6 +795,7 @@ export function KanbanBoard({
     createProjects.length === 1 &&
     Boolean(projectQuery.value) &&
     projectQuery.value !== projectAllValue;
+  const canCreateWorkItem = createProjects.length > 0;
 
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [activeDropCol, setActiveDropCol] = useState<string | null>(null);
@@ -805,6 +804,9 @@ export function KanbanBoard({
   const [statusError, setStatusError] = useState<string | null>(null);
 
   const openBoardCreate = (column: BoardColumn) => {
+    if (!canCreateWorkItem) {
+      return;
+    }
     if (createStatus !== null) {
       setCreateIntentKey((key) => key + 1);
       return;
@@ -1066,6 +1068,7 @@ export function KanbanBoard({
           activeDropCol={activeDropCol}
           draggedTaskId={draggedTaskId}
           pendingStatusIds={dimPendingCards ? pendingStatusIds : new Set()}
+          canCreateWorkItem={canCreateWorkItem}
           onSelectItem={openBoardDetail}
           onCreateInColumn={openBoardCreate}
           onItemDragStart={handleDragStart}
@@ -1083,6 +1086,7 @@ export function KanbanBoard({
           draggedTaskId={draggedTaskId}
           pendingStatusIds={pendingStatusIds}
           dimPendingCards={dimPendingCards}
+          canCreateWorkItem={canCreateWorkItem}
           onSelectItem={openBoardDetail}
           onCreateInColumn={openBoardCreate}
           onItemDragStart={handleDragStart}
@@ -1114,11 +1118,7 @@ export function KanbanBoard({
         }}
         title="Create Work Item"
         description={createWorkItemDialogDescription(createStatus)}
-        projects={resolveCreateDialogProjects(
-          lockCreateProject,
-          createProjects,
-          projects
-        )}
+        projects={resolveCreateDialogProjects(createProjects)}
         projectMembers={[]}
         lockProject={lockCreateProject}
         lockStatus={Boolean(createStatus)}
