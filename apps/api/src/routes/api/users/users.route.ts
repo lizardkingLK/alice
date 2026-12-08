@@ -57,6 +57,9 @@ export function createUsersRouter(deps: UsersRouterDeps) {
         const user = await usersService.createUser(req.userId!, parsed.data);
         res.status(201).json({ user });
       } catch (error) {
+        if (isUsersServiceError(error)) {
+          return res.status(error.status).json({ error: error.message });
+        }
         const message =
           error instanceof Error ? error.message : 'Failed to create user';
         res.status(500).json({ error: message });
@@ -158,6 +161,21 @@ export function createUsersRouter(deps: UsersRouterDeps) {
       } catch (error) {
         const message =
           error instanceof Error ? error.message : 'Failed to list users';
+        res.status(500).json({ error: message });
+      }
+    }
+  );
+
+  usersRouter.get(
+    '/user-limit',
+    requireApiAuth,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const userLimit = await usersService.getUserLimitStatus();
+        res.json(userLimit);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : 'Failed to load user limit';
         res.status(500).json({ error: message });
       }
     }

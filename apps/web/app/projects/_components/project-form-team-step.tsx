@@ -18,7 +18,7 @@ import { Search, UserPlus } from '@repo/ui/lib/icons';
 import { SearchableSelect } from '@/components/searchable-select';
 import { ProjectFormQuickCreateUser } from '@/app/projects/_components/project-form-quick-create-user';
 import type { User } from '@/app/users/_services/users.mutations.client';
-import { isProductUsableUser } from '@repo/types';
+import { isProductUsableUser, isWellFormedEmail } from '@repo/types';
 
 export type Step5TeamProps = {
   projectMemberIds: string[];
@@ -40,7 +40,17 @@ export type Step5TeamProps = {
   setTeamTechStack: Dispatch<SetStateAction<string>>;
   teamMemberIds: string[];
   setTeamMemberIds: Dispatch<SetStateAction<string[]>>;
+  inviteEmails: string[];
+  setInviteEmails: Dispatch<SetStateAction<string[]>>;
 };
+
+function isAssignableProjectUser(user: User): boolean {
+  return (
+    user.active &&
+    (user.membership_status === 'active' ||
+      user.membership_status === 'pending')
+  );
+}
 
 function matchesMemberSearch(user: User, query: string): boolean {
   const needle = query.trim().toLowerCase();
@@ -171,13 +181,16 @@ function ProjectMembersPicker({
                 {user.name}
               </TruncatedText>
               <TruncatedText className="text-muted-foreground text-xs">
-                {`${user.email} · ${user.role}`}
+                {isProductUsableUser(user)
+                  ? `${user.email} · ${user.role}`
+                  : `${user.email} · invited`}
               </TruncatedText>
             </Label>
             <div className="flex w-16 flex-col items-center gap-1">
               <RadioGroupItem
                 id={ownerId}
                 value={user.id}
+                disabled={!isProductUsableUser(user)}
                 aria-label={`Mark ${user.name} as owner`}
               />
               <Label
@@ -213,19 +226,26 @@ export function Step5Team({
   setTeamTechStack,
   teamMemberIds,
   setTeamMemberIds,
+  inviteEmails,
+  setInviteEmails,
 }: Readonly<Step5TeamProps>) {
   const [memberSearch, setMemberSearch] = useState('');
   const [teamMemberSearch, setTeamMemberSearch] = useState('');
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const [inviteEmailDraft, setInviteEmailDraft] = useState('');
 
   const eligibleUsers = useMemo(
     () => users.filter(isProductUsableUser),
     [users]
   );
+  const assignableUsers = useMemo(
+    () => users.filter(isAssignableProjectUser),
+    [users]
+  );
   const filteredProjectMembers = useMemo(
     () =>
-      eligibleUsers.filter((user) => matchesMemberSearch(user, memberSearch)),
-    [eligibleUsers, memberSearch]
+      assignableUsers.filter((user) => matchesMemberSearch(user, memberSearch)),
+    [assignableUsers, memberSearch]
   );
   const filteredTeamMembers = useMemo(
     () =>
@@ -238,8 +258,23 @@ export function Step5Team({
   const handleUserCreated = (user: User) => {
     onUserCreated(user);
     setProjectMemberIds((prev) => [...new Set([...prev, user.id])]);
-    setSelectedOwnerId(user.id);
+    if (isProductUsableUser(user)) {
+      setSelectedOwnerId(user.id);
+    }
     setQuickCreateOpen(false);
+  };
+
+  const removeInviteEmail = (email: string) => {
+    setInviteEmails((prev) => prev.filter((current) => current !== email));
+  };
+
+  const addInviteEmail = () => {
+    const email = inviteEmailDraft.trim().toLowerCase();
+    if (!email || !isWellFormedEmail(email)) {
+      return;
+    }
+    setInviteEmails((prev) => (prev.includes(email) ? prev : [...prev, email]));
+    setInviteEmailDraft('');
   };
 
   return (
@@ -292,7 +327,7 @@ export function Step5Team({
             <span className="w-16 text-center">Owner</span>
           </div>
           <ProjectMembersPicker
-            eligibleUsers={eligibleUsers}
+            eligibleUsers={assignableUsers}
             filteredMembers={filteredProjectMembers}
             projectMemberIds={projectMemberIds}
             selectedOwnerId={selectedOwnerId}
@@ -300,6 +335,52 @@ export function Step5Team({
             setSelectedOwnerId={setSelectedOwnerId}
           />
         </div>
+
+        <div className="flex max-w-sm items-center gap-2">
+          <Input
+            id="invite_member_email"
+            type="email"
+            value={inviteEmailDraft}
+            onChange={(event) => setInviteEmailDraft(event.target.value)}
+            placeholder="Invite email not in Alice yet"
+            aria-label="Invite email"
+            className="h-8 text-sm"
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                addInviteEmail();
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 shrink-0"
+            onClick={addInviteEmail}
+          >
+            Invite
+          </Button>
+        </div>
+        {inviteEmails.length > 0 ? (
+          <ul className="text-muted-foreground space-y-1 text-xs">
+            {inviteEmails.map((email) => (
+              <li
+                key={email}
+                className="flex items-center justify-between gap-2"
+              >
+                <TruncatedText>{`${email} · invited`}</TruncatedText>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => removeInviteEmail(email)}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
 
       <div className="space-y-2 border-t pt-4">

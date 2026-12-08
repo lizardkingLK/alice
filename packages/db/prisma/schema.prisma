@@ -139,6 +139,13 @@ enum AccessRequestStatus {
   denied
 }
 
+/// Seat reserved for an email that has no `users` row yet.
+enum ProjectMemberInvitationStatus {
+  pending
+  accepted
+  revoked
+}
+
 enum AccessRequestKind {
   admission
   project_expansion
@@ -260,6 +267,8 @@ model users {
   updated_projects        projects[]        @relation("ProjectUpdatedBy")
   created_project_members project_members[] @relation("ProjectMemberCreatedBy")
   updated_project_members project_members[] @relation("ProjectMemberUpdatedBy")
+  created_project_member_invitations project_member_invitations[] @relation("ProjectMemberInvitationCreatedBy")
+  updated_project_member_invitations project_member_invitations[] @relation("ProjectMemberInvitationUpdatedBy")
   created_teams           teams[]           @relation("TeamCreatedBy")
   updated_teams           teams[]           @relation("TeamUpdatedBy")
   created_team_members    team_members[]    @relation("TeamMemberCreatedBy")
@@ -352,6 +361,7 @@ model projects {
   pm_connection   project_management_connections? @relation(fields: [pm_connection_id], references: [id], onDelete: SetNull)
   vc_connection   version_control_connections? @relation(fields: [vc_connection_id], references: [id], onDelete: SetNull)
   members              project_members[]
+  member_invitations   project_member_invitations[]
   teams                teams[]
   sprints              sprints[]
   work_items           work_items[]
@@ -387,6 +397,25 @@ model project_members {
   updated_by_user users?   @relation("ProjectMemberUpdatedBy", fields: [updated_by], references: [id], onDelete: SetNull)
 
   @@id([project_id, user_id])
+}
+
+/// Project seat for an email that is not a user yet. Claimed on registration.
+model project_member_invitations {
+  id         String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id String                        @db.Uuid
+  email      String
+  status     ProjectMemberInvitationStatus @default(pending)
+  created_by String?                       @db.Uuid
+  created_at DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_by String?                       @db.Uuid
+  updated_at DateTime                      @updatedAt @db.Timestamptz(6)
+
+  project         projects @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  created_by_user users?   @relation("ProjectMemberInvitationCreatedBy", fields: [created_by], references: [id], onDelete: SetNull)
+  updated_by_user users?   @relation("ProjectMemberInvitationUpdatedBy", fields: [updated_by], references: [id], onDelete: SetNull)
+
+  @@unique([project_id, email])
+  @@index([email, status])
 }
 
 model teams {

@@ -3,6 +3,7 @@ import { enqueueDestructiveAction } from '../../../lib/enqueue-destructive-actio
 import { OptimisticLockError } from '../../../lib/optimistic-lock';
 import {
   ProjectStatusEnum,
+  isWellFormedEmail,
   UserRoleEnum,
   getProjectRegistryPermissions,
   type ListProjectsForActorResponse,
@@ -212,33 +213,65 @@ function assertSingleGithubRepoOrThrow(githubRepo: string): void {
   }
 }
 
-async function loadActiveUsersByIds(userIds: readonly string[]) {
+const ASSIGNABLE_MEMBERSHIP = ['pending', 'active'] as const;
+
+function normalizeInviteEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+function normalizeInviteEmails(
+  emails: readonly string[] | undefined
+): string[] {
+  if (!emails || emails.length === 0) {
+    return [];
+  }
+
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const raw of emails) {
+    const email = normalizeInviteEmail(raw);
+    if (!email || seen.has(email)) {
+      continue;
+    }
+    if (!isWellFormedEmail(email)) {
+      throw new ProjectTeamValidationError(
+        `Invalid invitation email: ${raw.trim() || raw}`
+      );
+    }
+    seen.add(email);
+    normalized.push(email);
+  }
+  return normalized;
+}
+
+async function loadAssignableUsersByIds(userIds: readonly string[]) {
   const uniqueIds = [...new Set(userIds)];
-  const activeUsers = await prisma.users.findMany({
+  const users = await prisma.users.findMany({
     where: {
       id: { in: uniqueIds },
       active: true,
-      membership_status: 'active',
+      membership_status: { in: [...ASSIGNABLE_MEMBERSHIP] },
     },
     select: {
       id: true,
       role: true,
+      membership_status: true,
     },
   });
-  return { uniqueIds, activeUsers };
+  return { uniqueIds, users };
 }
 
-async function assertActiveCreateMemberIds(
+async function assertAssignableCreateMemberIds(
   memberIds: readonly string[] | undefined
 ): Promise<void> {
   if (!memberIds || memberIds.length === 0) {
     return;
   }
 
-  const { uniqueIds, activeUsers } = await loadActiveUsersByIds(memberIds);
-  if (activeUsers.length !== uniqueIds.length) {
+  const { uniqueIds, users } = await loadAssignableUsersByIds(memberIds);
+  if (users.length !== uniqueIds.length) {
     throw new ProjectTeamValidationError(
-      'Project members must be active users.'
+      'Project members must be active or invited users.'
     );
   }
 }
@@ -252,27 +285,75 @@ async function assertInitialTeamUsers(
 
   const selectedMemberIds =
     team.members?.map((member) => member.user_id) ?? team.member_ids ?? [];
-  const { uniqueIds: teamUserIds, activeUsers } = await loadActiveUsersByIds([
+  const { uniqueIds: teamUserIds, users } = await loadAssignableUsersByIds([
     team.manager_id,
     ...selectedMemberIds,
   ]);
 
-  if (activeUsers.length !== teamUserIds.length) {
+  if (users.length !== teamUserIds.length) {
     throw new ProjectTeamValidationError(
-      'Team manager and members must be active users.'
+      'Team manager and members must be active or invited users.'
     );
   }
 
-  const manager = activeUsers.find((user) => user.id === team.manager_id);
+  const manager = users.find((user) => user.id === team.manager_id);
+  if (manager?.membership_status !== 'active') {
+    throw new ProjectTeamValidationError(
+      'Team manager must have finished signup.'
+    );
+  }
   if (
-    !manager ||
-    (manager.role !== UserRoleEnum.admin &&
-      manager.role !== UserRoleEnum.manager)
+    manager.role !== UserRoleEnum.admin &&
+    manager.role !== UserRoleEnum.manager
   ) {
     throw new ProjectTeamValidationError(
       'Team manager must have an admin or manager role.'
     );
   }
+}
+
+async function resolveInviteEmails(emails: readonly string[]): Promise<{
+  memberIds: string[];
+  inviteEmails: string[];
+}> {
+  if (emails.length === 0) {
+    return { memberIds: [], inviteEmails: [] };
+  }
+
+  const users = await prisma.users.findMany({
+    where: { email: { in: [...emails] } },
+    select: {
+      id: true,
+      email: true,
+      active: true,
+      membership_status: true,
+    },
+  });
+  const byEmail = new Map(
+    users.map((user) => [user.email.trim().toLowerCase(), user])
+  );
+  const memberIds: string[] = [];
+  const inviteEmails: string[] = [];
+
+  for (const email of emails) {
+    const user = byEmail.get(email);
+    if (!user) {
+      inviteEmails.push(email);
+      continue;
+    }
+    const assignable =
+      user.active &&
+      (user.membership_status === 'pending' ||
+        user.membership_status === 'active');
+    if (!assignable) {
+      throw new ProjectTeamValidationError(
+        `${email} cannot be added to the project.`
+      );
+    }
+    memberIds.push(user.id);
+  }
+
+  return { memberIds, inviteEmails };
 }
 
 async function assertActorCanChangeLinkedGithubRepo(
@@ -489,6 +570,69 @@ export class ProjectsService {
     return await this.projectsRepository.listMembers(projectId);
   }
 
+  async listPendingMemberInvitations(projectId: string, actorId: string) {
+    const accessible =
+      await this.projectsRepository.listAccessibleProjectIds(actorId);
+    if (!accessible.includes(projectId)) {
+      throw new Error('Unauthorized project workspace access.');
+    }
+    const rows =
+      await this.projectsRepository.listPendingMemberInvitations(projectId);
+    return rows.map((row) => ({
+      id: row.id,
+      project_id: row.project_id,
+      email: row.email,
+      status: 'pending' as const,
+      created_at: row.created_at.toISOString(),
+    }));
+  }
+
+  async inviteMemberByEmail(
+    actorId: string,
+    projectId: string,
+    emailRaw: string
+  ): Promise<'member' | 'invitation'> {
+    const [email] = normalizeInviteEmails([emailRaw]);
+    if (!email) {
+      throw new ProjectTeamValidationError('Email is required.');
+    }
+
+    const resolved = await resolveInviteEmails([email]);
+    const userId = resolved.memberIds[0];
+    if (userId) {
+      await this.addMember(actorId, projectId, userId);
+      return 'member';
+    }
+
+    await requireProjectManager(actorId);
+    const project = await this.projectsRepository.findById(projectId);
+    if (!project) {
+      throw new Error('Project not found.');
+    }
+    await this.projectsRepository.upsertMemberInvitation(
+      projectId,
+      email,
+      actorId
+    );
+    return 'invitation';
+  }
+
+  async revokeMemberInvitation(
+    actorId: string,
+    projectId: string,
+    invitationId: string
+  ): Promise<void> {
+    await requireProjectManager(actorId);
+    const revoked = await this.projectsRepository.revokeMemberInvitation(
+      projectId,
+      invitationId,
+      actorId
+    );
+    if (!revoked) {
+      throw new Error('Invitation not found.');
+    }
+  }
+
   private async sendProjectMemberAddedEmail(
     project: Pick<ProjectRow, 'key' | 'name' | 'logo_url'>,
     user: Pick<UserRow, 'email' | 'name'>
@@ -645,7 +789,12 @@ export class ProjectsService {
     }
 
     await assertActiveOrgAiBindings(input.integration_bindings);
-    await assertActiveCreateMemberIds(input.member_ids);
+    const inviteEmails = normalizeInviteEmails(input.invite_emails);
+    const resolvedInvites = await resolveInviteEmails(inviteEmails);
+    const memberIds = [
+      ...new Set([...(input.member_ids ?? []), ...resolvedInvites.memberIds]),
+    ];
+    await assertAssignableCreateMemberIds(memberIds);
     await assertInitialTeamUsers(input.team);
 
     const prepared = prepareGithubTokenForPersist(
@@ -661,13 +810,22 @@ export class ProjectsService {
         ? normalizeProjectWorkItemTypeDefs(customTypes)
         : buildDefaultProjectTypeDefs();
 
-    return {
+    const next: CreateProjectInput = {
       ...prepared,
       workflow_config: {
         ...workflowConfig,
         work_item_types: workItemTypes,
       },
     };
+    if (memberIds.length > 0) {
+      next.member_ids = memberIds;
+    }
+    if (resolvedInvites.inviteEmails.length > 0) {
+      next.invite_emails = resolvedInvites.inviteEmails;
+    } else {
+      delete next.invite_emails;
+    }
+    return next;
   }
 
   private async notifyProjectCreateResult(options: {

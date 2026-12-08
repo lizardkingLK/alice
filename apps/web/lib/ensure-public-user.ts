@@ -57,6 +57,32 @@ export function isAuthUserConfirmed(user: User): boolean {
 }
 
 /**
+ * Turn pending project_member_invitations for this email into project_members.
+ * Idempotent. Failures are logged so registration still completes.
+ */
+async function claimProjectMemberInvitations(user: User): Promise<void> {
+  if (!user.id || !user.email || !isAuthUserConfirmed(user)) {
+    return;
+  }
+
+  const adminSupabase = createAdminClient();
+  const { error } = await adminSupabase.rpc(
+    'claim_project_member_invitations' as never,
+    {
+      p_user_id: user.id,
+      p_email: user.email,
+    } as never
+  );
+
+  if (error) {
+    console.warn(
+      'warn. project member invitation claim failed:',
+      error.message
+    );
+  }
+}
+
+/**
  * Promote pending → active when Auth confirmation is present.
  * Idempotent. Does not poll Auth Admin — caller passes the session user.
  */
@@ -118,6 +144,7 @@ export async function ensurePublicUser(
     if (promote.error) {
       return { created: false, error: promote.error };
     }
+    await claimProjectMemberInvitations(user);
     return { created: false, error: null };
   }
 
@@ -156,11 +183,13 @@ export async function ensurePublicUser(
       if (promote.error) {
         return { created: false, error: promote.error };
       }
+      await claimProjectMemberInvitations(user);
       return { created: false, error: null };
     }
     return { created: false, error: insertError.message };
   }
 
+  await claimProjectMemberInvitations(user);
   return { created: true, error: null };
 }
 

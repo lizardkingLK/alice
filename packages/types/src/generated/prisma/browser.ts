@@ -33,6 +33,11 @@ export type projects = Prisma.projectsModel
  */
 export type project_members = Prisma.project_membersModel
 /**
+ * Model project_member_invitations
+ * Project seat for an email that is not a user yet. Claimed on registration.
+ */
+export type project_member_invitations = Prisma.project_member_invitationsModel
+/**
  * Model teams
  * 
  */

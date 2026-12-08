@@ -3,6 +3,10 @@ import { getBoardTransitionActorContext } from '@/app/board/_helpers/board-actor
 import type { BoardTransitionAuthRule } from '@/app/board/_helpers/board-transition-auth';
 import { needsWorkspaceProjectBootstrap } from '@/app/board/_helpers/workspace-defaults-shared';
 import { EMPTY_ACTIVE_SPRINTS_PAGE } from '@/app/board/_services/board.reads.defaults.server';
+import {
+  getProjectMembersByProjectIds,
+  type ProjectMembersByProjectId,
+} from '@/app/projects/_services/projects.reads.server';
 import { getSprintsPaginatedServer } from '@/app/sprints/_services/sprints.reads.server';
 import { getUserList } from '@/app/users/_services/users.reads.server';
 import { getWorkItems } from '@/app/work-items/_services/work-items.reads.server';
@@ -123,34 +127,42 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
   const scopedProjectId =
     projectId && accessibleIds.includes(projectId) ? projectId : undefined;
 
-  const [projects, sprintsResult, workItems, users] = await Promise.all([
-    dbUser
-      ? safeServerFetch(
-          getAccessibleProjectList(dbUser.id),
-          [],
-          'fetch projects for board'
-        )
-      : Promise.resolve([]),
-    safeServerFetch(
-      getSprintsPaginatedServer('active', 1, 100),
-      EMPTY_ACTIVE_SPRINTS_PAGE,
-      'fetch sprints for board'
-    ),
-    activeTab === 'calendar' || accessibleIds.length === 0
-      ? Promise.resolve([])
-      : safeServerFetch(
-          getWorkItems({
-            projectId: scopedProjectId,
-            sprintId,
-            ...(scopedProjectId ? {} : { projectIds: accessibleIds }),
-          }),
-          [],
-          'fetch work items for board'
-        ),
-    activeTab === 'calendar'
-      ? safeServerFetch(getUserList(), [], 'fetch users for board calendar')
-      : Promise.resolve([]),
-  ]);
+  const [projects, sprintsResult, workItems, users, projectMembersByProjectId] =
+    await Promise.all([
+      dbUser
+        ? safeServerFetch(
+            getAccessibleProjectList(dbUser.id),
+            [],
+            'fetch projects for board'
+          )
+        : Promise.resolve([]),
+      safeServerFetch(
+        getSprintsPaginatedServer('active', 1, 100),
+        EMPTY_ACTIVE_SPRINTS_PAGE,
+        'fetch sprints for board'
+      ),
+      activeTab === 'calendar' || accessibleIds.length === 0
+        ? Promise.resolve([])
+        : safeServerFetch(
+            getWorkItems({
+              projectId: scopedProjectId,
+              sprintId,
+              ...(scopedProjectId ? {} : { projectIds: accessibleIds }),
+            }),
+            [],
+            'fetch work items for board'
+          ),
+      activeTab === 'calendar'
+        ? safeServerFetch(getUserList(), [], 'fetch users for board calendar')
+        : Promise.resolve([]),
+      accessibleIds.length === 0
+        ? Promise.resolve({} as ProjectMembersByProjectId)
+        : safeServerFetch(
+            getProjectMembersByProjectIds(accessibleIds),
+            {} as ProjectMembersByProjectId,
+            'fetch project members for board assignee filter'
+          ),
+    ]);
 
   const activeProjects = filterActiveProjects(projects);
   const sprints = sprintsResult.sprints.filter(
@@ -195,6 +207,7 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
       projects={activeProjects}
       sprints={sprints}
       users={users}
+      projectMembersByProjectId={projectMembersByProjectId}
       projectFilter={scopedProjectId ?? ''}
       sprintFilter={sprintId ?? ''}
       allowAllFilters

@@ -14,49 +14,29 @@ import { toast } from '@repo/ui/components/ui/sonner';
 import { BOARD_MOVE_CONFLICT_TITLE } from '@/app/board/_helpers/board-move-conflict-toast';
 import { KanbanBoard } from '@/app/board/_components/kanban-board';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
+import { resetKanbanBoardNavigation } from '../mocks/kanban-board-deps';
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/board',
-  useSearchParams: () => new URLSearchParams('project=project-1'),
-}));
-vi.mock('@/components/realtime/realtime-provider', () => ({
-  useRealtime: () => ({ isUserOnline: () => false }),
-}));
-vi.mock('@/app/board/_hooks/use-board-defaults-bootstrap', () => ({
-  useBoardDefaultsBootstrap: () => ({
-    savedPreference: null,
-    savedDefaultsApplied: false,
-    urlFiltersActive: false,
-    saveDefaults: vi.fn(),
-    resetUrlFilters: vi.fn(),
-  }),
-}));
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    channel: () => ({
-      on: () => ({ subscribe: vi.fn() }),
-    }),
-    removeChannel: vi.fn(),
-  }),
-}));
+vi.mock('next/navigation', () => import('../mocks/next-navigation'));
+vi.mock(
+  '@/components/realtime/realtime-provider',
+  () => import('../mocks/kanban-board-deps')
+);
+vi.mock(
+  '@/app/board/_hooks/use-board-defaults-bootstrap',
+  () => import('../mocks/kanban-board-deps')
+);
+vi.mock('@/lib/supabase/client', () => import('../mocks/kanban-board-deps'));
 vi.mock(
   '@/app/work-items/_components/work-item-registry/work-items-filter-dialog',
-  () => ({
-    WorkItemsFilterDialog: () => null,
-  })
+  () => import('../mocks/kanban-board-deps')
 );
 vi.mock(
   '@/app/work-items/_components/work-item-form/work-item-form-dialog',
-  () => ({
-    WorkItemFormDialog: () => null,
-  })
+  () => import('../mocks/kanban-board-deps')
 );
 vi.mock(
   '@/app/work-items/_components/work-item-description/work-item-description-view',
-  () => ({
-    DescriptionView: () => null,
-  })
+  () => import('../mocks/kanban-board-deps')
 );
 vi.mock('@/app/work-items/_services/work-items.mutations.client', () => ({
   updateWorkItemStatus: vi.fn(),
@@ -104,6 +84,7 @@ const item = {
 describe('Kanban board policy denial', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetKanbanBoardNavigation();
   });
 
   it('rolls back an optimistic move and shows a safe toast on policy 403', async () => {

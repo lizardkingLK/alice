@@ -1,27 +1,49 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Database } from '@repo/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { UsersService } from '../../src/routes/api/users/users.service';
+import {
+  UsersService,
+  UsersServiceError,
+} from '../../src/routes/api/users/users.service';
 import type { UsersRepository } from '../../src/routes/api/users/users.repository';
 
 const {
   findByIdMock,
+  findByEmailMock,
+  createMock,
   deactivateGuardedMock,
   updateMock,
   updateUserByIdMock,
+  inviteUserByEmailMock,
   selectSingleMock,
   countOtherActiveAdminsMock,
+  getUserLimitStatusMock,
 } = vi.hoisted(() => ({
   findByIdMock: vi.fn(),
+  findByEmailMock: vi.fn(),
+  createMock: vi.fn(),
   deactivateGuardedMock: vi.fn(),
   updateMock: vi.fn(),
   updateUserByIdMock: vi.fn(),
+  inviteUserByEmailMock: vi.fn(),
   selectSingleMock: vi.fn(),
   countOtherActiveAdminsMock: vi.fn(),
+  getUserLimitStatusMock: vi.fn(),
+}));
+
+vi.mock('../../src/routes/api/users/user-limit', () => ({
+  getUserLimitStatus: getUserLimitStatusMock,
+  isUserLimitReached: (status: {
+    enabled: boolean;
+    used: number;
+    limit: number;
+  }) => status.enabled && status.used >= status.limit,
 }));
 
 const usersRepository = {
   findById: findByIdMock,
+  findByEmail: findByEmailMock,
+  create: createMock,
   deactivateGuarded: deactivateGuardedMock,
   update: updateMock,
   countOtherActiveAdmins: countOtherActiveAdminsMock,
@@ -38,6 +60,7 @@ const mockDb = {
   auth: {
     admin: {
       updateUserById: updateUserByIdMock,
+      inviteUserByEmail: inviteUserByEmailMock,
     },
   },
 } as unknown as SupabaseClient<Database>;
@@ -181,6 +204,12 @@ describe('UsersService.deactivateUser / toggleUserActive', () => {
   });
 
   it('reactivates a user and clears Auth ban', async () => {
+    findByIdMock.mockResolvedValue({ ...baseUser, active: false });
+    getUserLimitStatusMock.mockResolvedValue({
+      enabled: false,
+      limit: 10,
+      used: 0,
+    });
     updateMock.mockResolvedValue({ ...baseUser, active: true });
     const microsecondTimestamp = '2026-08-31T06:00:00.123456+00:00';
 
@@ -201,6 +230,81 @@ describe('UsersService.deactivateUser / toggleUserActive', () => {
     expect(updateUserByIdMock).toHaveBeenCalledWith('user-1', {
       ban_duration: 'none',
     });
+  });
+
+  it('rejects reactivating a user when the workspace is at its user limit', async () => {
+    findByIdMock.mockResolvedValue({ ...baseUser, active: false });
+    getUserLimitStatusMock.mockResolvedValue({
+      enabled: true,
+      limit: 10,
+      used: 10,
+    });
+
+    await expect(
+      service.toggleUserActive('admin-1', 'user-1', true, baseUser.updated_at)
+    ).rejects.toBeInstanceOf(UsersServiceError);
+
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(updateUserByIdMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('UsersService.createUser seat limit', () => {
+  const service = new UsersService(usersRepository, mockDb);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    selectSingleMock.mockResolvedValue({
+      data: { role: 'admin' },
+      error: null,
+    });
+    findByEmailMock.mockResolvedValue(null);
+  });
+
+  it('invites a user when the limit is off', async () => {
+    getUserLimitStatusMock.mockResolvedValue({
+      enabled: false,
+      limit: 10,
+      used: 10,
+    });
+    inviteUserByEmailMock.mockResolvedValue({
+      data: { user: { id: 'invited-1' } },
+      error: null,
+    });
+    createMock.mockResolvedValue({
+      ...baseUser,
+      id: 'invited-1',
+      email: 'new@example.com',
+    });
+
+    const created = await service.createUser('admin-1', {
+      name: 'New Person',
+      email: 'new@example.com',
+      role: 'member',
+      redirectTo: 'http://localhost:3000/auth/callback',
+    });
+
+    expect(created.id).toBe('invited-1');
+    expect(inviteUserByEmailMock).toHaveBeenCalled();
+  });
+
+  it('rejects an invite when the workspace is at its user limit', async () => {
+    getUserLimitStatusMock.mockResolvedValue({
+      enabled: true,
+      limit: 10,
+      used: 10,
+    });
+
+    await expect(
+      service.createUser('admin-1', {
+        name: 'New Person',
+        email: 'new@example.com',
+        role: 'member',
+        redirectTo: 'http://localhost:3000/auth/callback',
+      })
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(inviteUserByEmailMock).not.toHaveBeenCalled();
   });
 });
 
