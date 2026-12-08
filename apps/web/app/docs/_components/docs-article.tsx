@@ -7,7 +7,7 @@ import {
   docsMarkdownComponents,
 } from '@/app/docs/_components/docs-markdown-components';
 import { DocsPager } from '@/app/docs/_components/docs-pager';
-import type { DocsIndexEntry } from '@/lib/docs/docs-shared';
+import type { DocsBasePath, DocsIndexEntry } from '@/lib/docs/docs-shared';
 import { cn } from '@repo/ui/lib/utils';
 
 type DocsArticleProps = {
@@ -18,6 +18,7 @@ type DocsArticleProps = {
   readonly markdown: string;
   readonly previous?: DocsIndexEntry | null;
   readonly next?: DocsIndexEntry | null;
+  readonly basePath?: DocsBasePath;
 };
 
 export function DocsArticle({
@@ -28,6 +29,7 @@ export function DocsArticle({
   markdown,
   previous = null,
   next = null,
+  basePath = '/docs',
 }: DocsArticleProps) {
   return (
     <article className="mx-auto w-full max-w-3xl">
@@ -50,7 +52,7 @@ export function DocsArticle({
           'prose-hr:border-border prose-thead:border-border prose-tr:border-border'
         )}
       >
-        <DocsMarkdownSlugProvider slug={slug} path={path}>
+        <DocsMarkdownSlugProvider slug={slug} path={path} basePath={basePath}>
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={docsMarkdownComponents}
@@ -59,7 +61,7 @@ export function DocsArticle({
           </ReactMarkdown>
         </DocsMarkdownSlugProvider>
       </div>
-      <DocsPager previous={previous} next={next} />
+      <DocsPager previous={previous} next={next} basePath={basePath} />
     </article>
   );
 }

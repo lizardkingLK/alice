@@ -1,19 +1,34 @@
 import { Metadata } from 'next';
-import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
-import { ComingSoonPanel } from '@/app/help/_components/coming-soon-panel';
+import {
+  HelpPageFrame,
+  HELP_ROBOTS,
+} from '@/app/help/_components/help-page-frame';
+import { DocsSectionIndex } from '@/app/docs/_components/docs-section-index';
+import {
+  getHelpSections,
+  getHelpShellDescription,
+  helpHref,
+} from '@/app/help/_lib/help';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Help',
-  robots: {
-    index: false,
-    follow: false,
-  },
+  robots: HELP_ROBOTS,
 };
 
-export default function HelpPage() {
+export default async function HelpPage() {
+  const sections = await getHelpSections();
+
   return (
-    <DashboardShell description="Guides and support for Alice.">
-      <ComingSoonPanel title="Help" />
-    </DashboardShell>
+    <HelpPageFrame>
+      <DocsSectionIndex
+        title="Help"
+        intro="Browse topics, or press"
+        description={getHelpShellDescription()}
+        sections={sections}
+        hrefForSlug={helpHref}
+      />
+    </HelpPageFrame>
   );
 }

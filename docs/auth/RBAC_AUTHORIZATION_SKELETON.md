@@ -56,7 +56,7 @@ Related: `AUTHENTICATION.md`, `docs/features/users/USER_MANAGEMENT.md`, `docs/RE
 | **manager** | yes      | yes                                            | no                |
 | **member**  | yes      | no                                             | no                |
 
-Platform / Account / Help (e.g. `/dashboard`, `/backlog`, `/board`, `/work-items`, `/member`, `/profile`, `/docs`, `/help`, `/roadmap`) remain available to any authenticated admitted role.
+Platform / Account / Help (e.g. `/dashboard`, `/backlog`, `/board`, `/work-items`, `/member`, `/profile`, `/help`) remain available to any authenticated admitted role. Engineering `/docs` is local/dev only.
 
 **Explicit default:** Admin is a Projects superset. Manager cannot open System. Member stays on Platform / Account / Help.
 

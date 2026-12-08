@@ -4,12 +4,16 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@repo/ui/lib/utils';
-import { docHref } from '@/lib/docs/docs-shared';
-import type { DocsSectionGroup } from '@/lib/docs/docs-shared';
+import {
+  contentHref,
+  type DocsBasePath,
+  type DocsSectionGroup,
+} from '@/lib/docs/docs-shared';
 
 type DocsNavProps = {
   readonly sections: ReadonlyArray<DocsSectionGroup>;
   readonly scrollViewportRef: RefObject<HTMLDivElement | null>;
+  readonly basePath?: DocsBasePath;
 };
 
 function scrollActiveLinkIntoViewport(
@@ -31,7 +35,11 @@ function scrollActiveLinkIntoViewport(
   }
 }
 
-export function DocsNav({ sections, scrollViewportRef }: DocsNavProps) {
+export function DocsNav({
+  sections,
+  scrollViewportRef,
+  basePath = '/docs',
+}: DocsNavProps) {
   const pathname = usePathname();
   const navRootRef = useRef<HTMLElement | null>(null);
 
@@ -55,7 +63,7 @@ export function DocsNav({ sections, scrollViewportRef }: DocsNavProps) {
   return (
     <nav
       ref={navRootRef}
-      aria-label="Documentation"
+      aria-label={basePath === '/help' ? 'Help' : 'Documentation'}
       className="flex flex-col gap-6"
     >
       {sections.map(({ id, section, entries }) => (
@@ -65,9 +73,9 @@ export function DocsNav({ sections, scrollViewportRef }: DocsNavProps) {
           </p>
           <ul className="flex flex-col gap-0.5">
             {entries.map((entry) => {
-              const href = docHref(entry.slug);
+              const href = contentHref(basePath, entry.slug);
               // Exact match only — prefix match wrongly highlights parent README
-              // slugs (e.g. /docs/features/access) when viewing a child page.
+              // slugs when viewing a child page.
               const isActive = pathname === href;
               return (
                 <li key={entry.slug}>

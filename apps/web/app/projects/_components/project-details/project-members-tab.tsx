@@ -48,7 +48,6 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { useRealtime } from '@/components/realtime/realtime-provider';
 import { UserAvatar } from '@/components/user-avatar';
 import { UserRoleEnum, type UserLimitStatus } from '@repo/types';
-import { cn } from '@repo/ui/lib/utils';
 import { userLimitWarning } from '@/app/projects/_helpers/user-limit-warning';
 import {
   addProjectMember,
@@ -101,17 +100,8 @@ function UserLimitNotice({
     return null;
   }
 
-  const atCap = warning.tone === 'at-cap';
-
   return (
-    <output
-      className={cn(
-        'flex items-center gap-2 rounded-lg border p-3 text-sm',
-        atCap
-          ? 'border-destructive/20 bg-destructive/10 text-destructive'
-          : 'border-border bg-muted/40'
-      )}
-    >
+    <output className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span>{warning.message}</span>
     </output>
@@ -581,7 +571,7 @@ export function ProjectMembersTab({
                 onValueChange={setSelectedUserId}
               />
             )}
-            <div className="space-y-2">
+            <div className="flex flex-col gap-3">
               <Label htmlFor="invite-member-email">Or invite by email</Label>
               <Input
                 id="invite-member-email"
