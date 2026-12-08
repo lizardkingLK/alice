@@ -31,7 +31,6 @@ import { RegistryConfirmDialog } from '@/components/registry-confirm-dialog';
 import { DismissibleError } from '@/components/dismissible-error';
 import { AppliedFilterBadges } from '@/components/applied-filter-badges';
 import { buildAppliedFilterBadgeItems } from '@/components/applied-filter-badges.model';
-import { useQueryFilter } from '@/hooks/use-query-filter';
 import { SprintDeleteConfirmDialog } from './sprint-delete-confirm-dialog';
 import { buildWorkspaceFilterRedirectPath } from '@/app/board/_services/board.defaults.shared';
 import { replaceEntityInList } from '@/lib/replace-entity-in-list';
@@ -51,7 +50,6 @@ interface SprintsWorkspaceProps {
   };
   readonly projects: Project[];
   readonly filterTab: SprintTab;
-  readonly projectFilter: string;
   readonly search: string;
   readonly error?: string | null;
   readonly userRole: string;
@@ -167,12 +165,7 @@ function SprintsWorkspaceToolbar(props: {
   readonly searchQuery: string;
   // eslint-disable-next-line no-unused-vars
   readonly onSearchChange: (value: string) => void;
-  readonly isProjectLocked: boolean;
   readonly lockedProjectId?: string;
-  readonly projects: Project[];
-  readonly projectValue: string;
-  // eslint-disable-next-line no-unused-vars
-  readonly onApplyProject: (value: string) => void;
   readonly filterTab: SprintTab;
   // eslint-disable-next-line no-unused-vars
   readonly onTabChange: (tab: SprintTab) => void;
@@ -328,7 +321,6 @@ export function SprintsWorkspace({
   pagination,
   projects,
   filterTab,
-  projectFilter,
   search,
   error = null,
   userRole,
@@ -346,7 +338,6 @@ export function SprintsWorkspace({
   const isAdmin = userRole === UserRoleEnum.admin;
   const isManagerOrAdmin = isAdmin || userRole === UserRoleEnum.manager;
   const { handleMutationError } = useOptimisticLock();
-  const projectQuery = useQueryFilter('project', projectFilter);
   const isProjectLocked = Boolean(lockedProjectId);
   const useSprintStatusParam =
     isProjectLocked || searchParams.get('tab') === 'sprints';
@@ -496,11 +487,7 @@ export function SprintsWorkspace({
         <SprintsWorkspaceToolbar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          isProjectLocked={isProjectLocked}
           lockedProjectId={lockedProjectId}
-          projects={projects}
-          projectValue={projectQuery.value}
-          onApplyProject={projectQuery.setFilter}
           filterTab={filterTab}
           onTabChange={handleTabChange}
           isManagerOrAdmin={isManagerOrAdmin}
