@@ -11,6 +11,7 @@ import { getUserList } from '@/app/users/_services/users.reads.server';
 import { getWorkItems } from '@/app/work-items/_services/work-items.reads.server';
 import { DEFAULT_BOARD_COLUMNS } from '@/app/work-items/_helpers/work-item-status';
 import { getDbUser } from '@/lib/auth';
+import type { Project } from '@/app/projects/_services/projects.mutations.shared';
 import { getAccessibleProjectList } from '@/lib/projects/accessible-project-list';
 import { filterActiveProjects } from '@/lib/projects/active-projects';
 import { listAccessibleProjectIds } from '@/lib/projects/project-workspace-access';
@@ -124,9 +125,10 @@ function shouldSkipBoardWorkItems(
   );
 }
 
-function resolveBoardProjects<
-  TProject extends { id: string; deleted_at: string | null },
->(projects: readonly TProject[], scopedProjectId: string | undefined) {
+function resolveBoardProjects(
+  projects: Project[],
+  scopedProjectId: string | undefined
+): Project[] {
   const activeProjects = filterActiveProjects(projects);
   const archivedScopedProject =
     scopedProjectId && !activeProjects.some((p) => p.id === scopedProjectId)
