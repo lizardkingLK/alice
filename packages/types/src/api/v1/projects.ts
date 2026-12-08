@@ -526,6 +526,7 @@ export const projectIntegrationsSummarySchema = z.object({
     connected: z.boolean(),
     project_key: z.string().nullable(),
     connection_id: z.uuid().nullable(),
+    site_url: z.url().nullable().default(null),
   }),
   design: z.object({
     figma: z.object({
