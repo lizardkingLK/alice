@@ -21,6 +21,7 @@ type GroupedItemsSectionProps = {
   readonly defaultOpen?: boolean;
   readonly labelClassName?: string;
   readonly addAriaLabel?: string;
+  readonly addDisabled?: boolean;
   readonly onAdd?: () => void;
   readonly isDragOver?: boolean;
   // eslint-disable-next-line no-unused-vars -- drag handlers
@@ -41,6 +42,7 @@ export function GroupedItemsSection({
   defaultOpen = true,
   labelClassName,
   addAriaLabel,
+  addDisabled = false,
   onAdd,
   isDragOver = false,
   onDragOver,
@@ -97,6 +99,7 @@ export function GroupedItemsSection({
                   variant="ghost"
                   size="icon-sm"
                   aria-label={addAriaLabel}
+                  disabled={addDisabled}
                   className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
                   onClick={(event) => {
                     event.stopPropagation();

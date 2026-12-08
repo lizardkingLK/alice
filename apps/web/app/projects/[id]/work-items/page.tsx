@@ -4,6 +4,7 @@ import {
   withProjectSearchParams,
 } from '@/app/projects/_helpers/project-links';
 import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import type { RawSearchParams } from '@/lib/search-params';
 
 /**
@@ -19,11 +20,20 @@ export default async function ProjectWorkItemsPage({
 }>) {
   const { id: rawParam } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectKey } = await resolveProjectPathParam({
+  const resolved = await resolveProjectPathParam({
     rawParam,
     area: 'work-items',
     searchParams: resolvedSearchParams,
   });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        parentLabel="Projects"
+        parentHref="/projects"
+      />
+    );
+  }
+  const { projectKey } = resolved;
 
   const rest: RawSearchParams = { ...resolvedSearchParams };
   delete rest.tab;

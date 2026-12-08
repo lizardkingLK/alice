@@ -5,7 +5,10 @@ import {
   shouldSubscribeBoardWorkItems,
   type BoardSyncPrefs,
 } from '@/app/board/_helpers/board-sync-storage';
-import { applyRealtimeWorkItemRow } from '@/lib/work-items/apply-realtime-work-item-row';
+import {
+  applyRealtimeWorkItemRow,
+  type WorkItemProjectKeyResolver,
+} from '@/lib/work-items/apply-realtime-work-item-row';
 import { useWorkItemsRealtime } from '@/lib/work-items/use-work-items-realtime';
 
 const BOARD_PLACEMENT_FIELDS = [
@@ -19,6 +22,8 @@ type UseBoardWorkItemsRealtimeOptions = {
   readonly enabled: boolean;
   readonly prefs: BoardSyncPrefs;
   readonly projectId: string | null;
+  readonly allowUnscopedAll?: boolean;
+  readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   // eslint-disable-next-line no-unused-vars -- callback
   readonly onRow: (row: Partial<DbWorkItem> & { id: string }) => void;
 };
@@ -30,13 +35,22 @@ type UseBoardWorkItemsRealtimeOptions = {
 export function useBoardWorkItemsRealtime(
   options: UseBoardWorkItemsRealtimeOptions
 ): void {
-  const { enabled, prefs, projectId, onRow } = options;
+  const {
+    enabled,
+    prefs,
+    projectId,
+    allowUnscopedAll = false,
+    resolveProjectKey,
+    onRow,
+  } = options;
   const subscribe = shouldSubscribeBoardWorkItems(prefs);
 
   useWorkItemsRealtime({
     enabled: enabled && subscribe,
     channelPrefix: 'board-work-items',
     projectId,
+    allowUnscopedAll,
+    resolveProjectKey,
     onRow,
   });
 }

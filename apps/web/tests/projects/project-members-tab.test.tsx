@@ -172,4 +172,32 @@ describe('ProjectMembersTab protected members', () => {
       within(screen.getByTitle('Offline Member')).queryByLabelText('Online')
     ).not.toBeInTheDocument();
   });
+
+  it('hides the user limit notice when the toggle is off', () => {
+    render(
+      <ProjectMembersTab
+        project={baseProject}
+        members={[member('user-member', 'Member', 'member')]}
+        allUsers={allUsers}
+        userLimit={{ enabled: false, limit: 10, used: 10 }}
+        currentUserRole="manager"
+      />
+    );
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows the user limit notice when the workspace is near the cap', () => {
+    render(
+      <ProjectMembersTab
+        project={baseProject}
+        members={[member('user-member', 'Member', 'member')]}
+        allUsers={allUsers}
+        userLimit={{ enabled: true, limit: 10, used: 8 }}
+        currentUserRole="manager"
+      />
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('8 of 10 users used.');
+  });
 });

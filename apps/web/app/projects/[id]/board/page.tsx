@@ -5,6 +5,7 @@ import { BoardPageSkeleton } from '@/app/board/_components/board-page-skeleton';
 import { buildProjectBreadcrumbOverrides } from '@/app/projects/_helpers/project-links';
 import { projectScopedHref } from '@/app/projects/_helpers/project-tree-links';
 import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import type { RawSearchParams } from '@/lib/search-params';
 
 export default async function ProjectBoardPage({
@@ -16,11 +17,21 @@ export default async function ProjectBoardPage({
 }>) {
   const { id: rawParam } = await params;
   const resolvedSearchParams = await searchParams;
-  const { project, projectKey } = await resolveProjectPathParam({
+  const resolved = await resolveProjectPathParam({
     rawParam,
     area: 'board',
     searchParams: resolvedSearchParams,
   });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Track progress, update task statuses, and organize work-items in real-time."
+        parentLabel="Projects"
+        parentHref="/projects"
+      />
+    );
+  }
+  const { project, projectKey } = resolved;
 
   const injectedSearchParams = Promise.resolve({
     ...resolvedSearchParams,
@@ -40,6 +51,10 @@ export default async function ProjectBoardPage({
       contentScrollable={false}
       favoriteLabel={`${project.name} Board`}
       projectId={project.id}
+      unauthorizedProjectFallback={{
+        projectName: project.name,
+        projectKey: project.key,
+      }}
     >
       <Suspense fallback={<BoardPageSkeleton />}>
         <BoardData searchParams={injectedSearchParams} />

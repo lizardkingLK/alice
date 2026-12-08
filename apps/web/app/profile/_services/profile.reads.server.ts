@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
-import { projectRelationSelect, Tables } from '@repo/types';
+import { formatWorkItemKey, projectRelationSelect, Tables } from '@repo/types';
 
 export type ProfileTeam = {
   id: string;
@@ -9,6 +9,8 @@ export type ProfileTeam = {
 
 export type ProfileWorkedOn = {
   id: string;
+  workItemNumber?: number;
+  workItemKey?: string | null;
   title: string;
   slug: string | null;
   status: Tables<'work_items'>['status'];
@@ -64,7 +66,9 @@ export async function getProfileWorkedOn(
 
   const { data, error } = await supabase
     .from('work_items')
-    .select(`id, title, slug, status, updated_at, ${projectRelationSelect()}`)
+    .select(
+      `id, work_item_number, title, slug, status, updated_at, ${projectRelationSelect()}`
+    )
     .eq('record_status', 'active')
     .or(`assignee_id.eq.${userId},reporter_id.eq.${userId}`)
     .order('updated_at', { ascending: false })
@@ -79,11 +83,21 @@ export async function getProfileWorkedOn(
     Tables<'work_items'>,
     'id' | 'title' | 'slug' | 'status' | 'updated_at'
   > & {
+    work_item_number?: number;
     project: Pick<Tables<'projects'>, 'key' | 'name'> | null;
   };
 
   return ((data ?? []) as unknown as ProfileWorkedOnRow[]).map((row) => ({
     id: row.id,
+    ...(typeof row.work_item_number === 'number'
+      ? {
+          workItemNumber: row.work_item_number,
+          workItemKey: formatWorkItemKey(
+            row.project?.key,
+            row.work_item_number
+          ),
+        }
+      : {}),
     title: row.title,
     slug: row.slug ?? null,
     status: row.status,

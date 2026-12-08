@@ -20,6 +20,7 @@ import {
   getSprintByProjectSlug,
 } from '@/app/sprints/_services/sprints.reads.server';
 import { safeServerFetch } from '@/lib/safe-server-fetch';
+import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
 import type { RawSearchParams } from '@/lib/search-params';
 
 function firstString(value: string | string[] | undefined): string | undefined {
@@ -105,7 +106,9 @@ async function resolveLegacySprintSlug(params: {
 /**
  * When `/board|/backlog|/member|/work-items?project=` still carries entity
  * filters, 308 to the path-param form (`/board/projects/{KEY}/…`).
- * `project=all` stays on the root with query cleaned of sprint.
+ * When no `project` param is present, resolve the validated global project
+ * cookie on the server and redirect to the canonical project path.
+ * `project=all` stays on the root (explicit All Projects).
  */
 export async function redirectLegacyGlobalFilterQuery(params: {
   area: GlobalFilterArea;
@@ -113,8 +116,25 @@ export async function redirectLegacyGlobalFilterQuery(params: {
 }): Promise<void> {
   const { area, searchParams } = params;
   const projectRaw = firstString(searchParams.project)?.trim();
-  if (!projectRaw || projectRaw === ALL_PROJECTS_ID) {
+  if (projectRaw === ALL_PROJECTS_ID) {
     return;
+  }
+
+  if (!projectRaw) {
+    const globalState = await resolveServerGlobalProject();
+    if (!globalState.activeProjectKey) {
+      return;
+    }
+    const rest = copyNonEntitySearchParams(searchParams);
+    redirect(
+      appendSearchParams(
+        buildGlobalFilterHref({
+          area,
+          projectKey: globalState.activeProjectKey,
+        }),
+        rest
+      )
+    );
   }
 
   const resolvedProject = await resolveLegacyProjectRef(projectRaw);

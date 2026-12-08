@@ -1,4 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
+import { getDbUser } from '@/lib/auth';
+import { listAccessibleProjectIds } from '@/lib/projects/project-workspace-access';
 import {
   isProjectUuid,
   looksLikeProjectKey,
@@ -15,10 +17,17 @@ import {
 import { safeServerFetch } from '@/lib/safe-server-fetch';
 import type { RawSearchParams } from '@/lib/search-params';
 
-export type ResolvedProjectPath = {
-  readonly project: Project;
-  readonly projectKey: string;
-};
+export type ResolvedProjectPath =
+  | {
+      readonly authorized: true;
+      readonly project: Project;
+      readonly projectKey: string;
+    }
+  | {
+      readonly authorized: false;
+      readonly project: null;
+      readonly projectKey: null;
+    };
 
 /**
  * Resolve `/projects/[id]/…` param to a project row. UUID / non-canonical KEY
@@ -52,7 +61,13 @@ export async function resolveProjectPathParam(params: {
     redirect(withProjectSearchParams(href, searchParams));
   };
 
+  const dbUser = await getDbUser();
+  const accessibleIds = dbUser ? await listAccessibleProjectIds(dbUser.id) : [];
+
   if (isProjectUuid(rawParam)) {
+    if (!accessibleIds.includes(rawParam)) {
+      return { authorized: false, project: null, projectKey: null };
+    }
     const projectById = await safeServerFetch(
       getProject(rawParam),
       null,
@@ -69,17 +84,17 @@ export async function resolveProjectPathParam(params: {
   }
 
   const canonicalKey = normalizeProjectKey(rawParam);
-  if (rawParam !== canonicalKey) {
-    redirectToCanonical(canonicalKey);
-  }
-
   const projectId = await safeServerFetch(
     getProjectIdByKey(canonicalKey),
     null,
     'resolve nested project id from key'
   );
-  if (!projectId) {
-    notFound();
+  if (!projectId || !accessibleIds.includes(projectId)) {
+    return { authorized: false, project: null, projectKey: null };
+  }
+
+  if (rawParam !== canonicalKey) {
+    redirectToCanonical(canonicalKey);
   }
 
   const project = await safeServerFetch(
@@ -91,7 +106,7 @@ export async function resolveProjectPathParam(params: {
     notFound();
   }
 
-  return { project, projectKey: canonicalKey };
+  return { authorized: true, project, projectKey: canonicalKey };
 }
 
 /** Hub-only redirect helper (details area). */

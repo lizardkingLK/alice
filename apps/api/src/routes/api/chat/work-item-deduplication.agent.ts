@@ -2,6 +2,7 @@ import {
   WorkItemDeduplicationActionEnum,
   WorkItemDeduplicationMatchStatusEnum,
   withJiraIssueKeyDtoField,
+  withWorkItemKeyDtoField,
   type ParsedWorkItemNode,
   type WorkItemDeduplicationItemResult,
   type WorkItemDeduplicationReport,
@@ -10,6 +11,7 @@ import { prisma } from '../../../lib/prisma';
 
 export interface ExistingWorkItemSummary {
   readonly id: string;
+  readonly work_item_key: string | null;
   readonly title: string;
   readonly jira_issue_key: string | null;
   readonly type: string;
@@ -556,6 +558,8 @@ export class WorkItemDeduplicationAgent {
       },
       select: {
         id: true,
+        work_item_number: true,
+        project: { select: { key: true } },
         title: true,
         pm_external: true,
         type: true,
@@ -568,7 +572,10 @@ export class WorkItemDeduplicationAgent {
     });
 
     const existingWithKeys: ExistingWorkItemSummary[] = existingRows.map(
-      (item) => withJiraIssueKeyDtoField(item) as ExistingWorkItemSummary
+      (item) =>
+        withJiraIssueKeyDtoField(
+          withWorkItemKeyDtoField(item)
+        ) as ExistingWorkItemSummary
     );
 
     const existingById = new Map<string, ExistingWorkItemSummary>(
@@ -597,7 +604,7 @@ export class WorkItemDeduplicationAgent {
 
     const omittedExistingItems = omittedExisting.map((e) => ({
       id: e.id,
-      key: e.jira_issue_key || e.id.slice(0, 8).toUpperCase(),
+      key: e.work_item_key ?? e.jira_issue_key ?? e.id,
       title: e.title,
     }));
 

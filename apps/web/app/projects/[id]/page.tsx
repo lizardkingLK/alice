@@ -1,15 +1,12 @@
 import { Suspense } from 'react';
 import { cookies } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { ProjectDetailsData } from '@/app/projects/[id]/_components/project-details-data';
 import { ProjectDetailsSkeleton } from '@/app/projects/[id]/_components/project-details-skeleton';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import {
   buildProjectBreadcrumbOverrides,
-  isProjectUuid,
-  looksLikeProjectKey,
-  normalizeProjectKey,
-  projectDetailHref,
   withProjectSearchParams,
 } from '@/app/projects/_helpers/project-links';
 import { projectScopedHref } from '@/app/projects/_helpers/project-tree-links';
@@ -17,11 +14,7 @@ import {
   PROJECT_DETAILS_SIDEBAR_COOKIE_NAME,
   parseProjectDetailsSidebarOpenCookie,
 } from '@/app/projects/_helpers/project-details-sidebar-storage';
-import {
-  getProject,
-  getProjectIdByKey,
-} from '@/app/projects/_services/projects.reads.server';
-import { safeServerFetch } from '@/lib/safe-server-fetch';
+import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
 import type { RawSearchParams } from '@/lib/search-params';
 
 export default async function ProjectDetailsPage({
@@ -34,37 +27,24 @@ export default async function ProjectDetailsPage({
   const { id: rawParam } = await params;
   const resolvedSearchParams = await searchParams;
 
-  if (isProjectUuid(rawParam)) {
-    const projectById = await safeServerFetch(
-      getProject(rawParam),
-      null,
-      'load project for key redirect'
-    );
-    if (!projectById) {
-      notFound();
-    }
+  // Enforce authorization before canonical UUID/key redirects or metadata exposure.
+  const resolved = await resolveProjectPathParam({
+    rawParam,
+    area: 'details',
+    searchParams: resolvedSearchParams,
+  });
 
-    redirect(
-      withProjectSearchParams(
-        projectDetailHref(projectById.key),
-        resolvedSearchParams
-      )
-    );
-  }
-
-  if (!looksLikeProjectKey(rawParam)) {
-    notFound();
-  }
-
-  const canonicalKey = normalizeProjectKey(rawParam);
-  if (rawParam !== canonicalKey) {
-    redirect(
-      withProjectSearchParams(
-        projectDetailHref(canonicalKey),
-        resolvedSearchParams
-      )
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Workspace configurations for this project"
+        parentLabel="Projects"
+        parentHref="/projects"
+      />
     );
   }
+
+  const { project, projectKey } = resolved;
 
   // Legacy `?tab=` bookmarks for Board/Backlog/My Work (those surfaces live
   // outside the project shell). Work Items + Sprints stay as in-shell tabs.
@@ -75,7 +55,7 @@ export default async function ProjectDetailsPage({
     redirect(
       withProjectSearchParams(
         projectScopedHref({
-          projectKeyOrId: canonicalKey,
+          projectKeyOrId: projectKey,
           area: legacyTreeTab,
         }),
         rest
@@ -83,25 +63,7 @@ export default async function ProjectDetailsPage({
     );
   }
 
-  const projectId = await safeServerFetch(
-    getProjectIdByKey(canonicalKey),
-    null,
-    'resolve project id from key'
-  );
-
-  if (!projectId) {
-    notFound();
-  }
-
-  const [project, cookieStore] = await Promise.all([
-    safeServerFetch(getProject(projectId), null, 'load project for breadcrumb'),
-    cookies(),
-  ]);
-
-  if (!project) {
-    notFound();
-  }
-
+  const cookieStore = await cookies();
   const sidebarOpen = parseProjectDetailsSidebarOpenCookie(
     cookieStore.get(PROJECT_DETAILS_SIDEBAR_COOKIE_NAME)?.value
   );
@@ -116,11 +78,11 @@ export default async function ProjectDetailsPage({
         project.name
       )}
       favoriteLabel={project.name}
-      projectId={projectId}
+      projectId={project.id}
     >
       <Suspense fallback={<ProjectDetailsSkeleton sidebarOpen={sidebarOpen} />}>
         <ProjectDetailsData
-          projectId={projectId}
+          projectId={project.id}
           project={project}
           searchParams={searchParams}
         />

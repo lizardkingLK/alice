@@ -18,6 +18,7 @@ import { ChevronDown, ChevronRight, Tag } from '@repo/ui/lib/icons';
 import { cn } from '@repo/ui/lib/utils';
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
 import { workItemDetailHref } from '@/app/work-items/_helpers/work-item-links';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import {
   categorizeWorkItemSearchResults,
   highlightSearchInTitle,
@@ -190,8 +191,13 @@ function PanelTreeNode({
             projectId={item.project_id}
             className="shrink-0 font-normal"
           />
+          {resolveWorkItemDisplayKey(item) ? (
+            <span className="text-muted-foreground shrink-0 font-mono text-xs font-medium">
+              {resolveWorkItemDisplayKey(item)}
+            </span>
+          ) : null}
           {item.jira_issue_key ? (
-            <span className="text-muted-foreground shrink-0 font-mono text-xs">
+            <span className="text-muted-foreground/80 shrink-0 font-mono text-[11px]">
               {item.jira_issue_key}
             </span>
           ) : null}
@@ -256,8 +262,13 @@ function LegacyFlatMatches({
             {titleMatches.map((item) => (
               <li key={`title-${item.id}`}>
                 <ResultLink item={item}>
+                  {resolveWorkItemDisplayKey(item) ? (
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs font-medium">
+                      {resolveWorkItemDisplayKey(item)}
+                    </span>
+                  ) : null}
                   {item.jira_issue_key ? (
-                    <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                    <span className="text-muted-foreground/80 shrink-0 font-mono text-[11px]">
                       {item.jira_issue_key}
                     </span>
                   ) : null}

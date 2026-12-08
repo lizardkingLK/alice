@@ -1,6 +1,7 @@
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import { getSprintsPaginatedServer } from '@/app/sprints/_services/sprints.reads.server';
 import { getAccessibleProjectList } from '@/lib/projects/accessible-project-list';
+import { resolveServerGlobalProject } from '@/lib/projects/global-project.server';
 import { safeServerFetch } from '@/lib/safe-server-fetch';
 import { ReportsWorkspace } from './reports-workspace';
 
@@ -32,11 +33,14 @@ async function listSprints(
 }
 
 export async function ReportsData({ userId }: { readonly userId: string }) {
-  const projects = await safeServerFetch(
-    getAccessibleProjectList(userId),
-    [],
-    'fetch projects for reports'
-  );
+  const [projects, globalProjectState] = await Promise.all([
+    safeServerFetch(
+      getAccessibleProjectList(userId),
+      [],
+      'fetch projects for reports'
+    ),
+    resolveServerGlobalProject({ userId }),
+  ]);
   const projectIds = projects.map((project) => project.id);
   const [currentSprints, archivedSprints] = await Promise.all([
     safeServerFetch(
@@ -73,6 +77,7 @@ export async function ReportsData({ userId }: { readonly userId: string }) {
         key: project.key,
       }))}
       sprints={sprints}
+      defaultProjectId={globalProjectState.activeProjectId}
     />
   );
 }

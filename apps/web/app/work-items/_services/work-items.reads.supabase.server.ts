@@ -11,7 +11,9 @@ import {
 import {
   buildWorkItemLabelsOrFilter,
   buildWorkItemSearchOrFilter,
+  formatWorkItemKey,
   withJiraIssueKeyDtoField,
+  withWorkItemKeyDtoField,
 } from '@repo/types';
 import type {
   DbWorkItem,
@@ -172,6 +174,33 @@ export function applyWorkItemFilters<Q extends WorkItemFilterable<Q>>(
   return next;
 }
 
+type PostgrestListWorkItemRow = Omit<DbWorkItem, 'project'> & {
+  project?: { key?: string | null } | null;
+};
+
+/**
+ * Normalize a PostgREST list row to match Prisma `mapPrismaWorkItemListRow`:
+ * derive `work_item_key` from the embedded project key, fold out the minimal
+ * project embed, and expose `jira_issue_key` from `pm_external`.
+ */
+export function mapSupabaseWorkItemListRow(
+  row: PostgrestListWorkItemRow
+): DbWorkItem {
+  const { project, ...rest } = row;
+  return withJiraIssueKeyDtoField({
+    ...rest,
+    work_item_key: formatWorkItemKey(project?.key, rest.work_item_number),
+  });
+}
+
+/**
+ * Normalize a PostgREST detail row to match Prisma `mapPrismaWorkItemDetailRow`:
+ * preserve the full `project` embed, derive `work_item_key`, and expose `jira_issue_key`.
+ */
+export function mapSupabaseWorkItemDetailRow(row: DbWorkItem): DbWorkItem {
+  return withJiraIssueKeyDtoField(withWorkItemKeyDtoField(row));
+}
+
 /**
  * Default RSC read path: supabase-js direct to Postgres (no Express hop).
  */
@@ -198,7 +227,9 @@ export async function getWorkItemsFromSupabase(
 
   throwIfError(error, 'failed to list work-items', 'Failed to list work-items');
 
-  return (data ?? []) as unknown as DbWorkItem[];
+  return ((data ?? []) as unknown as PostgrestListWorkItemRow[]).map((row) =>
+    mapSupabaseWorkItemListRow(row)
+  );
 }
 
 export async function listWorkItemsPaginatedFromSupabase(
@@ -232,7 +263,9 @@ export async function listWorkItemsPaginatedFromSupabase(
   );
 
   return {
-    workItems: workItems.map((row) => withJiraIssueKeyDtoField(row)),
+    workItems: workItems.map((row) =>
+      mapSupabaseWorkItemListRow(row as PostgrestListWorkItemRow)
+    ),
     ...meta,
   };
 }
@@ -254,7 +287,7 @@ export async function getWorkItemFromSupabase(
     return null;
   }
 
-  return withJiraIssueKeyDtoField(data as unknown as DbWorkItem);
+  return mapSupabaseWorkItemDetailRow(data as unknown as DbWorkItem);
 }
 
 /** Resolve a work item by project-scoped URL slug. */
@@ -281,7 +314,7 @@ export async function getWorkItemByProjectSlugFromSupabase(
     return null;
   }
 
-  return withJiraIssueKeyDtoField(data as unknown as DbWorkItem);
+  return mapSupabaseWorkItemDetailRow(data as unknown as DbWorkItem);
 }
 
 /**

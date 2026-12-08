@@ -15,6 +15,7 @@ import {
   workItemListSelect,
   workItemProjectSelect,
   workItemSprintSelect,
+  type WorkItemKeyDto,
 } from './work-items.js';
 
 /**
@@ -204,13 +205,15 @@ export type ChartDrilldownItemRow = work_itemsGetPayload<{
   select: typeof chartDrilldownItemSelect;
 }>;
 
+export type ChartDrilldownItemRowDto = ChartDrilldownItemRow & WorkItemKeyDto;
+
 export type ChartDrilldownResponse = {
   /** Concrete project, or `null` when scoped to all accessible projects. */
   projectId: string | null;
   labelField: ChartSeriesLabelField;
   /** Empty when drilldown was not slice-scoped. */
   sliceKey: string;
-  workItems: ChartDrilldownItemRow[];
+  workItems: ChartDrilldownItemRowDto[];
   totalCount: number;
   page: number;
   limit: number;
@@ -309,7 +312,7 @@ export type ChartHierarchyDrilldownResponse = {
   ring: ChartHierarchyRingLevel | null;
   sliceKey: string;
   parentKey: string;
-  workItems: ChartDrilldownItemRow[];
+  workItems: ChartDrilldownItemRowDto[];
   totalCount: number;
   page: number;
   limit: number;

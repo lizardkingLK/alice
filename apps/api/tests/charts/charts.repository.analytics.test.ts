@@ -232,7 +232,7 @@ describe('ChartsRepository analytics', () => {
       take: 20,
     });
     expect(result).toEqual({
-      workItems: [row],
+      workItems: [{ ...row, work_item_key: 'PBD-13' }],
       totalCount: 1,
       page: 1,
       limit: 20,

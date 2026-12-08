@@ -2,10 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { BoardDefaultsPreference } from '@/app/board/_helpers/board-defaults-storage';
-import {
-  resolvePreferenceFromFilterDraft,
-  type WorkspaceDefaultsSaveIntent,
-} from '@/app/board/_helpers/workspace-defaults-shared';
 import { buildSprintFilterOptionsForQuery } from '@/app/board/_services/board.defaults.shared';
 import type { Project } from '@/app/projects/_services/projects.mutations.shared';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
@@ -31,7 +27,7 @@ type ChartsWorkspaceFilterDialogProps = {
   readonly activeFilter: ChartsBoardFilterSelection;
   // eslint-disable-next-line no-unused-vars -- apply active selection
   readonly onApplyFilter: (selection: ChartsBoardFilterSelection) => void;
-  readonly onSaveWorkspaceDefaults: (
+  readonly onSaveWorkspaceDefaults?: (
     // eslint-disable-next-line no-unused-vars -- callback signature
     preference: BoardDefaultsPreference | null
   ) => void;
@@ -83,7 +79,6 @@ export function ChartsWorkspaceFilterDialog({
   sprints,
   activeFilter,
   onApplyFilter,
-  onSaveWorkspaceDefaults,
 }: Readonly<ChartsWorkspaceFilterDialogProps>) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<ChartsFilterDraft>(() =>
@@ -92,8 +87,6 @@ export function ChartsWorkspaceFilterDialog({
   const [activeFieldId, setActiveFieldId] =
     useState<ChartsFilterFieldId>('project');
   const [optionSearch, setOptionSearch] = useState('');
-  const [defaultsIntent, setDefaultsIntent] =
-    useState<WorkspaceDefaultsSaveIntent | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -101,7 +94,6 @@ export function ChartsWorkspaceFilterDialog({
     }
     setDraft(draftFromSelection(activeFilter));
     setOptionSearch('');
-    setDefaultsIntent(null);
   }, [open, activeFilter]);
 
   useEffect(() => {
@@ -174,32 +166,9 @@ export function ChartsWorkspaceFilterDialog({
       onOkay={() => {
         const selection = selectionFromDraft(draft);
         onApplyFilter(selection);
-        if (defaultsIntent) {
-          onSaveWorkspaceDefaults(
-            resolvePreferenceFromFilterDraft({
-              intent: defaultsIntent,
-              projectValue: draft.project,
-              sprintValue: draft.sprint,
-              allValue: QUERY_FILTER_ALL_VALUE,
-              projects,
-              sprints,
-            })
-          );
-        }
         setOpen(false);
       }}
       footerCountLabel={`${filteredOptions.length + 1} of ${filteredOptions.length + 1}`}
-      setAsDefault={{
-        visible: true,
-        checked: defaultsIntent === activeFieldId,
-        onCheckedChange: (checked) => {
-          if (!checked) {
-            setDefaultsIntent(null);
-            return;
-          }
-          setDefaultsIntent(activeFieldId === 'sprint' ? 'sprint' : 'project');
-        },
-      }}
     >
       <FilterOptionsChecklistPane
         fieldId={activeField.id}

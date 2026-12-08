@@ -92,8 +92,8 @@ describe('BacklogFilterDialog', () => {
     // Open filter dialog
     fireEvent.click(screen.getByRole('button', { name: /open filters/i }));
 
-    // Verify all 4 tabs exist
-    expect(screen.getByRole('button', { name: /^Project/ })).toBeDefined();
+    // Project scope is controlled by the global sidebar, not this dialog.
+    expect(screen.queryByRole('button', { name: /^Project/ })).toBeNull();
     expect(screen.getByRole('button', { name: /^Sprint/ })).toBeDefined();
     expect(screen.getByRole('button', { name: /^Assignee/ })).toBeDefined();
     expect(screen.getByRole('button', { name: /^Priority/ })).toBeDefined();
@@ -108,6 +108,16 @@ describe('BacklogFilterDialog', () => {
     expect(screen.getByText('Sprint 1 Platform')).toBeDefined();
     expect(screen.getByText('Sprint 2 Platform')).toBeDefined();
     expect(screen.getByText('Sprint 1 EasyPass')).toBeDefined();
+
+    fireEvent.click(screen.getByText('Sprint 1 EasyPass'));
+    fireEvent.click(screen.getByRole('button', { name: /okay/i }));
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      project: 'all',
+      sprint: 'sprint-3',
+      assignee: 'all',
+      priority: 'all',
+    });
   });
 
   it('groups sprints by project and hides non-matching groups when searching', () => {
@@ -138,14 +148,14 @@ describe('BacklogFilterDialog', () => {
     expect(screen.queryByText('Sprint 2 Platform')).toBeNull();
   });
 
-  it('dynamically filters sprint options when a project is selected', () => {
+  it('filters sprint options to the effective project scope', () => {
     const onApplyFilters = vi.fn();
     render(
       <BacklogFilterDialog
         projects={projects}
         sprints={sprints}
         projectMembers={projectMembers}
-        projectFilter="all"
+        projectFilter="proj-1"
         sprintFilter=""
         assigneeFilter="all"
         priorityFilter="all"
@@ -158,12 +168,6 @@ describe('BacklogFilterDialog', () => {
     // Open filter dialog
     fireEvent.click(screen.getByRole('button', { name: /open filters/i }));
 
-    // Select "Alice Platform" in Project tab
-    fireEvent.click(screen.getByText('Alice Platform'));
-
-    // Switch to Sprint tab
-    fireEvent.click(screen.getByRole('button', { name: /^Sprint/ }));
-
     // Should show Alice Platform sprints only
     expect(screen.getByText('All sprints')).toBeDefined();
     expect(screen.getByText('Sprint 1 Platform')).toBeDefined();
@@ -171,9 +175,9 @@ describe('BacklogFilterDialog', () => {
     expect(screen.queryByText('Sprint 1 EasyPass')).toBeNull();
   });
 
-  it('resets selected sprint if user switches project to one that does not contain that sprint', () => {
+  it('uses the replacement global project scope when the dialog is reopened', () => {
     const onApplyFilters = vi.fn();
-    render(
+    const { rerender } = render(
       <BacklogFilterDialog
         projects={projects}
         sprints={sprints}
@@ -188,14 +192,22 @@ describe('BacklogFilterDialog', () => {
       />
     );
 
-    // Open filter dialog
+    rerender(
+      <BacklogFilterDialog
+        projects={projects}
+        sprints={sprints}
+        projectMembers={projectMembers}
+        projectFilter="proj-2"
+        sprintFilter=""
+        assigneeFilter="all"
+        priorityFilter="all"
+        activeTab="active"
+        hasActiveFilters={false}
+        onApplyFilters={onApplyFilters}
+      />
+    );
+
     fireEvent.click(screen.getByRole('button', { name: /open filters/i }));
-
-    // Project is currently proj-1. Switch to EasyPass (proj-2)
-    fireEvent.click(screen.getByText('EasyPass'));
-
-    // Switch to Sprint tab
-    fireEvent.click(screen.getByRole('button', { name: /^Sprint/ }));
 
     // Sprints should only show EasyPass
     expect(screen.getByText('Sprint 1 EasyPass')).toBeDefined();
@@ -204,7 +216,7 @@ describe('BacklogFilterDialog', () => {
     // Click Okay
     fireEvent.click(screen.getByRole('button', { name: /okay/i }));
 
-    // onApplyFilters should have project: 'proj-2' and sprint reset to 'all'
+    // Applying local filters must preserve the replacement global scope.
     expect(onApplyFilters).toHaveBeenCalledWith({
       project: 'proj-2',
       sprint: 'all',
@@ -313,7 +325,7 @@ describe('BacklogFilterDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /okay/i }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({
-      project: 'all',
+      project: 'proj-1',
       sprint: 'all',
       assignee: 'all',
       priority: 'all',

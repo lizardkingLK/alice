@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 export function useDebouncedSearch(
@@ -12,6 +12,16 @@ export function useDebouncedSearch(
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync external URL/server search resets and cancel any pending stale debounce.
+  useEffect(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setSearchQuery(initialSearch);
+  }, [initialSearch]);
 
   useEffect(() => {
     const currentSearch = searchParams.get(searchParamKey) ?? '';
@@ -20,6 +30,7 @@ export function useDebouncedSearch(
     }
 
     const delayDebounceFn = setTimeout(() => {
+      timerRef.current = null;
       const params = new URLSearchParams(searchParams.toString());
       if (searchQuery) {
         params.set(searchParamKey, searchQuery);
@@ -30,7 +41,14 @@ export function useDebouncedSearch(
       router.push(`${pathname}?${params.toString()}`);
     }, delay);
 
-    return () => clearTimeout(delayDebounceFn);
+    timerRef.current = delayDebounceFn;
+
+    return () => {
+      clearTimeout(delayDebounceFn);
+      if (timerRef.current === delayDebounceFn) {
+        timerRef.current = null;
+      }
+    };
   }, [searchQuery, pathname, router, searchParams, delay, searchParamKey]);
 
   return {

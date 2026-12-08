@@ -33,6 +33,13 @@ Two layers apply:
 
 There is no separate “private project” setting; membership is the ACL.
 
+Pending users (`users.membership_status = pending`) can be `project_members`
+immediately. The members tab labels them **Invited**; they are not assignable
+as project owner or team manager until signup finishes. Emails with no `users`
+row are stored in `project_member_invitations` (`pending`) and listed in the
+same members table. `claim_project_member_invitations` runs from
+`ensurePublicUser` after Auth confirms the email and inserts the membership.
+
 ### Registry list (`/projects`)
 
 `getProjectListPaginated` scopes rows via `listAccessibleProjectIds`:

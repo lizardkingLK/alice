@@ -1,6 +1,7 @@
 import {
   USER_PROJECTION_WITH_ROLE,
   WORK_ITEM_ASSIGNEE_POSTGREST_SELECT,
+  formatWorkItemKey,
   projectRelationSelect,
   userRelationSelect,
 } from '@repo/types';
@@ -26,7 +27,7 @@ const COMMENT_AUTHOR_SELECT = userRelationSelect(
 const COMMENT_LIST_SELECT = `
   *,
   ${COMMENT_AUTHOR_SELECT},
-  work_item:work_items(id, title, type, slug, ${projectRelationSelect()})
+  work_item:work_items(id, work_item_number, title, type, slug, ${projectRelationSelect()})
 `;
 
 /**
@@ -54,11 +55,30 @@ export async function listCommentsFromSupabase(
     'Failed to retrieve comments list'
   );
 
-  return (data ?? []) as unknown as CommentItem[];
+  return ((data ?? []) as unknown as CommentItem[]).map((item) => {
+    if (!item.work_item) {
+      return item;
+    }
+    const workItemKey = formatWorkItemKey(
+      item.work_item.project?.key,
+      item.work_item.work_item_number
+    );
+    if (workItemKey === null) {
+      return item;
+    }
+    return {
+      ...item,
+      work_item: {
+        ...item.work_item,
+        work_item_key: workItemKey,
+        key: workItemKey,
+      },
+    };
+  });
 }
 
 const COMMENT_WORK_ITEM_OPTION_SELECT = `
-  id, title, slug, type, project_id, pm_external, priority, description,
+  id, work_item_number, title, slug, type, project_id, pm_external, priority, description,
   ${projectRelationSelect()},
   ${WORK_ITEM_ASSIGNEE_POSTGREST_SELECT}
 `;

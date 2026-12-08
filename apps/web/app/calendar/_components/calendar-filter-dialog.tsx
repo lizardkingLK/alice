@@ -2,15 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { ALL_OPTION } from '@/app/_shared/values';
-import {
-  applyProjectFilterToSearchParams,
-  buildSprintFilterOptionsForQuery,
-} from '@/app/board/_services/board.defaults.shared';
+import { buildSprintFilterOptionsForQuery } from '@/app/board/_services/board.defaults.shared';
 import type { BoardDefaultsPreference } from '@/app/board/_helpers/board-defaults-storage';
-import {
-  resolvePreferenceFromFilterDraft,
-  type WorkspaceDefaultsSaveIntent,
-} from '@/app/board/_helpers/workspace-defaults-shared';
 import type { Project } from '@/app/projects/_services/projects.mutations.client';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import type { User } from '@/app/users/_services/users.mutations.client';
@@ -51,7 +44,6 @@ type CalendarFilterDialogProps = {
 };
 
 const CALENDAR_FILTER_FIELDS = [
-  { id: 'project', label: 'Project', searchPlaceholder: 'Search projects' },
   { id: 'sprint', label: 'Sprint', searchPlaceholder: 'Search sprints' },
   { id: 'assignee', label: 'Assignee', searchPlaceholder: 'Search assignees' },
   { id: 'type', label: 'Type', searchPlaceholder: 'Search types' },
@@ -62,30 +54,10 @@ const CALENDAR_FILTER_FIELDS = [
 type CalendarFilterFieldId = (typeof CALENDAR_FILTER_FIELDS)[number]['id'];
 
 const ALL_LABELS: Record<CalendarFilterFieldId, string> = {
-  project: 'All projects',
   sprint: 'All sprints',
   assignee: 'All assignees',
   type: 'All types',
 };
-
-function draftWithProjectChange(
-  draft: CalendarFilterDraft,
-  nextProject: string,
-  sprints: readonly Sprint[]
-): CalendarFilterDraft {
-  const params = new URLSearchParams();
-  applyProjectFilterToSearchParams(params, {
-    nextProject,
-    sprints,
-    allValue: QUERY_FILTER_ALL_VALUE,
-    pageMode: 'delete',
-  });
-  return {
-    ...draft,
-    project: nextProject,
-    sprint: params.get('sprint') ?? QUERY_FILTER_ALL_VALUE,
-  };
-}
 
 export function CalendarFilterDialog({
   projects,
@@ -98,7 +70,6 @@ export function CalendarFilterDialog({
   allowAllFilters,
   hasActiveFilters,
   onApplyFilters,
-  onSaveWorkspaceDefaults,
 }: Readonly<CalendarFilterDialogProps>) {
   const userId = useSoftInvalidateUserId();
   const [open, setOpen] = useState(false);
@@ -109,10 +80,8 @@ export function CalendarFilterDialog({
     type: typeValue,
   });
   const [activeFieldId, setActiveFieldId] =
-    useState<CalendarFilterFieldId>('project');
+    useState<CalendarFilterFieldId>('sprint');
   const [optionSearch, setOptionSearch] = useState('');
-  const [defaultsIntent, setDefaultsIntent] =
-    useState<WorkspaceDefaultsSaveIntent | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -125,7 +94,6 @@ export function CalendarFilterDialog({
       type: typeValue,
     });
     setOptionSearch('');
-    setDefaultsIntent(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- open transition only
   }, [open]);
 
@@ -139,11 +107,6 @@ export function CalendarFilterDialog({
 
   const options: FilterDialogOption[] = useMemo(() => {
     switch (activeFieldId) {
-      case 'project':
-        return projects.map((project) => ({
-          value: project.id,
-          label: project.name,
-        }));
       case 'sprint':
         return buildSprintFilterOptionsForQuery(
           sprints,
@@ -176,21 +139,11 @@ export function CalendarFilterDialog({
     activeFieldId === 'assignee' || activeFieldId === 'type' || allowAllFilters;
 
   const applySelection = (value: string) => {
-    if (activeFieldId === 'project') {
-      setDraft((current) => draftWithProjectChange(current, value, sprints));
-      return;
-    }
     setDraft((current) => ({ ...current, [activeFieldId]: value }));
   };
 
   const clearActiveField = () => {
     if (!showAllOption) {
-      return;
-    }
-    if (activeFieldId === 'project') {
-      setDraft((current) =>
-        draftWithProjectChange(current, QUERY_FILTER_ALL_VALUE, sprints)
-      );
       return;
     }
     const clearValue =
@@ -201,7 +154,7 @@ export function CalendarFilterDialog({
   };
 
   const emptyDraft = (): CalendarFilterDraft => ({
-    project: allowAllFilters ? QUERY_FILTER_ALL_VALUE : draft.project,
+    project: draft.project,
     sprint: allowAllFilters ? QUERY_FILTER_ALL_VALUE : draft.sprint,
     assignee: ALL_OPTION,
     type: ALL_OPTION,
@@ -220,39 +173,10 @@ export function CalendarFilterDialog({
       onClearAll={() => setDraft(emptyDraft())}
       onClearActiveField={showAllOption ? clearActiveField : undefined}
       onOkay={() => {
-        if (defaultsIntent && onSaveWorkspaceDefaults) {
-          onSaveWorkspaceDefaults(
-            resolvePreferenceFromFilterDraft({
-              intent: defaultsIntent,
-              projectValue: draft.project,
-              sprintValue: draft.sprint,
-              allValue: QUERY_FILTER_ALL_VALUE,
-              projects,
-              sprints,
-            })
-          );
-        }
         onApplyFilters(draft);
         setOpen(false);
       }}
       footerCountLabel={`${filteredOptions.length + (showAllOption ? 1 : 0)} of ${filteredOptions.length + (showAllOption ? 1 : 0)}`}
-      setAsDefault={
-        activeFieldId === 'project' || activeFieldId === 'sprint'
-          ? {
-              visible: true,
-              checked: defaultsIntent === activeFieldId,
-              onCheckedChange: (checked) => {
-                if (!checked) {
-                  setDefaultsIntent(null);
-                  return;
-                }
-                setDefaultsIntent(
-                  activeFieldId === 'sprint' ? 'sprint' : 'project'
-                );
-              },
-            }
-          : undefined
-      }
     >
       <FilterOptionsChecklistPane
         fieldId={activeField.id}

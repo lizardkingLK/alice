@@ -56,6 +56,8 @@ describe('Step5Team member search', () => {
         setTeamTechStack={vi.fn()}
         teamMemberIds={[]}
         setTeamMemberIds={vi.fn()}
+        inviteEmails={[]}
+        setInviteEmails={vi.fn()}
       />
     );
 

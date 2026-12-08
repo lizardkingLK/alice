@@ -4,6 +4,7 @@ import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { BoardData } from '@/app/board/_components/board-data';
 import { BoardPageSkeleton } from '@/app/board/_components/board-page-skeleton';
 import { redirectLegacyGlobalFilterQuery } from '@/app/board/_helpers/redirect-legacy-filter-query';
+import { parseExplicitProjectScope } from '@/lib/projects/resolve-global-project';
 import type { RawSearchParams } from '@/lib/search-params';
 
 export const metadata: Metadata = {
@@ -30,10 +31,18 @@ export default async function BoardPage({
     searchParams: resolvedSearchParams,
   });
 
+  const rawProject = Array.isArray(resolvedSearchParams.project)
+    ? resolvedSearchParams.project[0]
+    : resolvedSearchParams.project;
+  const explicitProjectScope = parseExplicitProjectScope({
+    projectId: rawProject,
+  });
+
   return (
     <DashboardShell
       description="Track progress, update task statuses, and organize work-items in real-time."
       breadcrumbOverrides={[...BOARD_BREADCRUMBS]}
+      explicitProjectScope={explicitProjectScope}
       contentScrollable={false}
     >
       <Suspense fallback={<BoardPageSkeleton />}>

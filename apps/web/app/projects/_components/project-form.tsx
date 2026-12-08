@@ -240,6 +240,9 @@ function validateMembersStep({
     projectMemberIds.includes(user.id)
   );
   const owner = selectedUsers.find((user) => user.id === selectedOwnerId);
+  if (owner && !isProductUsableUser(owner)) {
+    return 'Project owner must finish signup before they can own the project.';
+  }
   if (owner?.role !== 'manager') {
     return 'Project owner must be a manager.';
   }
@@ -995,7 +998,16 @@ function getRestoredPeople(
   hasUnavailablePeople: boolean;
 } {
   const usableUsers = users.filter(isProductUsableUser);
-  const usableUserIds = new Set(usableUsers.map((user) => user.id));
+  const assignableUserIds = new Set(
+    users
+      .filter(
+        (user) =>
+          user.active &&
+          (user.membership_status === 'pending' ||
+            user.membership_status === 'active')
+      )
+      .map((user) => user.id)
+  );
   const managerIds = new Set(
     usableUsers
       .filter((user) => user.role === 'admin' || user.role === 'manager')
@@ -1004,7 +1016,7 @@ function getRestoredPeople(
   const projectMemberIds = [
     ...new Set(
       draft.team.projectMemberIds.filter((memberId) =>
-        usableUserIds.has(memberId)
+        assignableUserIds.has(memberId)
       )
     ),
   ];
@@ -1023,7 +1035,9 @@ function getRestoredPeople(
     : '';
   const teamMemberIds = [
     ...new Set(
-      draft.team.teamMemberIds.filter((memberId) => usableUserIds.has(memberId))
+      draft.team.teamMemberIds.filter((memberId) =>
+        assignableUserIds.has(memberId)
+      )
     ),
   ];
 
@@ -1384,6 +1398,7 @@ export function ProjectForm({
   const [teamManagerId, setTeamManagerId] = useState('');
   const [teamTechStack, setTeamTechStack] = useState('');
   const [teamMemberIds, setTeamMemberIds] = useState<string[]>([]);
+  const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [projectMemberIds, setProjectMemberIds] = useState<string[]>(() =>
     projectToEdit?.owner_id ? [projectToEdit.owner_id] : []
   );
@@ -1836,6 +1851,12 @@ export function ProjectForm({
       pendingFields,
     });
     if (result) {
+      invalidateProjectDropdownCache().catch((cacheError: unknown) => {
+        console.warn(
+          'warn. failed to invalidate project dropdown cache after update:',
+          cacheError
+        );
+      });
       setMessage(`Project "${result.name}" updated.`);
       onProjectUpdated?.(result as Project);
     }
@@ -1979,6 +2000,7 @@ export function ProjectForm({
       ...(extraMemberIds && extraMemberIds.length > 0
         ? { member_ids: extraMemberIds }
         : {}),
+      ...(inviteEmails.length > 0 ? { invite_emails: inviteEmails } : {}),
       ...resolveInitialSprintInput(),
       ...resolveInitialTeamInput(),
       ...resolveIntegrationBindingsInput(),
@@ -2184,6 +2206,8 @@ export function ProjectForm({
               setTeamTechStack,
               teamMemberIds,
               setTeamMemberIds,
+              inviteEmails,
+              setInviteEmails,
             },
           }}
         />

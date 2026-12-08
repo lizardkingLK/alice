@@ -45,20 +45,32 @@ export function useBacklogProjectDefaults({
     [lockedProjectId]
   );
 
-  const { savedPreference, saveDefaults, consumeBootstrap } =
-    useWorkspaceDefaultsSession({
-      userId,
-      projects,
-      sprints,
-    });
+  const { savedPreference, saveDefaults } = useWorkspaceDefaultsSession({
+    userId,
+    projects,
+    sprints,
+  });
 
+  // Keep project filter synced with server-resolved/locked project scope
+  // rather than overriding it from legacy localStorage project defaults.
+  // Preserve valid sprint selections when sprint data refreshes.
   useEffect(() => {
-    const boot = consumeBootstrap();
-    if (!boot) {
-      return;
-    }
-    applyPreferenceFilters(boot.preference);
-  }, [applyPreferenceFilters, consumeBootstrap]);
+    const nextProject = lockedProjectId ?? 'all';
+    setProjectFilter(nextProject);
+    setSprintFilter((currentSprint) => {
+      if (!currentSprint) {
+        return '';
+      }
+      const sprint = sprints.find((entry) => entry.id === currentSprint);
+      if (!sprint) {
+        return '';
+      }
+      if (nextProject !== 'all' && sprint.project?.id !== nextProject) {
+        return '';
+      }
+      return currentSprint;
+    });
+  }, [lockedProjectId, sprints]);
 
   const updateProjectFilter = useCallback(
     (nextProjectFilter: string, nextSprintFilter?: string) => {

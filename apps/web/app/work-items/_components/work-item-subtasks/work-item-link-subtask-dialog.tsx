@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from '@repo/ui/components/ui/sonner';
-import { delay, toShortId } from '@/app/_shared/utility';
+import { delay } from '@/app/_shared/utility';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { WorkItemActionDialog } from '@/app/work-items/_components/work-item-details/work-item-action-dialog';
 import { FormStatusAlerts } from '@/app/work-items/_components/work-item-form/work-item-form-alerts';
 import { patchWorkItemParentId } from '@/app/work-items/_helpers/patch-work-item-parent';
@@ -130,10 +131,13 @@ export function WorkItemLinkSubtaskDialog({
             onValueChange={setSelectedId}
             disabled={isPending}
             placeholder={`Search ${childType}…`}
-            options={candidates.map((item) => ({
-              value: item.id,
-              label: `${toShortId(item.id)} — ${item.title}`,
-            }))}
+            options={candidates.map((item) => {
+              const itemKey = resolveWorkItemDisplayKey(item);
+              return {
+                value: item.id,
+                label: itemKey ? `${itemKey} — ${item.title}` : item.title,
+              };
+            })}
             emptyText={`No matching ${childType} items.`}
           />
         )}

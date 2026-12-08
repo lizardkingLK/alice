@@ -9,6 +9,8 @@ export type HomeLaunchpadProject = {
 
 export type HomeLaunchpadWorkItem = {
   readonly id: string;
+  readonly workItemNumber?: number;
+  readonly workItemKey?: string | null;
   readonly title: string;
   readonly slug: string | null;
   readonly status: Tables<'work_items'>['status'];

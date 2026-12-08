@@ -4,6 +4,7 @@ import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { WorkItemsData } from '@/app/work-items/_components/work-items-data';
 import { RegistryPageSkeleton } from '@/components/registry-page-skeleton';
 import { resolveGlobalFilterPath } from '@/app/board/_helpers/resolve-global-filter-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { globalMemberHref } from '@/app/projects/_helpers/project-tree-links';
 import { getDbUser } from '@/lib/auth';
 import { buildLoginPath } from '@/lib/auth-redirect';
@@ -28,12 +29,21 @@ export default async function MemberProjectFilterPage({
 
   const { projectKey: rawProjectKey } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectId, projectKey, injectedSearchParams } =
-    await resolveGlobalFilterPath({
-      area: 'member',
-      rawProjectKey,
-      searchParams: resolvedSearchParams,
-    });
+  const resolved = await resolveGlobalFilterPath({
+    area: 'member',
+    rawProjectKey,
+    searchParams: resolvedSearchParams,
+  });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description={MEMBER_PAGE_DESCRIPTION}
+        parentLabel="My Work"
+        parentHref="/member"
+      />
+    );
+  }
+  const { projectId, projectKey, injectedSearchParams } = resolved;
 
   return (
     <DashboardShell
@@ -46,6 +56,8 @@ export default async function MemberProjectFilterPage({
           url: globalMemberHref({ projectKey }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >
       <Suspense fallback={<RegistryPageSkeleton {...MEMBER_PAGE_SKELETON} />}>
         <WorkItemsData

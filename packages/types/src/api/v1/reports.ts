@@ -115,6 +115,8 @@ export type GenerateReportRequest = Omit<
 
 export const dailyReportWorkItemSchema = z.object({
   id: z.string().min(1),
+  work_item_number: z.number().int().positive().optional(),
+  work_item_key: z.string().nullable().optional(),
   title: z.string(),
   type: z.string().trim().min(1),
   priority: z.enum(WORK_ITEM_PRIORITIES),
