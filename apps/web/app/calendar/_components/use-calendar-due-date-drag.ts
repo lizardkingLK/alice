@@ -45,6 +45,8 @@ type UseCalendarDueDateDragOptions = {
   readonly userId: string | null;
   /** When set, filters the realtime channel to that project. */
   readonly projectId?: string | null;
+  /** True only when the validated global project scope is intentionally All Projects. */
+  readonly allowUnscopedAll?: boolean;
   readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   /** Resolve items that may live outside the scheduled month cache (unscheduled). */
   // eslint-disable-next-line no-unused-vars -- resolve callback
@@ -64,6 +66,7 @@ export function useCalendarDueDateDrag({
   setItemToEdit,
   userId,
   projectId = null,
+  allowUnscopedAll = false,
   resolveProjectKey,
   resolveWorkItem,
   onItemScheduled,
@@ -297,7 +300,8 @@ export function useCalendarDueDateDrag({
   useWorkItemsRealtime({
     enabled: Boolean(userId),
     channelPrefix: 'calendar-work-items',
-    projectId: projectId || null,
+    projectId,
+    allowUnscopedAll,
     resolveProjectKey,
     onRow: applyDueDateRow,
   });

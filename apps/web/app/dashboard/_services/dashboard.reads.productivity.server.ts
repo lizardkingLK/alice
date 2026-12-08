@@ -7,9 +7,11 @@ import { getDocsIndex } from '@/app/docs/_lib/docs';
 import { resolveOverviewChatAgentsBootstrap } from '@/app/chat/_services/chat-agents.reads.server';
 import { listChatModelsForChat } from '@/app/chat/_services/chat-models.reads.server';
 import {
+  MY_WORK_WIP_LIMIT,
   getAssignedCompletion,
   listAssignedWipItems,
   listUnreadNotifications,
+  type MyWorkProjectScope,
 } from '@/app/dashboard/_services/my-work-snapshot.reads.server';
 import { safeServerFetch } from '@/lib/safe-server-fetch';
 import type {
@@ -62,15 +64,35 @@ async function countAssigned(
 }
 
 export async function getMyWorkOverviewStats(
-  userId: string
+  userId: string,
+  projectScope?: MyWorkProjectScope
 ): Promise<MyWorkOverviewStats> {
+  if (!projectScope?.projectId && projectScope?.projectIds?.length === 0) {
+    return { assignedOpen: 0, pendingStories: 0, inProgress: 0 };
+  }
+
+  let scopeFilters: {
+    readonly projectId?: string;
+    readonly projectIds?: string[];
+  } = {};
+  if (projectScope?.projectId) {
+    scopeFilters = { projectId: projectScope.projectId };
+  } else if (projectScope?.projectIds) {
+    scopeFilters = { projectIds: [...projectScope.projectIds] };
+  }
+
   const [assignedOpen, pendingStories, inProgress] = await Promise.all([
-    countAssigned(userId, { excludeStatuses: OPEN_EXCLUDES }),
     countAssigned(userId, {
+      ...scopeFilters,
+      excludeStatuses: OPEN_EXCLUDES,
+    }),
+    countAssigned(userId, {
+      ...scopeFilters,
       type: 'Story',
       excludeStatuses: OPEN_EXCLUDES,
     }),
     countAssigned(userId, {
+      ...scopeFilters,
       excludeStatuses: IN_PROGRESS_ONLY_EXCLUDES,
     }),
   ]);
@@ -84,12 +106,24 @@ export type GetProductivityDashboardBootstrapOptions = {
    * here to avoid a second `getAccessibleProjectList` round trip.
    */
   readonly projects?: Awaited<ReturnType<typeof getAccessibleProjectList>>;
+  /** Effective global project selection (`null` = All Projects). */
+  readonly projectId?: string | null;
+  /** Authorized active project IDs used when scoping All Projects. */
+  readonly projectIds?: readonly string[];
 };
 
 export async function getProductivityDashboardBootstrap(
   userId: string,
   options?: GetProductivityDashboardBootstrapOptions
 ): Promise<ProductivityDashboardBootstrap> {
+  const projectScope: MyWorkProjectScope | undefined =
+    options?.projectId !== undefined || options?.projectIds !== undefined
+      ? {
+          projectId: options.projectId,
+          projectIds: options.projectIds,
+        }
+      : undefined;
+
   const [
     myWork,
     projects,
@@ -100,7 +134,7 @@ export async function getProductivityDashboardBootstrap(
     chatModels,
     chatAgentsBootstrap,
   ] = await Promise.all([
-    getMyWorkOverviewStats(userId),
+    getMyWorkOverviewStats(userId, projectScope),
     options?.projects
       ? Promise.resolve(options.projects)
       : safeServerFetch(
@@ -114,7 +148,7 @@ export async function getProductivityDashboardBootstrap(
       'fetch docs for productivity dashboard'
     ),
     safeServerFetch(
-      listAssignedWipItems(userId),
+      listAssignedWipItems(userId, MY_WORK_WIP_LIMIT, projectScope),
       [],
       'fetch WIP for productivity dashboard'
     ),
@@ -124,7 +158,7 @@ export async function getProductivityDashboardBootstrap(
       'fetch notifications for productivity dashboard'
     ),
     safeServerFetch(
-      getAssignedCompletion(userId),
+      getAssignedCompletion(userId, projectScope),
       { doneCount: 0, totalCount: 0, percent: 0 },
       'fetch completion for productivity dashboard'
     ),
@@ -141,12 +175,15 @@ export async function getProductivityDashboardBootstrap(
   ]);
 
   const active = filterActiveProjects(projects);
+  const scopedProjects = options?.projectId
+    ? active.filter((project) => project.id === options.projectId)
+    : active;
   const docs = docsIndex.filter((entry) => entry.audience === 'user-guide');
   const hasModels = chatModels.length > 0;
 
   return {
     myWork,
-    projects: active.map((project) => ({
+    projects: scopedProjects.map((project) => ({
       id: project.id,
       name: project.name,
       key: project.key ?? null,

@@ -78,6 +78,7 @@ type UseBoardStatusMovesOptions = {
   readonly userId: string | null;
   readonly syncPrefs: BoardSyncPrefs;
   readonly realtimeProjectId: string | null;
+  readonly allowUnscopedRealtime?: boolean;
   readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   readonly setStatusError: Dispatch<SetStateAction<string | null>>;
   readonly transitionAuthRules?: readonly BoardTransitionAuthRule[];
@@ -99,6 +100,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
     userId,
     syncPrefs,
     realtimeProjectId,
+    allowUnscopedRealtime = false,
     resolveProjectKey,
     setStatusError,
     transitionAuthRules = [],
@@ -317,6 +319,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
     enabled: Boolean(userId),
     prefs: syncPrefs,
     projectId: realtimeProjectId,
+    allowUnscopedAll: allowUnscopedRealtime,
     resolveProjectKey,
     onRow: (row) => {
       applyPlacementRow(row);

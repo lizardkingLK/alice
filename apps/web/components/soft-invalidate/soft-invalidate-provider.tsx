@@ -156,6 +156,8 @@ export function SoftInvalidateProvider({
 
   const baselineRoleRef = useRef<string | null>(initialRole);
   const projectBaselineRef = useRef<SoftInvalidateProjectBaseline | null>(null);
+  const watchedProjectIdRef = useRef<string | null>(null);
+  const baselineRequestSeqRef = useRef(0);
   const watchesRef = useRef(new Map<string, ProjectWatchEntry>());
   const holdCountRef = useRef(0);
   const autoRefreshRequestedRef = useRef(false);
@@ -192,11 +194,13 @@ export function SoftInvalidateProvider({
 
   const applyWatchReconcile = useCallback(() => {
     const next = reconcileWatches(watchesRef.current);
+    if (next.projectId !== watchedProjectIdRef.current) {
+      watchedProjectIdRef.current = next.projectId;
+      projectBaselineRef.current = null;
+      baselineRequestSeqRef.current += 1;
+    }
     setWatchedProjectId(next.projectId);
     setAutoRefreshRequested(next.autoRefresh);
-    if (!next.projectId) {
-      projectBaselineRef.current = null;
-    }
   }, []);
 
   const addProjectWatch = useCallback(
@@ -250,15 +254,26 @@ export function SoftInvalidateProvider({
   }, []);
 
   useEffect(() => {
+    watchedProjectIdRef.current = watchedProjectId;
+    projectBaselineRef.current = null;
+    const requestSeq = ++baselineRequestSeqRef.current;
+
     if (!watchedProjectId) {
-      projectBaselineRef.current = null;
       return;
     }
 
     let cancelled = false;
-    fetchProjectBaseline(watchedProjectId)
+    const targetProjectId = watchedProjectId;
+    fetchProjectBaseline(targetProjectId)
       .then((baseline) => {
-        if (!cancelled && baseline) {
+        if (
+          cancelled ||
+          watchedProjectIdRef.current !== targetProjectId ||
+          baselineRequestSeqRef.current !== requestSeq
+        ) {
+          return;
+        }
+        if (baseline) {
           projectBaselineRef.current = baseline;
         }
       })
@@ -304,7 +319,12 @@ export function SoftInvalidateProvider({
     onChange: (payload) => {
       const row = payload.new;
       const baseline = projectBaselineRef.current;
-      if (!row || !baseline) {
+      if (
+        !row ||
+        !baseline ||
+        !watchedProjectId ||
+        (row.id && row.id !== watchedProjectId)
+      ) {
         return;
       }
       const result = applyProjectWorkflowUpdate({
@@ -362,15 +382,20 @@ export function SoftInvalidateProvider({
           console.warn('warn. soft-invalidate role focus check failed:', error);
         });
 
-      const projectId = watchedProjectId;
+      const projectId = watchedProjectIdRef.current;
       const baseline = projectBaselineRef.current;
       if (!projectId || !baseline) {
         return;
       }
 
+      const requestSeq = ++baselineRequestSeqRef.current;
       fetchProjectBaseline(projectId)
         .then((next) => {
-          if (!next) {
+          if (
+            !next ||
+            watchedProjectIdRef.current !== projectId ||
+            baselineRequestSeqRef.current !== requestSeq
+          ) {
             return;
           }
           const focusChange = evaluateProjectBaselineFocusChange(

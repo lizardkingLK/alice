@@ -34,7 +34,6 @@ import {
 import { WorkItemsTableToolbar } from '@/app/work-items/_components/work-item-table/work-items-table-toolbar';
 import { WorkItemsSearchResultsPanel } from '@/app/work-items/_components/work-item-registry/work-items-search-results-panel';
 import type { DisplayRow } from '@/app/work-items/_components/work-item-table/work-items-table-types';
-import { useBoardDefaultsBootstrap } from '@/app/board/_hooks/use-board-defaults-bootstrap';
 import {
   buildGlobalFilterHref,
   projectKeyForId,
@@ -101,7 +100,6 @@ export default function WorkItemsTable({
   currentUserId,
   currentUserRole = 'member',
   tab = 'active',
-  needsClientBootstrap = false,
   initialColumnVisibility,
   columnVisibilityHasCookie = true,
 }: Readonly<WorkItemsTableProps>) {
@@ -189,22 +187,6 @@ export default function WorkItemsTable({
     [currentUserId, isProjectLocked]
   );
 
-  // Workspace defaults belong on /work-items (and board/backlog), not My Work
-  // (/member) or project-embedded lists — bootstrap would rewrite the URL.
-  const showWorkspaceDefaults =
-    Boolean(currentUserId) && !isProjectLocked && !isAssigneeLocked;
-
-  const boardDefaults = useBoardDefaultsBootstrap({
-    userId: showWorkspaceDefaults ? (currentUserId ?? null) : null,
-    basePath: '/work-items',
-    needsClientBootstrap: showWorkspaceDefaults && needsClientBootstrap,
-    projectFilter,
-    sprintFilter,
-    projects,
-    sprints,
-  });
-  const { saveDefaults } = boardDefaults;
-
   const listDescription = resolveWorkItemsListDescription({
     isAssigneeLocked,
     isProjectLocked,
@@ -219,15 +201,32 @@ export default function WorkItemsTable({
         router.push(query ? `${pathname}?${query}` : pathname);
         return;
       }
+      const nextProjectKey = projectKeyForId(projects, params.get('project'));
+      const preserveExplicitAll =
+        !nextProjectKey &&
+        (params.get('project') === projectAllValue ||
+          searchParams.get('project') === projectAllValue);
       const href = buildGlobalFilterHref({
-        area: 'work-items',
-        projectKey: projectKeyForId(projects, params.get('project')),
-        sprintSlug: sprintSlugForId(sprints, params.get('sprint')),
+        area: isAssigneeLocked ? 'member' : 'work-items',
+        projectKey: nextProjectKey,
+        sprintSlug: isAssigneeLocked
+          ? null
+          : sprintSlugForId(sprints, params.get('sprint')),
         searchParams: params,
+        preserveExplicitAll,
       });
       router.push(href);
     },
-    [isProjectLocked, pathname, projects, router, sprints]
+    [
+      isAssigneeLocked,
+      isProjectLocked,
+      pathname,
+      projectAllValue,
+      projects,
+      router,
+      searchParams,
+      sprints,
+    ]
   );
 
   const seedEntityFiltersFromLocalState = useCallback(
@@ -298,10 +297,15 @@ export default function WorkItemsTable({
     [pathname, router, searchParams]
   );
 
+  const sprintFilterActive = Boolean(
+    sprintQuery.value && sprintQuery.value !== sprintQuery.allValue
+  );
+
   const hasActiveFilters = hasActiveWorkItemFilters({
     searchParams,
     isProjectLocked,
     isAssigneeLocked,
+    sprintFilterActive,
   });
 
   const activeLabels = useMemo(
@@ -310,23 +314,13 @@ export default function WorkItemsTable({
   );
 
   const appliedFilterItems = useMemo(() => {
-    const projectActive =
-      !isProjectLocked &&
-      Boolean(projectQuery.value && projectQuery.value !== projectAllValue);
     const sprintActive = Boolean(
       sprintQuery.value && sprintQuery.value !== sprintQuery.allValue
     );
 
     return buildAppliedFilterBadgeItems({
       search: searchParams.get('search')?.trim() || null,
-      project: projectActive
-        ? {
-            id: projectQuery.value,
-            name:
-              projects.find((project) => project.id === projectQuery.value)
-                ?.name ?? projectQuery.value,
-          }
-        : null,
+      project: null,
       sprint: sprintActive
         ? {
             id: sprintQuery.value,
@@ -361,11 +355,7 @@ export default function WorkItemsTable({
     assigneeQuery.allValue,
     assigneeQuery.value,
     isAssigneeLocked,
-    isProjectLocked,
-    projectAllValue,
     projectMembers,
-    projectQuery.value,
-    projects,
     searchParams,
     sprintQuery.allValue,
     sprintQuery.value,
@@ -492,17 +482,25 @@ export default function WorkItemsTable({
 
   const handleClearFilters = () => {
     setSearchQuery('');
-    setProjectFilterValue(projectAllValue);
     setSprintFilterValue(sprintQuery.allValue);
     typeQuery.setValue(typeQuery.allValue);
     assigneeQuery.setValue(assigneeQuery.allValue);
     labelsQuery.setValue(labelsQuery.allValue);
+    let activeProjectId: string | undefined;
+    if (isProjectLocked) {
+      activeProjectId = lockedProjectId;
+    } else if (projectQuery.value && projectQuery.value !== projectAllValue) {
+      activeProjectId = projectQuery.value;
+    }
     const next = buildClearedWorkItemFilterParams({
       searchParams,
       listView,
-      lockedProjectId: isProjectLocked ? lockedProjectId : undefined,
+      lockedProjectId: activeProjectId,
       lockedAssigneeId: isAssigneeLocked ? lockedAssigneeId : undefined,
     });
+    if (!activeProjectId && searchParams.get('project') === projectAllValue) {
+      next.set('project', projectAllValue);
+    }
     pushWorkItemGlobalHref(next);
   };
 
@@ -682,6 +680,7 @@ export default function WorkItemsTable({
         onSearchChange={setSearchQuery}
         onClearSearch={handleClearSearch}
         isProjectLocked={isProjectLocked}
+        hideProjectFilter
         isAssigneeLocked={isAssigneeLocked}
         listView={listView}
         tab={tab}
@@ -700,9 +699,6 @@ export default function WorkItemsTable({
         columnVisibility={columnVisibility}
         onApplyColumnVisibility={handleApplyColumnVisibility}
         columnsHydrated={columnsHydrated}
-        onSaveWorkspaceDefaults={
-          showWorkspaceDefaults ? saveDefaults : undefined
-        }
         hasActiveFilters={hasActiveFilters}
         appliedFilterItems={appliedFilterItems}
         onRemoveAppliedFilter={handleRemoveAppliedFilter}

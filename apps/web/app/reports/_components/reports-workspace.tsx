@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type {
   GenerateReportRequest,
@@ -57,6 +57,8 @@ export type ReportSprintOption = {
 type ReportsWorkspaceProps = {
   readonly projects: readonly ReportProjectOption[];
   readonly sprints: readonly ReportSprintOption[];
+  /** Effective global project selection used as default when no explicit URL override exists. */
+  readonly defaultProjectId?: string | null;
 };
 
 const TIMEZONE_SUGGESTIONS = [
@@ -188,21 +190,37 @@ function retainSprintsForProjects(
   return sprintIds.filter((sprintId) => visibleSprintIds.has(sprintId));
 }
 
-export function ReportsWorkspace({ projects, sprints }: ReportsWorkspaceProps) {
+export function ReportsWorkspace({
+  projects,
+  sprints,
+  defaultProjectId = null,
+}: ReportsWorkspaceProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const hasExplicitUrlProjects = Boolean(searchParams.get('projects')?.trim());
+  const hasExplicitProjectOverrideRef = useRef(hasExplicitUrlProjects);
+  const prevDefaultProjectIdRef = useRef<string | null>(defaultProjectId);
+
   const [config, setConfig] = useState<ReportUrlState>(() => {
+    const allowedProjectIds = projects.map((project) => project.id);
     const parsed = parseReportUrlState(searchParams, {
       browserTimezone: 'UTC',
-      projectIds: projects.map((project) => project.id),
+      projectIds: allowedProjectIds,
       sprintIds: sprints.map((sprint) => sprint.id),
     });
+    const seededProjectIds =
+      !hasExplicitUrlProjects &&
+      defaultProjectId &&
+      allowedProjectIds.includes(defaultProjectId)
+        ? [defaultProjectId]
+        : parsed.projectIds;
     return {
       ...parsed,
+      projectIds: seededProjectIds,
       sprintIds: retainSprintsForProjects(
         parsed.sprintIds,
-        parsed.projectIds,
+        seededProjectIds,
         sprints
       ),
     };
@@ -211,6 +229,34 @@ export function ReportsWorkspace({ projects, sprints }: ReportsWorkspaceProps) {
   const [report, setReport] = useState<GenerateReportResponse | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Follow global project changes after router.refresh() unless the user has
+  // explicitly overridden projects via URL or checkbox toggles.
+  useEffect(() => {
+    if (prevDefaultProjectIdRef.current === defaultProjectId) {
+      return;
+    }
+    prevDefaultProjectIdRef.current = defaultProjectId;
+    if (hasExplicitProjectOverrideRef.current) {
+      return;
+    }
+    const allowedIds = new Set(projects.map((project) => project.id));
+    const nextProjectIds =
+      defaultProjectId && allowedIds.has(defaultProjectId)
+        ? [defaultProjectId]
+        : [];
+    setConfig((current) => ({
+      ...current,
+      projectIds: nextProjectIds,
+      sprintIds: retainSprintsForProjects(
+        current.sprintIds,
+        nextProjectIds,
+        sprints
+      ),
+    }));
+    setReport(null);
+    setError(null);
+  }, [defaultProjectId, projects, sprints]);
 
   const visibleSprints = useMemo(() => {
     if (config.projectIds.length === 0) {
@@ -404,7 +450,8 @@ export function ReportsWorkspace({ projects, sprints }: ReportsWorkspaceProps) {
                   label: `${project.name} (${project.key})`,
                 }))}
                 selectedIds={config.projectIds}
-                onChange={(id, checked) =>
+                onChange={(id, checked) => {
+                  hasExplicitProjectOverrideRef.current = true;
                   updateConfig((current) => {
                     const projectIds = toggleId(
                       current.projectIds,
@@ -420,8 +467,8 @@ export function ReportsWorkspace({ projects, sprints }: ReportsWorkspaceProps) {
                         sprints
                       ),
                     };
-                  })
-                }
+                  });
+                }}
               />
 
               <FilterList

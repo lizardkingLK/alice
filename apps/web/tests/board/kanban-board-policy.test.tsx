@@ -32,7 +32,24 @@ vi.mock(
 );
 vi.mock(
   '@/app/work-items/_components/work-item-form/work-item-form-dialog',
-  () => import('../mocks/kanban-board-deps')
+  () => ({
+    WorkItemFormDialog: ({
+      open,
+      title,
+      projects,
+    }: {
+      open: boolean;
+      title: string;
+      projects: Array<{ key: string }>;
+    }) =>
+      open ? (
+        <div role="dialog" aria-label={title}>
+          <span data-testid="create-dialog-projects">
+            {projects.map((project) => project.key).join(',')}
+          </span>
+        </div>
+      ) : null,
+  })
 );
 vi.mock(
   '@/app/work-items/_components/work-item-description/work-item-description-view',
@@ -184,6 +201,103 @@ describe('Kanban board policy denial', () => {
       within(screen.getByRole('region', { name: 'Testing' })).getByText(
         'Restricted move'
       )
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Kanban board archived project creation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('opens the Create Work Item dialog with active projects only', () => {
+    render(
+      <TooltipProvider>
+        <KanbanBoard
+          boardColumns={columns}
+          usesCustomBoardConfig
+          initialWorkItems={[]}
+          projects={
+            [
+              {
+                id: 'project-active',
+                key: 'ACTIVE',
+                name: 'Active project',
+                status: 'active',
+                deleted_at: null,
+              },
+              {
+                id: 'project-archived',
+                key: 'ARCHIVED',
+                name: 'Archived project',
+                status: 'archived',
+                deleted_at: null,
+              },
+            ] as never
+          }
+          sprints={[]}
+          projectFilter="all"
+          sprintFilter=""
+          allowAllFilters
+          userId="actor-1"
+          needsClientBootstrap={false}
+        />
+      </TooltipProvider>
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Create work item in New' })
+    );
+
+    expect(
+      within(
+        screen.getByRole('dialog', { name: 'Create Work Item' })
+      ).getByTestId('create-dialog-projects')
+    ).toHaveTextContent(/^ACTIVE$/);
+  });
+
+  it('disables creation while retaining authorized archived project viewing', () => {
+    const archivedItem = {
+      ...item,
+      project_id: 'project-archived',
+      title: 'Archived project item',
+      status: 'New' as const,
+      board_column_id: 'new',
+    };
+
+    render(
+      <TooltipProvider>
+        <KanbanBoard
+          boardColumns={columns}
+          usesCustomBoardConfig
+          initialWorkItems={[archivedItem] as never}
+          projects={
+            [
+              {
+                id: 'project-archived',
+                key: 'ARCHIVED',
+                name: 'Archived project',
+                status: 'archived',
+                deleted_at: null,
+              },
+            ] as never
+          }
+          sprints={[]}
+          projectFilter="project-archived"
+          sprintFilter=""
+          allowAllFilters
+          userId="actor-1"
+          needsClientBootstrap={false}
+        />
+      </TooltipProvider>
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Create work item in New' })
+    ).toBeDisabled();
+    fireEvent.click(screen.getByText('Archived project item'));
+    expect(
+      screen.getByRole('link', { name: /open details/i })
     ).toBeInTheDocument();
   });
 });

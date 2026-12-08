@@ -15,6 +15,7 @@ import { useBacklogLayout } from '@/app/backlog/_components/backlog-layout-menu'
 import { BacklogToolbar } from '@/app/backlog/_components/backlog-toolbar';
 import { useBacklogProjectDefaults } from '@/app/backlog/_hooks/use-backlog-project-defaults';
 import { buildAppliedFilterBadgeItems } from '@/components/applied-filter-badges.model';
+import { useOptionalGlobalProject } from '@/components/projects/global-project-provider';
 import {
   PRIORITY_LABELS,
   type WorkItemPriority,
@@ -190,6 +191,13 @@ export function BacklogWorkspace({
   const [searchQuery, setSearchQuery] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
+
+  // Reset client-side filters when the active/locked project scope changes.
+  useEffect(() => {
+    setSearchQuery('');
+    setAssigneeFilter('all');
+    setPriorityFilter('all');
+  }, [lockedProjectId, projectFilter]);
 
   // Interactive UI state
   const [collapsedSprints, setCollapsedSprints] = useState<
@@ -476,10 +484,15 @@ export function BacklogWorkspace({
 
   usePendingMutationUnload(sprintMoveQueue);
 
+  const globalProject = useOptionalGlobalProject();
+  const allowUnscopedRealtime =
+    !lockedProjectId && (globalProject?.isAllProjects ?? false);
+
   useWorkItemsRealtime({
     enabled: Boolean(currentUserId),
     channelPrefix: 'backlog-work-items',
     projectId: projectFilter !== 'all' ? projectFilter : null,
+    allowUnscopedAll: allowUnscopedRealtime,
     resolveProjectKey: projectKeyById,
     onRow: applySprintRealtimeRow,
   });
@@ -961,10 +974,10 @@ export function BacklogWorkspace({
     }
   };
 
-  // Clear filters
+  // Clear local filters while preserving global project scope.
   const handleClearFilters = () => {
     setSearchQuery('');
-    setProjectFilter('all');
+    setSprintFilter('');
     setAssigneeFilter('all');
     setPriorityFilter('all');
   };
@@ -973,7 +986,6 @@ export function BacklogWorkspace({
     searchQuery ||
     assigneeFilter !== 'all' ||
     priorityFilter !== 'all' ||
-    projectFilter !== 'all' ||
     Boolean(sprintFilter)
   );
 
@@ -981,15 +993,7 @@ export function BacklogWorkspace({
     () =>
       buildAppliedFilterBadgeItems({
         search: searchQuery,
-        project:
-          projectFilter !== 'all'
-            ? {
-                id: projectFilter,
-                name:
-                  projects.find((project) => project.id === projectFilter)
-                    ?.name ?? projectFilter,
-              }
-            : null,
+        project: null,
         sprint: sprintFilter
           ? {
               id: sprintFilter,
@@ -1020,9 +1024,7 @@ export function BacklogWorkspace({
     [
       assigneeFilter,
       priorityFilter,
-      projectFilter,
       projectMembers,
-      projects,
       searchQuery,
       sprintFilter,
       sprintList,
@@ -1041,10 +1043,6 @@ export function BacklogWorkspace({
       }
       if (chipId === 'priority') {
         setPriorityFilter('all');
-        continue;
-      }
-      if (chipId === 'project') {
-        setProjectFilter('all');
         continue;
       }
       if (chipId === 'sprint') {

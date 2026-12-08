@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -26,12 +25,8 @@ import { DashboardWidgetShell } from './dashboard-widget-shell';
 import { ChartViewport } from '@/components/chart-viewport';
 import { StatusDistributionWheel } from '@/components/status-distribution-wheel';
 import { SIDEBAR_LAYOUT_SETTLE_MS } from '@/hooks/use-sidebar-layout-settling';
-import { createClient } from '@/lib/supabase/client';
-import { readBoardDefaults } from '@/app/board/_helpers/board-defaults-storage';
-import { loadSprintBurndownAction } from '@/app/dashboard/_components/actions';
 import {
   burndownScopeFromSprint,
-  selectBurndownSprint,
   type BurndownScopeLabelsModel,
 } from '@/app/dashboard/_helpers/burndown-scope';
 import type { DashboardBurndownBootstrap } from '@/app/dashboard/_services/dashboard.reads.burndown.server';
@@ -148,87 +143,13 @@ function initialBurndownScope(
   return scope;
 }
 
-async function resolvePreferredBurndown(
-  bootstrap: DashboardBurndownBootstrap
-): Promise<{
-  series: BurndownPoint[];
-  estimatedTotal: number;
-  axisRange: BurndownAxisRange;
-  emptyHint: string | null;
-  scope: BurndownScopeLabelsModel;
-}> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const preference = user ? readBoardDefaults(user.id) : null;
-  const selected = selectBurndownSprint(bootstrap.sprints, preference);
-  const scope = burndownScopeFromSprint(selected);
-
-  if (!selected) {
-    return {
-      series: [],
-      estimatedTotal: 0,
-      axisRange: defaultBurndownAxisRange(),
-      emptyHint: BURNDOWN_EMPTY_NO_SPRINT,
-      scope,
-    };
-  }
-
-  if (selected.id === bootstrap.defaultSprintId && bootstrap.burndown) {
-    return {
-      ...applyDashboardBurndownPayload(bootstrap.burndown),
-      scope: {
-        ...scope,
-        sprintName: bootstrap.burndown.sprint.name,
-        sprintId: bootstrap.burndown.sprint.id,
-      },
-    };
-  }
-
-  try {
-    const burndown = await loadSprintBurndownAction(selected.id);
-    if (!burndown) {
-      return {
-        series: [],
-        estimatedTotal: 0,
-        axisRange: defaultBurndownAxisRange(),
-        emptyHint: BURNDOWN_EMPTY_UNAVAILABLE,
-        scope,
-      };
-    }
-    return {
-      ...applyDashboardBurndownPayload(burndown),
-      scope: {
-        ...scope,
-        sprintName: burndown.sprint.name,
-        sprintId: burndown.sprint.id,
-      },
-    };
-  } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to load burndown';
-    const unavailable =
-      message.includes('Failed to fetch work items for burndown') ||
-      message.includes('Failed to fetch work logs for burndown');
-
-    return {
-      series: [],
-      estimatedTotal: 0,
-      axisRange: defaultBurndownAxisRange(),
-      emptyHint: unavailable ? BURNDOWN_EMPTY_UNAVAILABLE : message,
-      scope,
-    };
-  }
-}
-
 type BurndownWidgetProps = {
   readonly bootstrap: DashboardBurndownBootstrap;
 };
 
 function BurndownWidget({ bootstrap }: BurndownWidgetProps) {
   const meta = widgetById['sprint-burndown'];
-  const initial = bootstrap.burndown
+  const resolved = bootstrap.burndown
     ? applyDashboardBurndownPayload(bootstrap.burndown)
     : {
         series: [] as BurndownPoint[],
@@ -238,35 +159,8 @@ function BurndownWidget({ bootstrap }: BurndownWidgetProps) {
           ? BURNDOWN_EMPTY_UNAVAILABLE
           : BURNDOWN_EMPTY_NO_SPRINT,
       };
-  const initialScope = initialBurndownScope(bootstrap);
-
-  const [emptyHint, setEmptyHint] = useState<string | null>(initial.emptyHint);
-  const [series, setSeries] = useState<BurndownPoint[]>(initial.series);
-  const [axisRange, setAxisRange] = useState<BurndownAxisRange>(
-    initial.axisRange
-  );
-  const [estimatedTotal, setEstimatedTotal] = useState(initial.estimatedTotal);
-  const [scope, setScope] = useState<BurndownScopeLabelsModel>(initialScope);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function reconcilePreference() {
-      const next = await resolvePreferredBurndown(bootstrap);
-      if (cancelled) return;
-      setSeries(next.series);
-      setEstimatedTotal(next.estimatedTotal);
-      setAxisRange(next.axisRange);
-      setEmptyHint(next.emptyHint);
-      setScope(next.scope);
-    }
-
-    void reconcilePreference();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [bootstrap]);
+  const scope = initialBurndownScope(bootstrap);
+  const { series, estimatedTotal, axisRange, emptyHint } = resolved;
 
   return (
     <DashboardWidgetShell

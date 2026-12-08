@@ -13,6 +13,11 @@ type UseWorkItemsRealtimeOptions = {
   /** Channel name prefix, e.g. `board-work-items` or `calendar-work-items`. */
   readonly channelPrefix: string;
   readonly projectId: string | null;
+  /**
+   * When false, a `null` `projectId` will not open an unfiltered `:all` channel.
+   * Defaults to `true` for intentional All Projects views; empty strings never subscribe.
+   */
+  readonly allowUnscopedAll?: boolean;
   /** Optional project key lookup used to derive `work_item_key` on flat Realtime rows. */
   readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   // eslint-disable-next-line no-unused-vars -- callback
@@ -34,6 +39,7 @@ export function useWorkItemsRealtime(
     enabled,
     channelPrefix,
     projectId,
+    allowUnscopedAll = true,
     resolveProjectKey,
     onRow,
     onInsert,
@@ -51,10 +57,23 @@ export function useWorkItemsRealtime(
       return;
     }
 
+    // Empty/whitespace projectId is treated as transitional — never open `:all`.
+    if (typeof projectId === 'string' && projectId.trim().length === 0) {
+      return;
+    }
+
+    const scopedProjectId = projectId ? projectId.trim() : null;
+    if (!scopedProjectId && !allowUnscopedAll) {
+      return;
+    }
+
+    let disposed = false;
     const supabase = createClient();
-    const filter = projectId ? `project_id=eq.${projectId}` : undefined;
-    const channelName = projectId
-      ? `${channelPrefix}:${projectId}`
+    const filter = scopedProjectId
+      ? `project_id=eq.${scopedProjectId}`
+      : undefined;
+    const channelName = scopedProjectId
+      ? `${channelPrefix}:${scopedProjectId}`
       : `${channelPrefix}:all`;
 
     const toNormalizedRow = (payload: {
@@ -62,6 +81,13 @@ export function useWorkItemsRealtime(
     }): (Partial<DbWorkItem> & { id: string }) | null => {
       const row = payload.new as Partial<DbWorkItem> & { id?: string };
       if (!row?.id || typeof row.id !== 'string') {
+        return null;
+      }
+      if (
+        scopedProjectId &&
+        typeof row.project_id === 'string' &&
+        row.project_id !== scopedProjectId
+      ) {
         return null;
       }
       return normalizeWorkItemRealtimeRow(
@@ -79,6 +105,9 @@ export function useWorkItemsRealtime(
         ...(filter ? { filter } : {}),
       },
       (payload) => {
+        if (disposed) {
+          return;
+        }
         const normalized = toNormalizedRow(payload);
         if (normalized) {
           onRowRef.current(normalized);
@@ -96,6 +125,9 @@ export function useWorkItemsRealtime(
           ...(filter ? { filter } : {}),
         },
         (payload) => {
+          if (disposed) {
+            return;
+          }
           const normalized = toNormalizedRow(payload);
           if (normalized) {
             onInsertRef.current?.(normalized);
@@ -107,7 +139,8 @@ export function useWorkItemsRealtime(
     channel.subscribe();
 
     return () => {
+      disposed = true;
       supabase.removeChannel(channel);
     };
-  }, [enabled, channelPrefix, projectId, subscribeInsert]);
+  }, [enabled, channelPrefix, projectId, allowUnscopedAll, subscribeInsert]);
 }

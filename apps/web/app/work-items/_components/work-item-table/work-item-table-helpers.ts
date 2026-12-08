@@ -9,7 +9,6 @@ import type { WorkItemListView } from '@/lib/search-params';
 
 const WORK_ITEM_FILTER_PARAMS = [
   'search',
-  'project',
   'sprint',
   'type',
   'assignee',
@@ -70,13 +69,16 @@ export function buildWorkItemDisplayRows(options: {
 
 export function hasActiveWorkItemFilters(options: {
   readonly searchParams: URLSearchParams;
-  readonly isProjectLocked: boolean;
+  readonly isProjectLocked?: boolean;
   readonly isAssigneeLocked: boolean;
+  /** True when a sprint filter is active via URL path mask (`/sprints/[slug]`). */
+  readonly sprintFilterActive?: boolean;
 }): boolean {
+  if (options.sprintFilterActive) {
+    return true;
+  }
+
   return WORK_ITEM_FILTER_PARAMS.some((key) => {
-    if (key === 'project' && options.isProjectLocked) {
-      return false;
-    }
     if (key === 'assignee' && options.isAssigneeLocked) {
       return false;
     }
@@ -84,7 +86,7 @@ export function hasActiveWorkItemFilters(options: {
     if (!value) {
       return false;
     }
-    if ((key === 'project' || key === 'sprint') && value === 'all') {
+    if (key === 'sprint' && value === 'all') {
       return false;
     }
     return true;

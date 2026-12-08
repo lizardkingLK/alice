@@ -31,11 +31,7 @@ import { RegistryConfirmDialog } from '@/components/registry-confirm-dialog';
 import { DismissibleError } from '@/components/dismissible-error';
 import { AppliedFilterBadges } from '@/components/applied-filter-badges';
 import { buildAppliedFilterBadgeItems } from '@/components/applied-filter-badges.model';
-import {
-  QUERY_FILTER_ALL_VALUE,
-  useQueryFilter,
-} from '@/hooks/use-query-filter';
-import { SprintsFilterDialog } from '@/app/sprints/_components/sprints-filter-dialog';
+import { useQueryFilter } from '@/hooks/use-query-filter';
 import { SprintDeleteConfirmDialog } from './sprint-delete-confirm-dialog';
 import { buildWorkspaceFilterRedirectPath } from '@/app/board/_services/board.defaults.shared';
 import { replaceEntityInList } from '@/lib/replace-entity-in-list';
@@ -183,9 +179,7 @@ function SprintsWorkspaceToolbar(props: {
   readonly isManagerOrAdmin: boolean;
   readonly onAddSprint: () => void;
 }) {
-  const showClearFilters =
-    props.projectValue !== QUERY_FILTER_ALL_VALUE ||
-    props.searchQuery.trim().length > 0;
+  const showClearFilters = props.searchQuery.trim().length > 0;
 
   const backlogHref = props.lockedProjectId
     ? (buildWorkspaceFilterRedirectPath('/backlog', {
@@ -195,26 +189,13 @@ function SprintsWorkspaceToolbar(props: {
 
   const appliedFilterItems = buildAppliedFilterBadgeItems({
     search: props.searchQuery,
-    project:
-      !props.isProjectLocked && props.projectValue !== QUERY_FILTER_ALL_VALUE
-        ? {
-            id: props.projectValue,
-            name:
-              props.projects.find(
-                (project) => project.id === props.projectValue
-              )?.name ?? props.projectValue,
-          }
-        : null,
+    project: null,
   });
 
   const handleRemoveAppliedFilter = (chipIds: readonly string[]) => {
     for (const chipId of chipIds) {
       if (chipId === 'search') {
         props.onSearchChange('');
-        continue;
-      }
-      if (chipId === 'project') {
-        props.onApplyProject(QUERY_FILTER_ALL_VALUE);
       }
     }
   };
@@ -233,27 +214,12 @@ function SprintsWorkspaceToolbar(props: {
           />
         </div>
 
-        {props.isProjectLocked ? null : (
-          <SprintsFilterDialog
-            projects={props.projects}
-            projectValue={props.projectValue}
-            hasActiveFilters={props.projectValue !== QUERY_FILTER_ALL_VALUE}
-            onApplyProject={props.onApplyProject}
-          />
-        )}
-
         {showClearFilters ? (
           <AppliedFilterBadges
             items={appliedFilterItems}
             onRemove={handleRemoveAppliedFilter}
             onClearAll={() => {
               props.onSearchChange('');
-              if (
-                !props.isProjectLocked &&
-                props.projectValue !== QUERY_FILTER_ALL_VALUE
-              ) {
-                props.onApplyProject(QUERY_FILTER_ALL_VALUE);
-              }
             }}
           />
         ) : null}

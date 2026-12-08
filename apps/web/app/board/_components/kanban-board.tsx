@@ -48,12 +48,12 @@ import {
   useBoardLayout,
 } from '@/app/board/_components/board-layout-menu';
 import { BoardGroupedColumnsView } from '@/app/board/_components/board-grouped-columns-view';
-import { useBoardDefaultsBootstrap } from '@/app/board/_hooks/use-board-defaults-bootstrap';
 import { useBoardFilterActions } from '@/app/board/_hooks/use-board-filter-actions';
 import { useBoardStatusMoves } from '@/app/board/_hooks/use-board-status-moves';
 import { useBoardSyncPrefs } from '@/app/board/_hooks/use-board-sync-prefs';
 import { PendingSyncIndicator } from '@/components/pending-sync-indicator';
 import { useSoftInvalidateProject } from '@/lib/soft-invalidate/use-soft-invalidate-project';
+import { useOptionalGlobalProject } from '@/components/projects/global-project-provider';
 import type {
   Project,
   ProjectMembersByProjectId,
@@ -322,14 +322,9 @@ function createWorkItemDialogDescription(
 }
 
 function resolveCreateDialogProjects(
-  lockCreateProject: boolean,
-  createProjects: readonly Project[],
-  projects: readonly Project[]
+  createProjects: readonly Project[]
 ): Project[] {
-  if (lockCreateProject && createProjects[0]) {
-    return [...createProjects];
-  }
-  return [...projects];
+  return createProjects.filter((project) => project.status === 'active');
 }
 
 function resolveDefaultSprintId(
@@ -530,6 +525,7 @@ type BoardClassicColumnsProps = {
   readonly draggedTaskId: string | null;
   readonly pendingStatusIds: ReadonlySet<string>;
   readonly dimPendingCards: boolean;
+  readonly canCreateWorkItem: boolean;
   // eslint-disable-next-line no-unused-vars -- callback
   readonly onSelectItem: (item: DbWorkItem) => void;
   // eslint-disable-next-line no-unused-vars -- callback
@@ -554,6 +550,7 @@ function BoardClassicColumns({
   draggedTaskId,
   pendingStatusIds,
   dimPendingCards,
+  canCreateWorkItem,
   onSelectItem,
   onCreateInColumn,
   onItemDragStart,
@@ -594,6 +591,7 @@ function BoardClassicColumns({
                       variant="ghost"
                       className="cursor-pointer"
                       aria-label={`Create work item in ${column.name}`}
+                      disabled={!canCreateWorkItem}
                       onClick={() => onCreateInColumn(column)}
                     >
                       <Plus className="size-4" />
@@ -683,7 +681,6 @@ export function KanbanBoard({
   sprintFilter,
   allowAllFilters,
   userId,
-  needsClientBootstrap,
 }: Readonly<KanbanBoardProps>) {
   const { isUserOnline } = useRealtime();
   const router = useRouter();
@@ -702,15 +699,12 @@ export function KanbanBoard({
     setWorkItems(initialWorkItems);
   }, [initialWorkItems]);
 
-  const boardDefaults = useBoardDefaultsBootstrap({
-    userId,
-    needsClientBootstrap,
-    projectFilter,
-    sprintFilter,
-    projects,
-    sprints,
-  });
-  const { saveDefaults } = boardDefaults;
+  // Reset client-only filters when the effective project scope changes.
+  useEffect(() => {
+    setPriorityFilter('all');
+    setAssigneeFilter(null);
+    setSearch('');
+  }, [projectFilter]);
 
   const projectQueryBase = useQueryFilter('project', projectFilter);
   const sprintQueryBase = useQueryFilter('sprint', sprintFilter);
@@ -788,7 +782,12 @@ export function KanbanBoard({
   );
 
   const createProjects = useMemo(
-    () => projectsForCreate(projects, projectQuery.value, projectAllValue),
+    () =>
+      projectsForCreate(
+        projects.filter((project) => project.status === 'active'),
+        projectQuery.value,
+        projectAllValue
+      ),
     [projectAllValue, projectQuery.value, projects]
   );
 
@@ -796,6 +795,7 @@ export function KanbanBoard({
     createProjects.length === 1 &&
     Boolean(projectQuery.value) &&
     projectQuery.value !== projectAllValue;
+  const canCreateWorkItem = createProjects.length > 0;
 
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [activeDropCol, setActiveDropCol] = useState<string | null>(null);
@@ -804,6 +804,9 @@ export function KanbanBoard({
   const [statusError, setStatusError] = useState<string | null>(null);
 
   const openBoardCreate = (column: BoardColumn) => {
+    if (!canCreateWorkItem) {
+      return;
+    }
     if (createStatus !== null) {
       setCreateIntentKey((key) => key + 1);
       return;
@@ -821,6 +824,9 @@ export function KanbanBoard({
     [projects]
   );
 
+  const globalProject = useOptionalGlobalProject();
+  const allowUnscopedRealtime = globalProject?.isAllProjects ?? false;
+
   const { pendingStatusIds, dimPendingCards, applyStatusChange } =
     useBoardStatusMoves({
       workItems,
@@ -831,6 +837,7 @@ export function KanbanBoard({
       userId,
       syncPrefs,
       realtimeProjectId,
+      allowUnscopedRealtime,
       resolveProjectKey: projectKeyById,
       setStatusError,
       transitionAuthRules,
@@ -852,14 +859,10 @@ export function KanbanBoard({
     [projectMembers]
   );
 
-  const boardFilterFieldIds = useMemo(() => {
-    const fields: WorkItemsFilterFieldId[] = [];
-    if (allowAllFilters || projects.length > 0) {
-      fields.push('project');
-    }
-    fields.push('sprint', 'priority', 'labels');
-    return fields;
-  }, [allowAllFilters, projects.length]);
+  const boardFilterFieldIds = useMemo<WorkItemsFilterFieldId[]>(
+    () => ['sprint', 'priority', 'labels'],
+    []
+  );
 
   const priorityQuery = useMemo<FilterQuery>(
     () => ({
@@ -886,10 +889,8 @@ export function KanbanBoard({
     priorityFilter !== QUERY_FILTER_ALL_VALUE ||
     assigneeFilter !== null ||
     hasLabelsFilter;
-  const hasActiveFilters =
-    hasLocalFilters || projectFilterActive || sprintFilterActive;
+  const hasActiveFilters = hasLocalFilters || sprintFilterActive;
   const hasDialogFilters =
-    projectFilterActive ||
     sprintFilterActive ||
     priorityFilter !== QUERY_FILTER_ALL_VALUE ||
     hasLabelsFilter;
@@ -920,7 +921,7 @@ export function KanbanBoard({
     () =>
       buildBoardAppliedFilterItems({
         search,
-        projectFilterActive,
+        projectFilterActive: false,
         projectId: projectQuery.value,
         projects,
         sprintFilterActive,
@@ -935,7 +936,6 @@ export function KanbanBoard({
       activeLabels,
       assigneeFilter,
       priorityFilter,
-      projectFilterActive,
       projectQuery.value,
       projects,
       search,
@@ -1009,12 +1009,6 @@ export function KanbanBoard({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-4">
-      {needsClientBootstrap ? (
-        <div className="text-muted-foreground shrink-0 rounded-lg border px-3 py-2 text-sm">
-          Loading your board defaults…
-        </div>
-      ) : null}
-
       {statusError ? (
         <BoardStatusErrorBanner
           message={statusError}
@@ -1043,10 +1037,9 @@ export function KanbanBoard({
             labelsQuery={labelsQuery}
             priorityQuery={priorityQuery}
             visibleFieldIds={boardFilterFieldIds}
-            isProjectLocked={!allowAllFilters && projects.length === 0}
+            isProjectLocked
             isAssigneeLocked
             onApplyFilters={handleApplyFilters}
-            onSaveWorkspaceDefaults={userId ? saveDefaults : undefined}
             hasActiveFilters={hasDialogFilters}
           />
 
@@ -1086,6 +1079,7 @@ export function KanbanBoard({
           activeDropCol={activeDropCol}
           draggedTaskId={draggedTaskId}
           pendingStatusIds={dimPendingCards ? pendingStatusIds : new Set()}
+          canCreateWorkItem={canCreateWorkItem}
           onSelectItem={openBoardDetail}
           onCreateInColumn={openBoardCreate}
           onItemDragStart={handleDragStart}
@@ -1103,6 +1097,7 @@ export function KanbanBoard({
           draggedTaskId={draggedTaskId}
           pendingStatusIds={pendingStatusIds}
           dimPendingCards={dimPendingCards}
+          canCreateWorkItem={canCreateWorkItem}
           onSelectItem={openBoardDetail}
           onCreateInColumn={openBoardCreate}
           onItemDragStart={handleDragStart}
@@ -1134,11 +1129,7 @@ export function KanbanBoard({
         }}
         title="Create Work Item"
         description={createWorkItemDialogDescription(createStatus)}
-        projects={resolveCreateDialogProjects(
-          lockCreateProject,
-          createProjects,
-          projects
-        )}
+        projects={resolveCreateDialogProjects(createProjects)}
         projectMembers={projectMembers}
         lockProject={lockCreateProject}
         lockStatus={Boolean(createStatus)}

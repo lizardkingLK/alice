@@ -4,6 +4,7 @@ import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { BoardData } from '@/app/board/_components/board-data';
 import { BoardPageSkeleton } from '@/app/board/_components/board-page-skeleton';
 import { resolveGlobalFilterPath } from '@/app/board/_helpers/resolve-global-filter-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { globalBoardHref } from '@/app/projects/_helpers/project-tree-links';
 import type { RawSearchParams } from '@/lib/search-params';
 
@@ -24,13 +25,22 @@ export default async function BoardProjectSprintFilterPage({
 }>) {
   const { projectKey: rawProjectKey, sprintSlug: rawSprintSlug } = await params;
   const resolvedSearchParams = await searchParams;
-  const { projectKey, sprintSlug, injectedSearchParams } =
-    await resolveGlobalFilterPath({
-      area: 'board',
-      rawProjectKey,
-      rawSprintSlug,
-      searchParams: resolvedSearchParams,
-    });
+  const resolved = await resolveGlobalFilterPath({
+    area: 'board',
+    rawProjectKey,
+    rawSprintSlug,
+    searchParams: resolvedSearchParams,
+  });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Track progress, update task statuses, and organize work-items in real-time."
+        parentLabel="Board"
+        parentHref="/board"
+      />
+    );
+  }
+  const { projectId, projectKey, sprintSlug, injectedSearchParams } = resolved;
 
   return (
     <DashboardShell
@@ -47,6 +57,8 @@ export default async function BoardProjectSprintFilterPage({
           url: globalBoardHref({ projectKey, sprintSlug }),
         },
       ]}
+      projectId={projectId}
+      unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
       contentScrollable={false}
     >
       <Suspense fallback={<BoardPageSkeleton />}>

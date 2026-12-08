@@ -25,6 +25,7 @@ type BoardGroupedColumnsViewProps = {
   readonly activeDropCol: string | null;
   readonly draggedTaskId: string | null;
   readonly pendingStatusIds: ReadonlySet<string>;
+  readonly canCreateWorkItem?: boolean;
   // eslint-disable-next-line no-unused-vars
   readonly onSelectItem: (item: DbWorkItem) => void;
   // eslint-disable-next-line no-unused-vars
@@ -137,6 +138,7 @@ export function BoardGroupedColumnsView({
   activeDropCol,
   draggedTaskId,
   pendingStatusIds,
+  canCreateWorkItem = true,
   onSelectItem,
   onCreateInColumn,
   onItemDragStart,
@@ -203,6 +205,7 @@ export function BoardGroupedColumnsView({
             itemCount={items.length}
             defaultOpen
             addAriaLabel={`Create work item in ${column.name}`}
+            addDisabled={!canCreateWorkItem}
             onAdd={() => onCreateInColumn(column)}
             isDragOver={activeDropCol === column.id}
             onDragOver={(event) => onColumnDragOver(event, column.id)}

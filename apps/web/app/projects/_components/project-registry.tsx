@@ -40,6 +40,7 @@ import {
   hardDeleteProject as clientHardDeleteProject,
   type Project,
 } from '@/app/projects/_services/projects.mutations.client';
+import { invalidateProjectDropdownCache } from '@/app/projects/_services/projects.cache.actions.server';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
 import {
   ProjectStatusEnum,
@@ -434,7 +435,12 @@ export function ProjectRegistry({
           currentUserId,
           failureFallback: 'Failed to restore project.',
           onError: setError,
-          onSuccess: () => {
+          onSuccess: async () => {
+            try {
+              await invalidateProjectDropdownCache();
+            } catch {
+              // Best-effort cache invalidation before refresh.
+            }
             router.refresh();
           },
         });
@@ -468,6 +474,7 @@ export function ProjectRegistry({
 
       setProjectToDelete(null);
       setError(null);
+      await invalidateProjectDropdownCache().catch(() => {});
       router.refresh();
     });
   };

@@ -25,7 +25,7 @@ export async function BacklogData(
 
   return (
     <BacklogWorkspace
-      projects={scopedProjects.length > 0 ? scopedProjects : projects}
+      projects={scopedProjects}
       projectMembers={projectMembers}
       teamCapacities={teamCapacities}
       initialWorkItems={initialWorkItems}
