@@ -400,6 +400,7 @@ export const ModelName = {
   users: 'users',
   projects: 'projects',
   project_members: 'project_members',
+  project_member_invitations: 'project_member_invitations',
   teams: 'teams',
   team_members: 'team_members',
   sprints: 'sprints',
@@ -460,7 +461,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "users" | "projects" | "project_members" | "teams" | "team_members" | "sprints" | "work_items" | "work_item_links" | "activities" | "sprint_burndown_rollups" | "sprint_contribution_rollups" | "work_item_chart_rollups" | "work_item_chart_hierarchy_rollups" | "work_item_worklogs" | "comments" | "attachments" | "notifications" | "notification_email_events" | "notification_email_preferences" | "email_outbox" | "weekly_project_report_subscriptions" | "weekly_project_reports" | "access_allowlist" | "access_requests" | "project_management_connections" | "version_control_connections" | "figma_oauth_credentials" | "figma_connections" | "figma_oauth_attempts" | "figma_oauth_operations" | "chat_conversations" | "chat_attachments" | "chat_tools" | "chat_skills" | "chat_agents" | "chat_agent_tools" | "chat_agent_skills" | "saved_views" | "saved_view_shares" | "charts" | "chart_shares" | "version_control_pull_requests" | "version_control_branches" | "version_control_commits" | "job_runs" | "integrations" | "member_chat_model_preferences" | "project_integration_bindings"
+    modelProps: "users" | "projects" | "project_members" | "project_member_invitations" | "teams" | "team_members" | "sprints" | "work_items" | "work_item_links" | "activities" | "sprint_burndown_rollups" | "sprint_contribution_rollups" | "work_item_chart_rollups" | "work_item_chart_hierarchy_rollups" | "work_item_worklogs" | "comments" | "attachments" | "notifications" | "notification_email_events" | "notification_email_preferences" | "email_outbox" | "weekly_project_report_subscriptions" | "weekly_project_reports" | "access_allowlist" | "access_requests" | "project_management_connections" | "version_control_connections" | "figma_oauth_credentials" | "figma_connections" | "figma_oauth_attempts" | "figma_oauth_operations" | "chat_conversations" | "chat_attachments" | "chat_tools" | "chat_skills" | "chat_agents" | "chat_agent_tools" | "chat_agent_skills" | "saved_views" | "saved_view_shares" | "charts" | "chart_shares" | "version_control_pull_requests" | "version_control_branches" | "version_control_commits" | "job_runs" | "integrations" | "member_chat_model_preferences" | "project_integration_bindings"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -683,6 +684,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.project_membersCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.Project_membersCountAggregateOutputType> | number
+        }
+      }
+    }
+    project_member_invitations: {
+      payload: Prisma.$project_member_invitationsPayload<ExtArgs>
+      fields: Prisma.project_member_invitationsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.project_member_invitationsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.project_member_invitationsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        findFirst: {
+          args: Prisma.project_member_invitationsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.project_member_invitationsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        findMany: {
+          args: Prisma.project_member_invitationsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>[]
+        }
+        create: {
+          args: Prisma.project_member_invitationsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        createMany: {
+          args: Prisma.project_member_invitationsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.project_member_invitationsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>[]
+        }
+        delete: {
+          args: Prisma.project_member_invitationsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        update: {
+          args: Prisma.project_member_invitationsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        deleteMany: {
+          args: Prisma.project_member_invitationsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.project_member_invitationsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.project_member_invitationsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>[]
+        }
+        upsert: {
+          args: Prisma.project_member_invitationsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$project_member_invitationsPayload>
+        }
+        aggregate: {
+          args: Prisma.Project_member_invitationsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateProject_member_invitations>
+        }
+        groupBy: {
+          args: Prisma.project_member_invitationsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_member_invitationsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.project_member_invitationsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Project_member_invitationsCountAggregateOutputType> | number
         }
       }
     }
@@ -4117,6 +4192,20 @@ export const Project_membersScalarFieldEnum = {
 export type Project_membersScalarFieldEnum = (typeof Project_membersScalarFieldEnum)[keyof typeof Project_membersScalarFieldEnum]
 
 
+export const Project_member_invitationsScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  email: 'email',
+  status: 'status',
+  created_by: 'created_by',
+  created_at: 'created_at',
+  updated_by: 'updated_by',
+  updated_at: 'updated_at'
+} as const
+
+export type Project_member_invitationsScalarFieldEnum = (typeof Project_member_invitationsScalarFieldEnum)[keyof typeof Project_member_invitationsScalarFieldEnum]
+
+
 export const TeamsScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -5101,6 +5190,20 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'ProjectMemberInvitationStatus'
+ */
+export type EnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectMemberInvitationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ProjectMemberInvitationStatus[]'
+ */
+export type ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectMemberInvitationStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'SprintStatus'
  */
 export type EnumSprintStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SprintStatus'>
@@ -5645,6 +5748,7 @@ export type GlobalOmitConfig = {
   users?: Prisma.usersOmit
   projects?: Prisma.projectsOmit
   project_members?: Prisma.project_membersOmit
+  project_member_invitations?: Prisma.project_member_invitationsOmit
   teams?: Prisma.teamsOmit
   team_members?: Prisma.team_membersOmit
   sprints?: Prisma.sprintsOmit

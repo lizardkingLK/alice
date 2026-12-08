@@ -423,11 +423,14 @@ export function createProjectsRouter(deps: ProjectsRouterDeps) {
       }
 
       try {
-        const members = await projectsService.listProjectMembersPrisma(
-          parsedId.data,
-          req.userId!
-        );
-        res.json({ members });
+        const [members, invitations] = await Promise.all([
+          projectsService.listProjectMembersPrisma(parsedId.data, req.userId!),
+          projectsService.listPendingMemberInvitations(
+            parsedId.data,
+            req.userId!
+          ),
+        ]);
+        res.json({ members, invitations });
       } catch (error) {
         const message =
           error instanceof Error
@@ -913,17 +916,56 @@ export function createProjectsRouter(deps: ProjectsRouterDeps) {
       if (!id) {
         return res.status(400).json({ error: 'Project ID is required' });
       }
-      const { userId } = req.body;
-      if (!userId) {
-        return res.status(400).json({ error: 'User ID is required' });
+      const body = req.body as { userId?: unknown; email?: unknown };
+      const userId = typeof body.userId === 'string' ? body.userId.trim() : '';
+      const email = typeof body.email === 'string' ? body.email.trim() : '';
+      if (!userId && !email) {
+        return res.status(400).json({ error: 'User ID or email is required' });
       }
       try {
+        if (email) {
+          const outcome = await projectsService.inviteMemberByEmail(
+            req.userId!,
+            id,
+            email
+          );
+          res.json({ success: true, outcome });
+          return;
+        }
         await projectsService.addMember(req.userId!, id, userId);
         res.json({ success: true });
       } catch (error) {
         const { status, error: message } = jsonErrorFromCaught(
           error,
           'Failed to add project member'
+        );
+        return res.status(status).json({ error: message });
+      }
+    }
+  );
+
+  projectsRouter.delete(
+    '/:id/member-invitations/:invitationId',
+    requireApiAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const parsedProjectId = z.uuid().safeParse(req.params.id);
+      const parsedInvitationId = z.uuid().safeParse(req.params.invitationId);
+      if (!parsedProjectId.success || !parsedInvitationId.success) {
+        return res
+          .status(400)
+          .json({ error: 'Project ID and invitation ID are required' });
+      }
+      try {
+        await projectsService.revokeMemberInvitation(
+          req.userId!,
+          parsedProjectId.data,
+          parsedInvitationId.data
+        );
+        res.json({ success: true });
+      } catch (error) {
+        const { status, error: message } = jsonErrorFromCaught(
+          error,
+          'Failed to remove project member invitation'
         );
         return res.status(status).json({ error: message });
       }

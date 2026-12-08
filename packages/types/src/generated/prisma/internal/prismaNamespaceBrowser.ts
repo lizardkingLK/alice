@@ -54,6 +54,7 @@ export const ModelName = {
   users: 'users',
   projects: 'projects',
   project_members: 'project_members',
+  project_member_invitations: 'project_member_invitations',
   teams: 'teams',
   team_members: 'team_members',
   sprints: 'sprints',
@@ -177,6 +178,20 @@ export const Project_membersScalarFieldEnum = {
 } as const
 
 export type Project_membersScalarFieldEnum = (typeof Project_membersScalarFieldEnum)[keyof typeof Project_membersScalarFieldEnum]
+
+
+export const Project_member_invitationsScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  email: 'email',
+  status: 'status',
+  created_by: 'created_by',
+  created_at: 'created_at',
+  updated_by: 'updated_by',
+  updated_at: 'updated_at'
+} as const
+
+export type Project_member_invitationsScalarFieldEnum = (typeof Project_member_invitationsScalarFieldEnum)[keyof typeof Project_member_invitationsScalarFieldEnum]
 
 
 export const TeamsScalarFieldEnum = {

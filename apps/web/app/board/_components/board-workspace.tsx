@@ -11,7 +11,10 @@ import { Calendar, Kanban } from '@repo/ui/lib/icons';
 import { UNDERLINE_TAB_TRIGGER_CLASS } from '@/components/underline-tab-trigger';
 import { KanbanBoard } from '@/app/board/_components/kanban-board';
 import { CalendarRegistry } from '@/app/calendar/_components/calendar-registry';
-import type { Project } from '@/app/projects/_services/projects.mutations.shared';
+import type {
+  Project,
+  ProjectMembersByProjectId,
+} from '@/app/projects/_services/projects.mutations.shared';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import type { User } from '@/app/users/_services/users.mutations.client';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
@@ -35,6 +38,7 @@ type BoardWorkspaceProps = {
   readonly projects: Project[];
   readonly sprints: Sprint[];
   readonly users: User[];
+  readonly projectMembersByProjectId: ProjectMembersByProjectId;
   readonly projectFilter: string;
   readonly sprintFilter: string;
   readonly allowAllFilters: boolean;
@@ -54,6 +58,7 @@ export function BoardWorkspace({
   projects,
   sprints,
   users,
+  projectMembersByProjectId,
   projectFilter,
   sprintFilter,
   allowAllFilters,
@@ -109,6 +114,7 @@ export function BoardWorkspace({
           initialWorkItems={initialWorkItems}
           projects={projects}
           sprints={sprints}
+          projectMembersByProjectId={projectMembersByProjectId}
           projectFilter={projectFilter}
           sprintFilter={sprintFilter}
           allowAllFilters={allowAllFilters}

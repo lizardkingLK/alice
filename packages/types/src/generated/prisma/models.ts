@@ -11,6 +11,7 @@
 export type * from './models/users.js'
 export type * from './models/projects.js'
 export type * from './models/project_members.js'
+export type * from './models/project_member_invitations.js'
 export type * from './models/teams.js'
 export type * from './models/team_members.js'
 export type * from './models/sprints.js'

@@ -61,9 +61,12 @@ function createUsersAdminClient(options: UsersAdminOptions) {
     })),
   };
 
+  const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+
   return {
     insert,
     update,
+    rpc,
     from: vi.fn(() => ({
       select: vi.fn(() => filterChain),
       insert,
@@ -73,9 +76,9 @@ function createUsersAdminClient(options: UsersAdminOptions) {
 }
 
 function mockUsersAdmin(options: UsersAdminOptions) {
-  const { insert, update, from } = createUsersAdminClient(options);
-  createAdminClient.mockImplementation(() => ({ from }));
-  return { insert, update };
+  const { insert, update, from, rpc } = createUsersAdminClient(options);
+  createAdminClient.mockImplementation(() => ({ from, rpc }));
+  return { insert, update, rpc };
 }
 
 function authUser(overrides: Partial<User> = {}): User {
@@ -97,7 +100,7 @@ describe('ensurePublicUser', () => {
   });
 
   it('does not insert when a profile already exists for the Auth id', async () => {
-    const { insert, update } = mockUsersAdmin({
+    const { insert, update, rpc } = mockUsersAdmin({
       existing: { id: { id: '11111111-1111-4111-8111-111111111111' } },
       updateResult: null,
     });
@@ -107,6 +110,10 @@ describe('ensurePublicUser', () => {
     expect(result).toEqual({ created: false, error: null });
     expect(insert).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('claim_project_member_invitations', {
+      p_user_id: '11111111-1111-4111-8111-111111111111',
+      p_email: 'alex@acme.com',
+    });
   });
 
   it('does not insert when the email already has a profile (duplicate sign-up)', async () => {
@@ -124,7 +131,7 @@ describe('ensurePublicUser', () => {
   });
 
   it('swallows unique/primary-key races instead of returning the Postgres error', async () => {
-    mockUsersAdmin({
+    const { rpc } = mockUsersAdmin({
       existing: { id: null, email: null },
       insertError: {
         code: '23505',
@@ -136,10 +143,14 @@ describe('ensurePublicUser', () => {
     const result = await ensurePublicUser(authUser());
 
     expect(result).toEqual({ created: false, error: null });
+    expect(rpc).toHaveBeenCalledWith('claim_project_member_invitations', {
+      p_user_id: '11111111-1111-4111-8111-111111111111',
+      p_email: 'alex@acme.com',
+    });
   });
 
   it('inserts a membership-active profile when Auth email is confirmed', async () => {
-    const { insert } = mockUsersAdmin({
+    const { insert, rpc } = mockUsersAdmin({
       existing: { id: null, email: null },
     });
 
@@ -152,10 +163,14 @@ describe('ensurePublicUser', () => {
         active: true,
       })
     );
+    expect(rpc).toHaveBeenCalledWith('claim_project_member_invitations', {
+      p_user_id: '11111111-1111-4111-8111-111111111111',
+      p_email: 'alex@acme.com',
+    });
   });
 
   it('inserts pending membership when Auth email is not confirmed', async () => {
-    const { insert } = mockUsersAdmin({
+    const { insert, rpc } = mockUsersAdmin({
       existing: { id: null, email: null },
     });
 
@@ -169,6 +184,7 @@ describe('ensurePublicUser', () => {
         membership_status: 'pending',
       })
     );
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

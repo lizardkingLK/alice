@@ -10,6 +10,9 @@ export const softDeleteProject = service.softDeleteProject;
 export const restoreProject = service.restoreProject;
 export const hardDeleteProject = service.hardDeleteProject;
 export const addProjectMember = service.addProjectMember;
+export const inviteProjectMemberByEmail = service.inviteProjectMemberByEmail;
+export const revokeProjectMemberInvitation =
+  service.revokeProjectMemberInvitation;
 export const removeProjectMember = service.removeProjectMember;
 export const updateProjectFieldsConfig = service.updateProjectFieldsConfig;
 export const previewWorkItemTypeRemoval = service.previewWorkItemTypeRemoval;

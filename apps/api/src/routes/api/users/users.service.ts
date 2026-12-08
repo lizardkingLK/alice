@@ -1,13 +1,22 @@
-import type { Database, ListUsersQuery, UserDetailRow } from '@repo/types';
+import type {
+  Database,
+  ListUsersQuery,
+  UserDetailRow,
+  UserLimitStatus,
+} from '@repo/types';
 import { UserRoleEnum } from '@repo/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { type UserRow, type UsersRepository } from './users.repository';
 import type { UserPaginatedList } from './users.prisma-query';
+import {
+  getUserLimitStatus as loadUserLimitStatus,
+  isUserLimitReached,
+} from './user-limit';
 
 export class UsersServiceError extends Error {
   constructor(
     message: string,
-    readonly status: 401 | 403 | 404
+    readonly status: 401 | 403 | 404 | 409
   ) {
     super(message);
     this.name = 'UsersServiceError';
@@ -65,6 +74,22 @@ export class UsersService {
     return user;
   }
 
+  async getUserLimitStatus(): Promise<UserLimitStatus> {
+    return loadUserLimitStatus();
+  }
+
+  private async assertSeatAvailable(): Promise<void> {
+    const status = await loadUserLimitStatus();
+    if (!isUserLimitReached(status)) {
+      return;
+    }
+
+    throw new UsersServiceError(
+      `This workspace is at its user limit (${status.limit}).`,
+      409
+    );
+  }
+
   async createUser(actorId: string, input: CreateUserInput): Promise<UserRow> {
     await this.requireAdmin(actorId);
 
@@ -75,6 +100,8 @@ export class UsersService {
         'A user with this email address already exists in the registry.'
       );
     }
+
+    await this.assertSeatAvailable();
 
     // Invite user via Supabase Auth
     const { data: inviteData, error: inviteError } =
@@ -299,6 +326,15 @@ export class UsersService {
   ): Promise<UserRow> {
     if (active) {
       await this.requireAdmin(actorId);
+
+      const target = await this.usersRepository.findById(targetUserId);
+      if (!target) {
+        throw new UsersServiceError('User not found.', 404);
+      }
+
+      if (!target.active) {
+        await this.assertSeatAvailable();
+      }
 
       const updated = await this.usersRepository.update(
         targetUserId,

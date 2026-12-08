@@ -184,6 +184,15 @@ export const AccessRequestStatus = {
 export type AccessRequestStatus = (typeof AccessRequestStatus)[keyof typeof AccessRequestStatus]
 
 
+export const ProjectMemberInvitationStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  revoked: 'revoked'
+} as const
+
+export type ProjectMemberInvitationStatus = (typeof ProjectMemberInvitationStatus)[keyof typeof ProjectMemberInvitationStatus]
+
+
 export const AccessRequestKind = {
   admission: 'admission',
   project_expansion: 'project_expansion'
