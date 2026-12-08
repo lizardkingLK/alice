@@ -29,6 +29,7 @@ import {
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
 import { UserAvatar } from '@/components/user-avatar';
+import { ProjectIntegrationShortcuts } from '@/components/project-integration-shortcuts';
 import { findProjectWorkItemTypeDef, type WorkItemType } from '@repo/types';
 import { typeDefsFromWorkflowConfig } from '@/app/work-items/_helpers/resolve-work-item-type-def-from-projects';
 
@@ -152,6 +153,11 @@ export function WorkItemSummaryBanner({
     project?.key?.trim().slice(0, 2).toUpperCase() ||
     getInitials(project?.name);
   const displayKey = resolveWorkItemDisplayKey(workItem, project?.key);
+  const isAssociatedProject = project?.id === workItem.project_id;
+  const projectFigmaUrl = isAssociatedProject ? project.figma_url : null;
+  const projectGithubRepository = isAssociatedProject
+    ? project.github_repo
+    : null;
 
   return (
     <div
@@ -231,6 +237,11 @@ export function WorkItemSummaryBanner({
               </TruncatedText>
             </div>
           ) : null}
+          <ProjectIntegrationShortcuts
+            figmaUrl={projectFigmaUrl}
+            githubRepository={projectGithubRepository}
+            className="ml-1"
+          />
         </div>
       </div>
     </div>

@@ -348,6 +348,23 @@ export type IntWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedIntFilter<$PrismaModel>
 }
 
+export type EnumProjectMemberInvitationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectMemberInvitationStatus | Prisma.EnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel> | $Enums.ProjectMemberInvitationStatus
+}
+
+export type EnumProjectMemberInvitationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectMemberInvitationStatus | Prisma.EnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectMemberInvitationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectMemberInvitationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel>
+}
+
 export type IntNullableFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
   in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
@@ -1263,6 +1280,23 @@ export type NestedFloatFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatFilter<$PrismaModel> | number
+}
+
+export type NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectMemberInvitationStatus | Prisma.EnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel> | $Enums.ProjectMemberInvitationStatus
+}
+
+export type NestedEnumProjectMemberInvitationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectMemberInvitationStatus | Prisma.EnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectMemberInvitationStatus[] | Prisma.ListEnumProjectMemberInvitationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectMemberInvitationStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectMemberInvitationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectMemberInvitationStatusFilter<$PrismaModel>
 }
 
 export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {

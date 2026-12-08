@@ -102,6 +102,29 @@ export async function getProjectFromApi(id: string): Promise<Project> {
   return mapProjectApiRow(result.data);
 }
 
+export async function getProjectMemberInvitationsFromApi(
+  projectId: string
+): Promise<
+  {
+    id: string;
+    project_id: string;
+    email: string;
+    status: 'pending';
+    created_at: string;
+  }[]
+> {
+  const result = await apiFetch<{
+    invitations?: {
+      id: string;
+      project_id: string;
+      email: string;
+      status: 'pending';
+      created_at: string;
+    }[];
+  }>(`/api/projects/${projectId}/members`);
+  return result.invitations ?? [];
+}
+
 export async function getProjectMembersFromApi(
   projectId: string
 ): Promise<ProjectMemberWithUser[]> {

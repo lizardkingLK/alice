@@ -54,7 +54,10 @@ import { useBoardStatusMoves } from '@/app/board/_hooks/use-board-status-moves';
 import { useBoardSyncPrefs } from '@/app/board/_hooks/use-board-sync-prefs';
 import { PendingSyncIndicator } from '@/components/pending-sync-indicator';
 import { useSoftInvalidateProject } from '@/lib/soft-invalidate/use-soft-invalidate-project';
-import type { Project } from '@/app/projects/_services/projects.mutations.shared';
+import type {
+  Project,
+  ProjectMembersByProjectId,
+} from '@/app/projects/_services/projects.mutations.shared';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
 import { PriorityBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-priority';
 import { WorkItemStatusBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-status';
@@ -66,7 +69,9 @@ import {
   type WorkItemsFilterFieldId,
 } from '@/app/work-items/_components/work-item-registry/work-items-filter-dialog';
 import type { FilterQuery } from '@/app/work-items/_components/work-item-table/work-items-table-types';
+import { resolveAssigneeFilterMembers } from '@/app/work-items/_helpers/work-item-assignee-filter-members';
 import { descriptionToPlainText } from '@/app/work-items/_helpers/work-item-description';
+import type { WorkItemMemberLike } from '@/app/work-items/_helpers/work-item-member';
 import {
   PRIORITY_LABELS,
   type WorkItemPriority,
@@ -183,6 +188,7 @@ type KanbanBoardProps = {
   readonly initialWorkItems: DbWorkItem[];
   readonly projects: Project[];
   readonly sprints: Sprint[];
+  readonly projectMembersByProjectId?: ProjectMembersByProjectId;
   readonly projectFilter: string;
   readonly sprintFilter: string;
   readonly allowAllFilters: boolean;
@@ -217,21 +223,14 @@ function projectsForCreate(
   return projects.filter((project) => project.id === projectValue);
 }
 
-function collectUniqueAssignees(
-  workItems: readonly DbWorkItem[]
+function toBoardAssigneeOptions(
+  members: readonly WorkItemMemberLike[]
 ): BoardAssigneeOption[] {
-  const byId = new Map<string, BoardAssigneeOption>();
-  for (const item of workItems) {
-    if (!item.assignee_id || !item.assignee?.name) {
-      continue;
-    }
-    byId.set(item.assignee_id, {
-      id: item.assignee_id,
-      name: item.assignee.name,
-      profilePicture: item.assignee.profile_picture?.trim() || null,
-    });
-  }
-  return Array.from(byId.values());
+  return members.map((member) => ({
+    id: member.id,
+    name: member.name,
+    profilePicture: member.profile_picture?.trim() || null,
+  }));
 }
 
 function buildBoardAppliedFilterItems(params: {
@@ -679,6 +678,7 @@ export function KanbanBoard({
   initialWorkItems,
   projects,
   sprints,
+  projectMembersByProjectId = {},
   projectFilter,
   sprintFilter,
   allowAllFilters,
@@ -837,9 +837,19 @@ export function KanbanBoard({
       transitionActor,
     });
 
+  const projectMembers = useMemo(
+    () =>
+      resolveAssigneeFilterMembers({
+        membersByProjectId: projectMembersByProjectId,
+        projectId: projectQuery.value,
+        allValue: projectAllValue,
+      }),
+    [projectAllValue, projectMembersByProjectId, projectQuery.value]
+  );
+
   const uniqueAssignees = useMemo(
-    () => collectUniqueAssignees(workItems),
-    [workItems]
+    () => toBoardAssigneeOptions(projectMembers),
+    [projectMembers]
   );
 
   const boardFilterFieldIds = useMemo(() => {
@@ -1023,7 +1033,8 @@ export function KanbanBoard({
 
           <WorkItemsFilterDialog
             projects={projects}
-            projectMembers={[]}
+            projectMembers={projectMembers}
+            projectMembersByProjectId={projectMembersByProjectId}
             sprints={sprints}
             projectQuery={projectQuery}
             sprintQuery={sprintQuery}
@@ -1128,7 +1139,7 @@ export function KanbanBoard({
           createProjects,
           projects
         )}
-        projectMembers={[]}
+        projectMembers={projectMembers}
         lockProject={lockCreateProject}
         lockStatus={Boolean(createStatus)}
         defaultStatus={createStatus ?? undefined}

@@ -74,7 +74,9 @@ export async function ProjectDetailsData({
       <ProjectDetailsWorkspace
         project={workspace.project}
         members={workspace.members}
+        memberInvitations={workspace.memberInvitations}
         allUsers={workspace.allUsers}
+        userLimit={workspace.userLimit}
         currentUserId={workspace.currentUserId}
         currentUserRole={workspace.currentUserRole}
         workItems={workspace.workItems}

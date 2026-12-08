@@ -91,6 +91,8 @@ export type CreateProjectInput = ProjectMutationInput & {
   team?: InitialProjectTeamInput;
   /** Extra project members on create (owner and actor are always included). */
   member_ids?: string[];
+  /** Emails with no Alice account yet. Stored as project member invitations. */
+  invite_emails?: string[];
   /** Org AI models to bind on create (bind-by-reference; no secrets). */
   integration_bindings?: ProjectIntegrationBindingItem[];
 };
@@ -98,6 +100,14 @@ export type CreateProjectInput = ProjectMutationInput & {
 export type UpdateProjectInput = Partial<ProjectMutationInput> & {
   workflow_config?: ProjectWorkflowConfig | null;
   typeRemovalStrategies?: WorkItemTypeRemovalStrategy[];
+};
+
+export type ProjectMemberInvitation = {
+  id: string;
+  project_id: string;
+  email: string;
+  status: 'pending';
+  created_at: string;
 };
 
 export type ProjectMemberWithUser = {
@@ -108,6 +118,7 @@ export type ProjectMemberWithUser = {
   user:
     | (Pick<User, 'id' | 'name' | 'email' | 'role'> & {
         profile_picture?: string | null;
+        membership_status?: User['membership_status'];
       })
     | null;
 };

@@ -51,3 +51,16 @@ REVOKE ALL ON TABLE public.weekly_project_reports FROM anon, authenticated;
 REVOKE ALL ON TABLE public._prisma_migrations FROM anon, authenticated;
 
 REVOKE INSERT, UPDATE, DELETE ON TABLE public.users FROM anon, authenticated;
+
+-- Pending external project seats: members may read (RLS); writes stay service-role.
+-- Guarded so this file can append to migrations created before the table exists.
+DO $$
+BEGIN
+  IF to_regclass('public.project_member_invitations') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON TABLE public.project_member_invitations FROM anon, authenticated;
+  END IF;
+  IF to_regprocedure('public.claim_project_member_invitations(uuid, text)') IS NOT NULL THEN
+    REVOKE ALL ON FUNCTION public.claim_project_member_invitations(uuid, text) FROM PUBLIC, anon, authenticated;
+    GRANT EXECUTE ON FUNCTION public.claim_project_member_invitations(uuid, text) TO postgres, service_role;
+  END IF;
+END $$;
