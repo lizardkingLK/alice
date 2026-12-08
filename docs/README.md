@@ -61,7 +61,7 @@ One folder per product area. Prefer a local `README.md` as the index.
 | Views        | [features/views/](./features/views/) ([FAVORITES_AND_VIEWS.md](./features/views/FAVORITES_AND_VIEWS.md))                                                                                                                                  |
 | Profile      | [features/profile/](./features/profile/) ([EDIT_PROFILE.md](./features/profile/EDIT_PROFILE.md))                                                                                                                                          |
 | Integrations | [features/integrations/](./features/integrations/) ([SETTINGS_INTEGRATIONS.md](./features/integrations/SETTINGS_INTEGRATIONS.md)) — workspace AI model pool and encrypted integration settings (**Phase 1 implemented**)                  |
-| Docs (app)   | [features/docs/](./features/docs/) — in-app `/docs` browser (**Living**)                                                                                                                                                                  |
+| Docs / Help  | [features/docs/](./features/docs/) — Help at `/help` (prod + dev); engineering Docs at `/docs` (dev only) (**Living**)                                                                                                                    |
 | Platform     | [features/platform/](./features/platform/) ([DAY_ONE_SETUP.md](./features/platform/DAY_ONE_SETUP.md)) — local config (**Living**); [KEYBOARD_SHORTCUTS.md](./features/platform/KEYBOARD_SHORTCUTS.md) — global shortcut gate (**Living**) |
 
 ### Database
@@ -84,13 +84,14 @@ Authentication and authorization. Index: [auth/README.md](./auth/README.md).
 - Account deactivation / offboarding: [features/users/ACCOUNT_DEACTIVATION.md](./features/users/ACCOUNT_DEACTIVATION.md) (phase 1 implemented)
 - User membership pending → active: [features/users/USER_MEMBERSHIP_STATUS.md](./features/users/USER_MEMBERSHIP_STATUS.md) (**Plan**)
 
-### User guide (in-app, production)
+### Help (in-app, role-based)
 
-Product-facing help shown in `/docs` when `NODE_ENV=production`. Curated via
-[`docs-publish.json`](./docs-publish.json); full tree still available in local dev.
+Product-facing **Help** at `/help` (dev and production). Sources live under
+`user-guide/`; curated via [`docs-publish.json`](./docs-publish.json). Engineering
+**Docs** (`/docs`) are local/dev only. Help pages stay role-gated via `minimumRole`.
 
 - Index: [user-guide/README.md](./user-guide/README.md)
-- Topics: getting started, work items, board, projects, users & access
+- Topics: sign-in, navigation, work items, board, projects, users & access
 
 ### Guides
 

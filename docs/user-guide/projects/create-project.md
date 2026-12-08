@@ -49,8 +49,7 @@ during setup.
 8. Submit **Create Project**.
 
 Drafts keep Integrations choices (including AI binds) on resume; API keys are
-never stored in drafts. See
-[INTEGRATION_SCOPES.md](../../features/integrations/INTEGRATION_SCOPES.md).
+never stored in drafts.
 
 Creation is accepted quickly — you are not left waiting on the form while the
 database finishes (**async** acknowledge, then background create/import). Watch

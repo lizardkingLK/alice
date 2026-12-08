@@ -87,6 +87,7 @@ import { UserAvatar } from '@/components/user-avatar';
 import { resolveWorkItemTypeDefFromProjects } from '@/app/work-items/_helpers/resolve-work-item-type-def-from-projects';
 import { WorkItemPreviewCardBody } from '@/components/work-item-preview-card';
 import { useRealtime } from '@/components/realtime/realtime-provider';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 import {
   buildGlobalFilterHref,
   projectKeyForId,
@@ -571,7 +572,8 @@ function BoardClassicColumns({
             key={column.id}
             aria-label={column.name}
             className={cn(
-              'bg-muted/25 flex h-full min-h-0 w-72 min-w-72 flex-1 flex-col rounded-xl border border-t-4 p-3 transition-colors',
+              'bg-card border-border flex h-full min-h-0 w-72 min-w-72 flex-1 flex-col rounded-xl border border-t-4 p-3 transition-colors',
+              SURFACE_ELEVATION_SHADOW,
               BOARD_STATUS_COLUMN_ACCENTS[column.status],
               isOver && 'border-primary bg-primary/5 border-dashed'
             )}
@@ -625,7 +627,7 @@ function BoardClassicColumns({
                         onDragEnd={onItemDragEnd}
                         onClick={() => onSelectItem(item)}
                         className={cn(
-                          'group w-full max-w-full min-w-0 cursor-grab border border-b-[3px] py-0 shadow-sm active:cursor-grabbing',
+                          'group border-border bg-card w-full max-w-full min-w-0 cursor-grab border border-b-[3px] py-0 shadow-sm ring-0 active:cursor-grabbing',
                           (draggedTaskId === item.id || isPendingDim) &&
                             'opacity-40'
                         )}

@@ -304,4 +304,3 @@ Board layout stays in **`charts.board_json`**, not inside Views.
 ## Related
 
 - [Views](./views.md)
-- Feature notes: `docs/features/dashboard/CHARTS.md`

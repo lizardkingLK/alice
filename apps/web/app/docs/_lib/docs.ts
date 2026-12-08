@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { getUserRole } from '@/lib/auth';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/lib/docs/docs-shared';
 import { filterDocsForViewer } from '@/lib/docs/docs-role-filter';
 import { isDocsDevMode } from '@/lib/docs/docs-visibility.server';
+import { readDocsMarkdownBySlug } from '@/lib/docs/docs-markdown-file';
 
 export { docHref } from '@/lib/docs/docs-shared';
 
@@ -24,9 +25,17 @@ function readDocsIndexRaw(): DocsIndexEntry[] {
   return withDocsAudienceDefaults(JSON.parse(raw) as DocsIndexEntry[]);
 }
 
+/**
+ * Engineering Docs surface — available only outside production.
+ * Production callers must 404 before rendering; these loaders return empty.
+ */
 async function getVisibleDocsIndexForUser(): Promise<DocsIndexEntry[]> {
+  if (!isDocsDevMode()) {
+    return [];
+  }
+
   return filterDocsForViewer(readDocsIndexRaw(), {
-    includeDevDocs: isDocsDevMode(),
+    includeDevDocs: true,
     userRole: await getUserRole(),
   });
 }
@@ -36,36 +45,36 @@ export async function getDocsIndex(): Promise<DocsIndexEntry[]> {
 }
 
 export async function getDocsSections() {
-  return buildDocsSectionGroups(
-    await getVisibleDocsIndexForUser(),
-    isDocsDevMode()
-  );
+  if (!isDocsDevMode()) {
+    return [];
+  }
+
+  return buildDocsSectionGroups(await getVisibleDocsIndexForUser(), true);
 }
 
 export async function getDocBySlug(
   slugParts: readonly string[]
 ): Promise<{ entry: DocsIndexEntry; markdown: string } | null> {
-  const slug = slugParts.length === 0 ? 'index' : slugParts.join('/');
-  const entry = (await getVisibleDocsIndexForUser()).find(
-    (item) => item.slug === slug
+  if (!isDocsDevMode()) {
+    return null;
+  }
+
+  return readDocsMarkdownBySlug(
+    await getVisibleDocsIndexForUser(),
+    DOCS_ROOT,
+    slugParts
   );
-  if (!entry) {
-    return null;
-  }
-
-  const filePath = path.join(DOCS_ROOT, entry.path);
-  if (!existsSync(filePath)) {
-    return null;
-  }
-
-  return {
-    entry,
-    markdown: readFileSync(filePath, 'utf8'),
-  };
 }
 
 export function getDocsShellDescription(): string {
-  return isDocsDevMode()
-    ? 'Product and engineering documentation for Alice.'
-    : 'User guide and product help for Alice.';
+  return 'Engineering documentation for Alice (local / development only).';
+}
+
+/** Raw index for Help / other surfaces that need the full synced catalog. */
+export function readSyncedDocsIndexRaw(): DocsIndexEntry[] {
+  return readDocsIndexRaw();
+}
+
+export function getSyncedDocsRoot(): string {
+  return DOCS_ROOT;
 }

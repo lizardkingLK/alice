@@ -16,16 +16,29 @@ import { useToggleKeyboardShortcut } from '@repo/ui/hooks/use-keyboard-shortcut'
 import { isModKey } from '@repo/ui/lib/shortcut-gate';
 import { DIALOG_CLOSE_ANIMATION_MS } from '@/lib/dialog-close';
 import {
-  docHref,
+  contentHref,
   filterDocsIndex,
+  type DocsBasePath,
   type DocsIndexEntry,
 } from '@/lib/docs/docs-shared';
 
 type DocsSearchDialogProps = {
   readonly entries: readonly DocsIndexEntry[];
+  readonly basePath?: DocsBasePath;
+  readonly searchLabel?: string;
+  readonly dialogTitle?: string;
+  readonly dialogDescription?: string;
+  readonly emptyLabel?: string;
 };
 
-export function DocsSearchDialog({ entries }: DocsSearchDialogProps) {
+export function DocsSearchDialog({
+  entries,
+  basePath = '/docs',
+  searchLabel = 'Search docs…',
+  dialogTitle = 'Search documentation',
+  dialogDescription = 'Find a documentation page by title or content.',
+  emptyLabel = 'No matching docs.',
+}: DocsSearchDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -52,14 +65,14 @@ export function DocsSearchDialog({ entries }: DocsSearchDialogProps) {
         type="button"
         variant="outline"
         size="sm"
-        className="text-muted-foreground h-9 w-full max-w-full min-w-0 justify-start gap-2 overflow-hidden px-3"
+        className="text-muted-foreground h-11 w-full max-w-full min-w-0 justify-start gap-2 overflow-hidden px-3.5 py-2.5"
         onClick={() => setOpen(true)}
       >
-        <Search className="size-3.5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left text-xs">
-          Search docs…
+        <Search className="size-4 shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left text-sm">
+          {searchLabel}
         </span>
-        <kbd className="bg-muted text-muted-foreground pointer-events-none hidden shrink-0 rounded border px-1 py-0.5 font-mono text-[10px] xl:inline">
+        <kbd className="bg-muted text-muted-foreground pointer-events-none hidden shrink-0 rounded border px-1.5 py-1 font-mono text-[10px] xl:inline">
           Ctrl K
         </kbd>
       </Button>
@@ -67,25 +80,25 @@ export function DocsSearchDialog({ entries }: DocsSearchDialogProps) {
       <CommandDialog
         open={open}
         onOpenChange={setOpen}
-        title="Search documentation"
-        description="Find a documentation page by title or content."
+        title={dialogTitle}
+        description={dialogDescription}
         shouldFilter={false}
       >
         <CommandInput
-          placeholder="Search documentation…"
+          placeholder={dialogTitle}
           value={query}
           onValueChange={setQuery}
         />
         <CommandList>
-          <CommandEmpty>No matching docs.</CommandEmpty>
-          <CommandGroup heading="Documents">
+          <CommandEmpty>{emptyLabel}</CommandEmpty>
+          <CommandGroup heading="Pages">
             {results.map((entry) => (
               <CommandItem
                 key={entry.slug}
                 value={`${entry.title} ${entry.section} ${entry.excerpt}`}
                 onSelect={() => {
                   setOpen(false);
-                  router.push(docHref(entry.slug));
+                  router.push(contentHref(basePath, entry.slug));
                 }}
               >
                 <div className="flex min-w-0 flex-col gap-0.5">

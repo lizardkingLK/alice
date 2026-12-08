@@ -100,8 +100,22 @@ describe('global-project-cookie', () => {
   it('projects minimal GlobalProjectOption objects with trimmed keys', () => {
     expect(
       toGlobalProjectOptions([
-        { id: 'p1', key: '  ALICE ', name: 'Alice Core' },
+        {
+          id: 'p1',
+          key: '  ALICE ',
+          name: 'Alice Core',
+          logo_url: 'https://cdn.example/logo.png',
+        },
+        { id: 'p2', key: 'BETA', name: 'Beta', logo_url: null },
       ])
-    ).toEqual([{ id: 'p1', key: 'ALICE', name: 'Alice Core' }]);
+    ).toEqual([
+      {
+        id: 'p1',
+        key: 'ALICE',
+        name: 'Alice Core',
+        logoUrl: 'https://cdn.example/logo.png',
+      },
+      { id: 'p2', key: 'BETA', name: 'Beta', logoUrl: null },
+    ]);
   });
 });

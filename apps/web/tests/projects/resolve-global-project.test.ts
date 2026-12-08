@@ -237,7 +237,7 @@ describe('resolveServerGlobalProject', () => {
 
     const state = await resolveServerGlobalProject({ userId: 'user-1' });
     expect(state.projects).toEqual([
-      { id: 'proj-1', key: 'ALPHA', name: 'Alpha' },
+      { id: 'proj-1', key: 'ALPHA', name: 'Alpha', logoUrl: null },
     ]);
     expect(state.activeProjectId).toBeNull();
     expect(state.source).toBe('default-all');
@@ -277,7 +277,7 @@ describe('resolveServerGlobalProject', () => {
     expect(archivedRoute.isActiveProjectArchived).toBe(true);
     expect(archivedRoute.activeProjectId).toBe('proj-archived');
     expect(archivedRoute.projects).toEqual([
-      { id: 'proj-1', key: 'ALPHA', name: 'Alpha' },
+      { id: 'proj-1', key: 'ALPHA', name: 'Alpha', logoUrl: null },
     ]);
 
     const unauth = await resolveServerGlobalProject({

@@ -88,8 +88,7 @@ tries a last keepalive save.
 Preferences are stored in this browser for your account. If someone else moves
 the same card first, you get a short toast (**Someone else moved this item**)
 and the board shows their column — not a merge dialog. Live sync applies on
-**Board** (`/board`), not on the home dashboard. Engineers:
-[Realtime board moves](../../features/board/REALTIME_BOARD_MOVES.md).
+**Board** (`/board`), not on the home dashboard.
 
 ---
 

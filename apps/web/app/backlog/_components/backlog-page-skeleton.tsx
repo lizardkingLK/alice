@@ -1,13 +1,20 @@
 import { Card } from '@repo/ui/components/ui/card';
 import { Skeleton } from '@repo/ui/components/ui/skeleton';
+import { cn } from '@repo/ui/lib/utils';
 import { skeletonKeys } from '@/app/_shared/utility';
+import { BACKLOG_SURFACE_SHADOW } from '@/app/backlog/_helpers/backlog-layout-storage';
 
 function SprintColumnSkeleton({ id }: Readonly<{ id: string }>) {
   const itemKeys = skeletonKeys(`${id}-item`, 3);
 
   return (
-    <Card className="border-border/70 overflow-hidden ring-0">
-      <div className="border-border/50 flex items-center gap-3 border-b px-4 py-3">
+    <Card
+      className={cn(
+        'bg-card border-border overflow-hidden border py-0 ring-0',
+        BACKLOG_SURFACE_SHADOW
+      )}
+    >
+      <div className="border-border flex items-center gap-3 border-b px-4 py-3">
         <Skeleton className="size-8 shrink-0 rounded-md" />
         <div className="flex flex-1 flex-col gap-1.5">
           <Skeleton className="h-4 w-40" />
@@ -15,9 +22,9 @@ function SprintColumnSkeleton({ id }: Readonly<{ id: string }>) {
         </div>
         <Skeleton className="h-6 w-16 rounded-full" />
       </div>
-      <div className="bg-muted/25 space-y-2 p-3">
+      <div className="bg-card space-y-2.5 p-3">
         {itemKeys.map((key) => (
-          <Skeleton key={key} className="h-16 w-full rounded-lg" />
+          <Skeleton key={key} className="h-14 w-full rounded-lg" />
         ))}
       </div>
     </Card>
@@ -50,14 +57,19 @@ export function BacklogPageSkeleton() {
         {sprintKeys.map((key) => (
           <SprintColumnSkeleton key={key} id={key} />
         ))}
-        <Card className="border-border/70 overflow-hidden ring-0">
-          <div className="border-border/50 flex items-center justify-between border-b px-4 py-3">
+        <Card
+          className={cn(
+            'bg-card border-border overflow-hidden border py-0 ring-0',
+            BACKLOG_SURFACE_SHADOW
+          )}
+        >
+          <div className="border-border flex items-center justify-between border-b px-4 py-3">
             <Skeleton className="h-5 w-24" />
             <Skeleton className="h-4 w-16" />
           </div>
-          <div className="bg-muted/25 space-y-2 p-3">
+          <div className="bg-card space-y-2.5 p-3">
             {skeletonKeys('backlog-item', 4).map((key) => (
-              <Skeleton key={key} className="h-16 w-full rounded-lg" />
+              <Skeleton key={key} className="h-14 w-full rounded-lg" />
             ))}
           </div>
         </Card>

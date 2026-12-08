@@ -38,9 +38,7 @@ sync when the worker is running. PRs auto-link when the branch or title includes
 `{projectKey}-{slug}` (for example `feature/ALICE-fix-login`),
 `{projectKey}/{slug}`, or the work-item UUID — otherwise link a PR manually on
 the work item. Commits/branches can auto-link the same way from branch name or
-commit message. **Still planned:** in-app workflows that can call agent tools
-such as Cursor — see
-[GITHUB_INTEGRATION.md](../../features/projects/GITHUB_INTEGRATION.md#phased-delivery-planned).
+commit message.
 
 ### Connect or update
 
@@ -121,8 +119,7 @@ defaults.
 | **Organization** | **Settings** → **Integrations** (manager/admin) | Shareable AI vault, Slack (planned)                          |
 
 Organization models are **enabled by reference**. Project models keep their own
-keys on that project. See
-[INTEGRATION_SCOPES.md](../../features/integrations/INTEGRATION_SCOPES.md).
+keys on that project.
 
 ---
 

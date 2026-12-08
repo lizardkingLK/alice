@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { AuthControls } from '@/app/dashboard/_components/dashboard-auth';
 import { appTitle } from '@/app/_shared/values';
 import { cn } from '@repo/ui/lib/utils';
+import '@/app/_components/home/home-signed-in-hero.css';
 
 const MARKETING_NAV_LINKS = [
   { href: '/#how-it-works', label: 'How it works' },
@@ -16,19 +17,30 @@ const ALWAYS_NAV_LINKS = [
 type HomeNavbarProps = {
   readonly email?: string | null;
   readonly profilePicture?: string | null;
+  /** `primary` matches the signed-in launchpad green field. */
+  readonly tone?: 'default' | 'primary';
 };
 
 export function HomeNavbar({
   email,
   profilePicture,
+  tone = 'default',
 }: Readonly<HomeNavbarProps>) {
   const isSignedIn = Boolean(email);
+  const isPrimary = tone === 'primary';
   const navLinks = isSignedIn
     ? []
     : [...MARKETING_NAV_LINKS, ...ALWAYS_NAV_LINKS];
 
   return (
-    <header className="border-border/60 bg-background shrink-0 border-b">
+    <header
+      className={cn(
+        'shrink-0 border-b',
+        isPrimary
+          ? 'home-launchpad-surface border-primary-foreground/15 text-primary-foreground'
+          : 'border-border/60 bg-background'
+      )}
+    >
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Link
           href="/"
@@ -37,8 +49,10 @@ export function HomeNavbar({
         >
           <span
             className={cn(
-              'bg-primary text-primary-foreground flex size-8 items-center justify-center',
-              'rounded-lg text-sm font-bold'
+              'flex size-8 items-center justify-center rounded-lg text-sm font-bold',
+              isPrimary
+                ? 'bg-primary-foreground text-primary'
+                : 'bg-primary text-primary-foreground'
             )}
           >
             A
@@ -68,7 +82,15 @@ export function HomeNavbar({
         )}
 
         <div className="flex items-center gap-3">
-          <AuthControls email={email} profilePicture={profilePicture} />
+          <AuthControls
+            email={email}
+            profilePicture={profilePicture}
+            triggerClassName={
+              isPrimary
+                ? 'border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground'
+                : undefined
+            }
+          />
         </div>
       </div>
     </header>

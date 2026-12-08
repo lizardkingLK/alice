@@ -15,6 +15,8 @@ export type GlobalProjectOption = {
   readonly id: string;
   readonly key: string;
   readonly name: string;
+  /** Optional branding logo for collapsed sidebar trigger. */
+  readonly logoUrl?: string | null;
 };
 
 /**
@@ -190,11 +192,12 @@ export function writeGlobalProjectCookie(
 
 /** Minimal serializable projection of authorized active projects for client context. */
 export function toGlobalProjectOptions(
-  projects: readonly Pick<Project, 'id' | 'key' | 'name'>[]
+  projects: readonly Pick<Project, 'id' | 'key' | 'name' | 'logo_url'>[]
 ): GlobalProjectOption[] {
   return projects.map((project) => ({
     id: project.id,
     key: project.key.trim(),
     name: project.name,
+    logoUrl: project.logo_url ?? null,
   }));
 }

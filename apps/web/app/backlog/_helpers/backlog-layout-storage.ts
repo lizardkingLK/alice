@@ -89,6 +89,11 @@ export function getEffectiveBacklogLayout(
   return preferred;
 }
 
+export {
+  BACKLOG_SURFACE_SHADOW,
+  SURFACE_ELEVATION_SHADOW,
+} from '@/lib/ui/surface-shadow';
+
 export function getBacklogLayoutContainerClass(
   layout: BacklogLayoutId
 ): string {
@@ -96,9 +101,9 @@ export function getBacklogLayoutContainerClass(
     case 'stack-reverse':
       return 'flex flex-col-reverse gap-4';
     case 'split-sprints-left':
-      return 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)] lg:items-start';
+      return 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)] lg:h-[calc(100dvh-14rem)] lg:min-h-[28rem] lg:items-stretch';
     case 'split-backlog-left':
-      return 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:items-start';
+      return 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)] lg:h-[calc(100dvh-14rem)] lg:min-h-[28rem] lg:items-stretch';
     case 'stack':
     default:
       return 'flex flex-col gap-4';
@@ -108,20 +113,20 @@ export function getBacklogLayoutContainerClass(
 export function getBacklogSprintsPaneClass(layout: BacklogLayoutId): string {
   switch (layout) {
     case 'split-sprints-left':
-      return 'min-w-0 space-y-4 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1';
+      return 'flex min-h-0 min-w-0 flex-col gap-4 lg:h-full lg:overflow-y-auto lg:pr-1';
     case 'split-backlog-left':
-      return 'min-w-0 space-y-4 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1';
+      return 'flex min-h-0 min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:h-full lg:overflow-y-auto lg:pr-1';
     default:
-      return 'min-w-0 space-y-4';
+      return 'flex min-w-0 flex-col gap-4';
   }
 }
 
 export function getBacklogIssuesPaneClass(layout: BacklogLayoutId): string {
   switch (layout) {
     case 'split-sprints-left':
-      return 'min-w-0 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1';
+      return 'flex min-h-0 min-w-0 flex-col lg:h-full lg:overflow-y-auto lg:pr-1';
     case 'split-backlog-left':
-      return 'min-w-0 lg:col-start-1 lg:row-start-1 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1';
+      return 'flex min-h-0 min-w-0 flex-col lg:col-start-1 lg:row-start-1 lg:h-full lg:overflow-y-auto lg:pr-1';
     default:
       return 'min-w-0';
   }

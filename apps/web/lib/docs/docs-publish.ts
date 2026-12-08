@@ -137,6 +137,11 @@ function parseDocsPublishPage(
       `docs-publish.json topic "${topicId}" page path must end with .md: ${path}`
     );
   }
+  if (!path.startsWith('user-guide/')) {
+    throw new Error(
+      `docs-publish.json topic "${topicId}" page path must be under user-guide/: ${path}`
+    );
+  }
 
   return {
     path,
