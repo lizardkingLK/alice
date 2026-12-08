@@ -24,6 +24,7 @@ export type Project = Omit<
   | 'vc_connection_id'
   | 'vc_external'
   | 'figma_url'
+  | 'last_work_item_number'
 > & {
   /** Optional while web clients and generated database types roll out together. */
   figma_url?: string | null;
@@ -70,6 +71,7 @@ type ProjectMutationInput = Omit<
   | 'cover_picture'
   | 'figma_url'
   | 'workflow_config'
+  | 'last_work_item_number'
 > & {
   jira_connection_id?: string | null;
   jira_project_key?: string | null;

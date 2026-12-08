@@ -14,6 +14,8 @@ export type CreateWorkItemLinkBody = z.infer<
 /** Linked peer as shown from the open work item's perspective. */
 export type WorkItemLinkRelatedItem = {
   readonly id: string;
+  readonly work_item_number?: number;
+  readonly work_item_key?: string | null;
   readonly title: string;
   readonly slug?: string | null;
   readonly type: string;

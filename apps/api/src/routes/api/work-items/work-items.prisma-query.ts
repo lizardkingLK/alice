@@ -1,7 +1,7 @@
 import type { Prisma } from '@repo/types/prisma';
 import type {
   PaginationMeta,
-  WorkItemListRow,
+  WorkItemListRowDto,
   WorkItemPrismaListFilters,
 } from '@repo/types';
 
@@ -121,6 +121,6 @@ export function workItemListPageSlice(
   };
 }
 
-export type WorkItemPaginatedList<TRow = WorkItemListRow> = {
+export type WorkItemPaginatedList<TRow = WorkItemListRowDto> = {
   workItems: TRow[];
 } & PaginationMeta;

@@ -137,6 +137,12 @@ export function CalendarRegistry({
     unscheduledPanelRef.current?.removeItem(itemId);
   }, []);
 
+  const projectKeyById = useMemo(
+    () =>
+      new Map(projects.map((project) => [project.id, project.key] as const)),
+    [projects]
+  );
+
   const dueDateDrag = useCalendarDueDateDrag({
     localWorkItems,
     setLocalWorkItems,
@@ -146,6 +152,7 @@ export function CalendarRegistry({
       projectQuery.value && projectQuery.value !== QUERY_FILTER_ALL_VALUE
         ? projectQuery.value
         : null,
+    resolveProjectKey: projectKeyById,
     resolveWorkItem,
     onItemScheduled,
   });

@@ -44,7 +44,8 @@ import { Project as DbProject } from '@/app/projects/_services/projects.mutation
 import { useProjectMembers } from '@/app/work-items/_hooks/use-project-members';
 import { useProjectSprints } from '@/app/work-items/_hooks/use-project-sprints';
 import type { WorkItemSprintOption } from '@/app/work-items/_helpers/work-item-sprint';
-import { delay, toShortId } from '@/app/_shared/utility';
+import { delay } from '@/app/_shared/utility';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { ResponseDTO } from '@repo/types/connection';
 import { useOptimisticLock } from '@/components/optimistic-lock/optimistic-lock-provider';
 import { runLockedMutationOrThrow } from '@/lib/optimistic-lock/run-locked-mutation';
@@ -393,10 +394,13 @@ export function WorkItemForm({
         if (cancelled) {
           return;
         }
-        const options = items.map((item) => ({
-          value: item.id,
-          label: `${toShortId(item.id)} · ${item.title}`,
-        }));
+        const options = items.map((item) => {
+          const itemKey = resolveWorkItemDisplayKey(item);
+          return {
+            value: item.id,
+            label: itemKey ? `${itemKey} · ${item.title}` : item.title,
+          };
+        });
         setParentOptions(options);
         setParentId((current) => keepOrClearParentId(current, options));
       } catch {

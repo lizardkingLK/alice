@@ -11,6 +11,8 @@ export function createWorkItemListRow(
     parent_id: null,
     title: 'Ship Prisma reads',
     slug: 'ship-prisma-reads',
+    work_item_number: 13,
+    project: { key: 'PBD' },
     type: 'Task',
     priority: 'medium',
     labels: ['api'],

@@ -28,10 +28,12 @@ export type AggregateProjects = {
 
 export type ProjectsAvgAggregateOutputType = {
   figma_binding_generation: number | null
+  last_work_item_number: number | null
 }
 
 export type ProjectsSumAggregateOutputType = {
   figma_binding_generation: number | null
+  last_work_item_number: number | null
 }
 
 export type ProjectsMinAggregateOutputType = {
@@ -54,6 +56,7 @@ export type ProjectsMinAggregateOutputType = {
   figma_binding_generation: number | null
   logo_url: string | null
   cover_picture: string | null
+  last_work_item_number: number | null
 }
 
 export type ProjectsMaxAggregateOutputType = {
@@ -76,6 +79,7 @@ export type ProjectsMaxAggregateOutputType = {
   figma_binding_generation: number | null
   logo_url: string | null
   cover_picture: string | null
+  last_work_item_number: number | null
 }
 
 export type ProjectsCountAggregateOutputType = {
@@ -102,16 +106,19 @@ export type ProjectsCountAggregateOutputType = {
   figma_binding_generation: number
   logo_url: number
   cover_picture: number
+  last_work_item_number: number
   _all: number
 }
 
 
 export type ProjectsAvgAggregateInputType = {
   figma_binding_generation?: true
+  last_work_item_number?: true
 }
 
 export type ProjectsSumAggregateInputType = {
   figma_binding_generation?: true
+  last_work_item_number?: true
 }
 
 export type ProjectsMinAggregateInputType = {
@@ -134,6 +141,7 @@ export type ProjectsMinAggregateInputType = {
   figma_binding_generation?: true
   logo_url?: true
   cover_picture?: true
+  last_work_item_number?: true
 }
 
 export type ProjectsMaxAggregateInputType = {
@@ -156,6 +164,7 @@ export type ProjectsMaxAggregateInputType = {
   figma_binding_generation?: true
   logo_url?: true
   cover_picture?: true
+  last_work_item_number?: true
 }
 
 export type ProjectsCountAggregateInputType = {
@@ -182,6 +191,7 @@ export type ProjectsCountAggregateInputType = {
   figma_binding_generation?: true
   logo_url?: true
   cover_picture?: true
+  last_work_item_number?: true
   _all?: true
 }
 
@@ -295,6 +305,7 @@ export type ProjectsGroupByOutputType = {
   figma_binding_generation: number
   logo_url: string | null
   cover_picture: string | null
+  last_work_item_number: number
   _count: ProjectsCountAggregateOutputType | null
   _avg: ProjectsAvgAggregateOutputType | null
   _sum: ProjectsSumAggregateOutputType | null
@@ -344,6 +355,7 @@ export type projectsWhereInput = {
   figma_binding_generation?: Prisma.IntFilter<"projects"> | number
   logo_url?: Prisma.StringNullableFilter<"projects"> | string | null
   cover_picture?: Prisma.StringNullableFilter<"projects"> | string | null
+  last_work_item_number?: Prisma.IntFilter<"projects"> | number
   owner?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   created_by_user?: Prisma.XOR<Prisma.UsersNullableScalarRelationFilter, Prisma.usersWhereInput> | null
   updated_by_user?: Prisma.XOR<Prisma.UsersNullableScalarRelationFilter, Prisma.usersWhereInput> | null
@@ -395,6 +407,7 @@ export type projectsOrderByWithRelationInput = {
   figma_binding_generation?: Prisma.SortOrder
   logo_url?: Prisma.SortOrderInput | Prisma.SortOrder
   cover_picture?: Prisma.SortOrderInput | Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
   owner?: Prisma.usersOrderByWithRelationInput
   created_by_user?: Prisma.usersOrderByWithRelationInput
   updated_by_user?: Prisma.usersOrderByWithRelationInput
@@ -449,6 +462,7 @@ export type projectsWhereUniqueInput = Prisma.AtLeast<{
   figma_binding_generation?: Prisma.IntFilter<"projects"> | number
   logo_url?: Prisma.StringNullableFilter<"projects"> | string | null
   cover_picture?: Prisma.StringNullableFilter<"projects"> | string | null
+  last_work_item_number?: Prisma.IntFilter<"projects"> | number
   owner?: Prisma.XOR<Prisma.UsersScalarRelationFilter, Prisma.usersWhereInput>
   created_by_user?: Prisma.XOR<Prisma.UsersNullableScalarRelationFilter, Prisma.usersWhereInput> | null
   updated_by_user?: Prisma.XOR<Prisma.UsersNullableScalarRelationFilter, Prisma.usersWhereInput> | null
@@ -500,6 +514,7 @@ export type projectsOrderByWithAggregationInput = {
   figma_binding_generation?: Prisma.SortOrder
   logo_url?: Prisma.SortOrderInput | Prisma.SortOrder
   cover_picture?: Prisma.SortOrderInput | Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
   _count?: Prisma.projectsCountOrderByAggregateInput
   _avg?: Prisma.projectsAvgOrderByAggregateInput
   _max?: Prisma.projectsMaxOrderByAggregateInput
@@ -534,6 +549,7 @@ export type projectsScalarWhereWithAggregatesInput = {
   figma_binding_generation?: Prisma.IntWithAggregatesFilter<"projects"> | number
   logo_url?: Prisma.StringNullableWithAggregatesFilter<"projects"> | string | null
   cover_picture?: Prisma.StringNullableWithAggregatesFilter<"projects"> | string | null
+  last_work_item_number?: Prisma.IntWithAggregatesFilter<"projects"> | number
 }
 
 export type projectsCreateInput = {
@@ -555,6 +571,7 @@ export type projectsCreateInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -606,6 +623,7 @@ export type projectsUncheckedCreateInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -647,6 +665,7 @@ export type projectsUpdateInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -698,6 +717,7 @@ export type projectsUncheckedUpdateInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -744,6 +764,7 @@ export type projectsCreateManyInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsUpdateManyMutationInput = {
@@ -765,6 +786,7 @@ export type projectsUpdateManyMutationInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type projectsUncheckedUpdateManyInput = {
@@ -791,6 +813,7 @@ export type projectsUncheckedUpdateManyInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type ProjectsListRelationFilter = {
@@ -827,10 +850,12 @@ export type projectsCountOrderByAggregateInput = {
   figma_binding_generation?: Prisma.SortOrder
   logo_url?: Prisma.SortOrder
   cover_picture?: Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
 }
 
 export type projectsAvgOrderByAggregateInput = {
   figma_binding_generation?: Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
 }
 
 export type projectsMaxOrderByAggregateInput = {
@@ -853,6 +878,7 @@ export type projectsMaxOrderByAggregateInput = {
   figma_binding_generation?: Prisma.SortOrder
   logo_url?: Prisma.SortOrder
   cover_picture?: Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
 }
 
 export type projectsMinOrderByAggregateInput = {
@@ -875,10 +901,12 @@ export type projectsMinOrderByAggregateInput = {
   figma_binding_generation?: Prisma.SortOrder
   logo_url?: Prisma.SortOrder
   cover_picture?: Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
 }
 
 export type projectsSumOrderByAggregateInput = {
   figma_binding_generation?: Prisma.SortOrder
+  last_work_item_number?: Prisma.SortOrder
 }
 
 export type ProjectsScalarRelationFilter = {
@@ -1424,6 +1452,7 @@ export type projectsCreateWithoutOwnerInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
   pm_connection?: Prisma.project_management_connectionsCreateNestedOneWithoutProjectsInput
@@ -1473,6 +1502,7 @@ export type projectsUncheckedCreateWithoutOwnerInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -1524,6 +1554,7 @@ export type projectsCreateWithoutCreated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
   pm_connection?: Prisma.project_management_connectionsCreateNestedOneWithoutProjectsInput
@@ -1573,6 +1604,7 @@ export type projectsUncheckedCreateWithoutCreated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -1624,6 +1656,7 @@ export type projectsCreateWithoutUpdated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   pm_connection?: Prisma.project_management_connectionsCreateNestedOneWithoutProjectsInput
@@ -1673,6 +1706,7 @@ export type projectsUncheckedCreateWithoutUpdated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -1748,6 +1782,7 @@ export type projectsScalarWhereInput = {
   figma_binding_generation?: Prisma.IntFilter<"projects"> | number
   logo_url?: Prisma.StringNullableFilter<"projects"> | string | null
   cover_picture?: Prisma.StringNullableFilter<"projects"> | string | null
+  last_work_item_number?: Prisma.IntFilter<"projects"> | number
 }
 
 export type projectsUpsertWithWhereUniqueWithoutCreated_by_userInput = {
@@ -1801,6 +1836,7 @@ export type projectsCreateWithoutMembersInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -1851,6 +1887,7 @@ export type projectsUncheckedCreateWithoutMembersInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
   sprints?: Prisma.sprintsUncheckedCreateNestedManyWithoutProjectInput
@@ -1907,6 +1944,7 @@ export type projectsUpdateWithoutMembersInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -1957,6 +1995,7 @@ export type projectsUncheckedUpdateWithoutMembersInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
   sprints?: Prisma.sprintsUncheckedUpdateManyWithoutProjectNestedInput
@@ -1997,6 +2036,7 @@ export type projectsCreateWithoutMember_invitationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -2047,6 +2087,7 @@ export type projectsUncheckedCreateWithoutMember_invitationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
   sprints?: Prisma.sprintsUncheckedCreateNestedManyWithoutProjectInput
@@ -2103,6 +2144,7 @@ export type projectsUpdateWithoutMember_invitationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -2153,6 +2195,7 @@ export type projectsUncheckedUpdateWithoutMember_invitationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
   sprints?: Prisma.sprintsUncheckedUpdateManyWithoutProjectNestedInput
@@ -2193,6 +2236,7 @@ export type projectsCreateWithoutTeamsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -2243,6 +2287,7 @@ export type projectsUncheckedCreateWithoutTeamsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   sprints?: Prisma.sprintsUncheckedCreateNestedManyWithoutProjectInput
@@ -2299,6 +2344,7 @@ export type projectsUpdateWithoutTeamsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -2349,6 +2395,7 @@ export type projectsUncheckedUpdateWithoutTeamsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   sprints?: Prisma.sprintsUncheckedUpdateManyWithoutProjectNestedInput
@@ -2389,6 +2436,7 @@ export type projectsCreateWithoutSprintsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -2439,6 +2487,7 @@ export type projectsUncheckedCreateWithoutSprintsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -2495,6 +2544,7 @@ export type projectsUpdateWithoutSprintsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -2545,6 +2595,7 @@ export type projectsUncheckedUpdateWithoutSprintsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -2585,6 +2636,7 @@ export type projectsCreateWithoutWork_itemsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -2635,6 +2687,7 @@ export type projectsUncheckedCreateWithoutWork_itemsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -2691,6 +2744,7 @@ export type projectsUpdateWithoutWork_itemsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -2741,6 +2795,7 @@ export type projectsUncheckedUpdateWithoutWork_itemsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -2781,6 +2836,7 @@ export type projectsCreateWithoutWork_item_linksInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -2831,6 +2887,7 @@ export type projectsUncheckedCreateWithoutWork_item_linksInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -2887,6 +2944,7 @@ export type projectsUpdateWithoutWork_item_linksInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -2937,6 +2995,7 @@ export type projectsUncheckedUpdateWithoutWork_item_linksInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -2977,6 +3036,7 @@ export type projectsCreateWithoutBurndown_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -3027,6 +3087,7 @@ export type projectsUncheckedCreateWithoutBurndown_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -3083,6 +3144,7 @@ export type projectsUpdateWithoutBurndown_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -3133,6 +3195,7 @@ export type projectsUncheckedUpdateWithoutBurndown_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -3173,6 +3236,7 @@ export type projectsCreateWithoutContribution_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -3223,6 +3287,7 @@ export type projectsUncheckedCreateWithoutContribution_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -3279,6 +3344,7 @@ export type projectsUpdateWithoutContribution_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -3329,6 +3395,7 @@ export type projectsUncheckedUpdateWithoutContribution_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -3369,6 +3436,7 @@ export type projectsCreateWithoutChart_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -3419,6 +3487,7 @@ export type projectsUncheckedCreateWithoutChart_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -3475,6 +3544,7 @@ export type projectsUpdateWithoutChart_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -3525,6 +3595,7 @@ export type projectsUncheckedUpdateWithoutChart_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -3565,6 +3636,7 @@ export type projectsCreateWithoutChart_hierarchy_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -3615,6 +3687,7 @@ export type projectsUncheckedCreateWithoutChart_hierarchy_rollupsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -3671,6 +3744,7 @@ export type projectsUpdateWithoutChart_hierarchy_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -3721,6 +3795,7 @@ export type projectsUncheckedUpdateWithoutChart_hierarchy_rollupsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -3761,6 +3836,7 @@ export type projectsCreateWithoutWeekly_report_subscriptionsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -3811,6 +3887,7 @@ export type projectsUncheckedCreateWithoutWeekly_report_subscriptionsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -3867,6 +3944,7 @@ export type projectsUpdateWithoutWeekly_report_subscriptionsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -3917,6 +3995,7 @@ export type projectsUncheckedUpdateWithoutWeekly_report_subscriptionsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -3957,6 +4036,7 @@ export type projectsCreateWithoutWeekly_project_reportsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4007,6 +4087,7 @@ export type projectsUncheckedCreateWithoutWeekly_project_reportsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4063,6 +4144,7 @@ export type projectsUpdateWithoutWeekly_project_reportsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -4113,6 +4195,7 @@ export type projectsUncheckedUpdateWithoutWeekly_project_reportsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -4153,6 +4236,7 @@ export type projectsCreateWithoutPm_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4202,6 +4286,7 @@ export type projectsUncheckedCreateWithoutPm_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4269,6 +4354,7 @@ export type projectsCreateWithoutVc_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4318,6 +4404,7 @@ export type projectsUncheckedCreateWithoutVc_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4385,6 +4472,7 @@ export type projectsCreateWithoutFigma_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4435,6 +4523,7 @@ export type projectsUncheckedCreateWithoutFigma_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4491,6 +4580,7 @@ export type projectsUpdateWithoutFigma_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -4541,6 +4631,7 @@ export type projectsUncheckedUpdateWithoutFigma_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -4581,6 +4672,7 @@ export type projectsCreateWithoutFigma_oauth_attemptsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4631,6 +4723,7 @@ export type projectsUncheckedCreateWithoutFigma_oauth_attemptsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4687,6 +4780,7 @@ export type projectsUpdateWithoutFigma_oauth_attemptsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -4737,6 +4831,7 @@ export type projectsUncheckedUpdateWithoutFigma_oauth_attemptsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -4777,6 +4872,7 @@ export type projectsCreateWithoutFigma_oauth_operationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -4827,6 +4923,7 @@ export type projectsUncheckedCreateWithoutFigma_oauth_operationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -4883,6 +4980,7 @@ export type projectsUpdateWithoutFigma_oauth_operationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -4933,6 +5031,7 @@ export type projectsUncheckedUpdateWithoutFigma_oauth_operationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -4973,6 +5072,7 @@ export type projectsCreateWithoutSaved_viewsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -5023,6 +5123,7 @@ export type projectsUncheckedCreateWithoutSaved_viewsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -5079,6 +5180,7 @@ export type projectsUpdateWithoutSaved_viewsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -5129,6 +5231,7 @@ export type projectsUncheckedUpdateWithoutSaved_viewsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -5169,6 +5272,7 @@ export type projectsCreateWithoutVersion_control_branchesInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -5219,6 +5323,7 @@ export type projectsUncheckedCreateWithoutVersion_control_branchesInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -5275,6 +5380,7 @@ export type projectsUpdateWithoutVersion_control_branchesInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -5325,6 +5431,7 @@ export type projectsUncheckedUpdateWithoutVersion_control_branchesInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -5365,6 +5472,7 @@ export type projectsCreateWithoutVersion_control_commitsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -5415,6 +5523,7 @@ export type projectsUncheckedCreateWithoutVersion_control_commitsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -5471,6 +5580,7 @@ export type projectsUpdateWithoutVersion_control_commitsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -5521,6 +5631,7 @@ export type projectsUncheckedUpdateWithoutVersion_control_commitsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -5561,6 +5672,7 @@ export type projectsCreateWithoutProject_integrationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -5611,6 +5723,7 @@ export type projectsUncheckedCreateWithoutProject_integrationsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -5667,6 +5780,7 @@ export type projectsUpdateWithoutProject_integrationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -5717,6 +5831,7 @@ export type projectsUncheckedUpdateWithoutProject_integrationsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -5757,6 +5872,7 @@ export type projectsCreateWithoutIntegration_bindingsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   owner: Prisma.usersCreateNestedOneWithoutOwned_projectsInput
   created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_projectsInput
   updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_projectsInput
@@ -5807,6 +5923,7 @@ export type projectsUncheckedCreateWithoutIntegration_bindingsInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
   members?: Prisma.project_membersUncheckedCreateNestedManyWithoutProjectInput
   member_invitations?: Prisma.project_member_invitationsUncheckedCreateNestedManyWithoutProjectInput
   teams?: Prisma.teamsUncheckedCreateNestedManyWithoutProjectInput
@@ -5863,6 +5980,7 @@ export type projectsUpdateWithoutIntegration_bindingsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -5913,6 +6031,7 @@ export type projectsUncheckedUpdateWithoutIntegration_bindingsInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -5957,6 +6076,7 @@ export type projectsCreateManyOwnerInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsCreateManyCreated_by_userInput = {
@@ -5982,6 +6102,7 @@ export type projectsCreateManyCreated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsCreateManyUpdated_by_userInput = {
@@ -6007,6 +6128,7 @@ export type projectsCreateManyUpdated_by_userInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsUpdateWithoutOwnerInput = {
@@ -6028,6 +6150,7 @@ export type projectsUpdateWithoutOwnerInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
   pm_connection?: Prisma.project_management_connectionsUpdateOneWithoutProjectsNestedInput
@@ -6077,6 +6200,7 @@ export type projectsUncheckedUpdateWithoutOwnerInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -6122,6 +6246,7 @@ export type projectsUncheckedUpdateManyWithoutOwnerInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type projectsUpdateWithoutCreated_by_userInput = {
@@ -6143,6 +6268,7 @@ export type projectsUpdateWithoutCreated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
   pm_connection?: Prisma.project_management_connectionsUpdateOneWithoutProjectsNestedInput
@@ -6192,6 +6318,7 @@ export type projectsUncheckedUpdateWithoutCreated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -6237,6 +6364,7 @@ export type projectsUncheckedUpdateManyWithoutCreated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type projectsUpdateWithoutUpdated_by_userInput = {
@@ -6258,6 +6386,7 @@ export type projectsUpdateWithoutUpdated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   pm_connection?: Prisma.project_management_connectionsUpdateOneWithoutProjectsNestedInput
@@ -6307,6 +6436,7 @@ export type projectsUncheckedUpdateWithoutUpdated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -6352,6 +6482,7 @@ export type projectsUncheckedUpdateManyWithoutUpdated_by_userInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type projectsCreateManyPm_connectionInput = {
@@ -6377,6 +6508,7 @@ export type projectsCreateManyPm_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsUpdateWithoutPm_connectionInput = {
@@ -6398,6 +6530,7 @@ export type projectsUpdateWithoutPm_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -6447,6 +6580,7 @@ export type projectsUncheckedUpdateWithoutPm_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -6492,6 +6626,7 @@ export type projectsUncheckedUpdateManyWithoutPm_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type projectsCreateManyVc_connectionInput = {
@@ -6517,6 +6652,7 @@ export type projectsCreateManyVc_connectionInput = {
   figma_binding_generation?: number
   logo_url?: string | null
   cover_picture?: string | null
+  last_work_item_number?: number
 }
 
 export type projectsUpdateWithoutVc_connectionInput = {
@@ -6538,6 +6674,7 @@ export type projectsUpdateWithoutVc_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   owner?: Prisma.usersUpdateOneRequiredWithoutOwned_projectsNestedInput
   created_by_user?: Prisma.usersUpdateOneWithoutCreated_projectsNestedInput
   updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_projectsNestedInput
@@ -6587,6 +6724,7 @@ export type projectsUncheckedUpdateWithoutVc_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
   members?: Prisma.project_membersUncheckedUpdateManyWithoutProjectNestedInput
   member_invitations?: Prisma.project_member_invitationsUncheckedUpdateManyWithoutProjectNestedInput
   teams?: Prisma.teamsUncheckedUpdateManyWithoutProjectNestedInput
@@ -6632,6 +6770,7 @@ export type projectsUncheckedUpdateManyWithoutVc_connectionInput = {
   figma_binding_generation?: Prisma.IntFieldUpdateOperationsInput | number
   logo_url?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cover_picture?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  last_work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 
@@ -6851,6 +6990,7 @@ export type projectsSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   figma_binding_generation?: boolean
   logo_url?: boolean
   cover_picture?: boolean
+  last_work_item_number?: boolean
   owner?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   created_by_user?: boolean | Prisma.projects$created_by_userArgs<ExtArgs>
   updated_by_user?: boolean | Prisma.projects$updated_by_userArgs<ExtArgs>
@@ -6903,6 +7043,7 @@ export type projectsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   figma_binding_generation?: boolean
   logo_url?: boolean
   cover_picture?: boolean
+  last_work_item_number?: boolean
   owner?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   created_by_user?: boolean | Prisma.projects$created_by_userArgs<ExtArgs>
   updated_by_user?: boolean | Prisma.projects$updated_by_userArgs<ExtArgs>
@@ -6934,6 +7075,7 @@ export type projectsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   figma_binding_generation?: boolean
   logo_url?: boolean
   cover_picture?: boolean
+  last_work_item_number?: boolean
   owner?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   created_by_user?: boolean | Prisma.projects$created_by_userArgs<ExtArgs>
   updated_by_user?: boolean | Prisma.projects$updated_by_userArgs<ExtArgs>
@@ -6965,9 +7107,10 @@ export type projectsSelectScalar = {
   figma_binding_generation?: boolean
   logo_url?: boolean
   cover_picture?: boolean
+  last_work_item_number?: boolean
 }
 
-export type projectsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "key" | "description" | "owner_id" | "start_date" | "end_date" | "attributes_config" | "workflow_config" | "status" | "deleted_at" | "created_by" | "created_at" | "updated_by" | "updated_at" | "pm_connection_id" | "pm_external" | "vc_connection_id" | "vc_external" | "figma_url" | "figma_binding_generation" | "logo_url" | "cover_picture", ExtArgs["result"]["projects"]>
+export type projectsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "key" | "description" | "owner_id" | "start_date" | "end_date" | "attributes_config" | "workflow_config" | "status" | "deleted_at" | "created_by" | "created_at" | "updated_by" | "updated_at" | "pm_connection_id" | "pm_external" | "vc_connection_id" | "vc_external" | "figma_url" | "figma_binding_generation" | "logo_url" | "cover_picture" | "last_work_item_number", ExtArgs["result"]["projects"]>
 export type projectsInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owner?: boolean | Prisma.usersDefaultArgs<ExtArgs>
   created_by_user?: boolean | Prisma.projects$created_by_userArgs<ExtArgs>
@@ -7082,6 +7225,10 @@ export type $projectsPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     figma_binding_generation: number
     logo_url: string | null
     cover_picture: string | null
+    /**
+     * Monotonic allocator state for project-scoped work item numbers.
+     */
+    last_work_item_number: number
   }, ExtArgs["result"]["projects"]>
   composites: {}
 }
@@ -7553,6 +7700,7 @@ export interface projectsFieldRefs {
   readonly figma_binding_generation: Prisma.FieldRef<"projects", 'Int'>
   readonly logo_url: Prisma.FieldRef<"projects", 'String'>
   readonly cover_picture: Prisma.FieldRef<"projects", 'String'>
+  readonly last_work_item_number: Prisma.FieldRef<"projects", 'Int'>
 }
     
 

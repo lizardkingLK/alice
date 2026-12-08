@@ -1,4 +1,8 @@
-import { WorkItemStatusEnum, projectRelationSelect } from '@repo/types';
+import {
+  WorkItemStatusEnum,
+  formatWorkItemKey,
+  projectRelationSelect,
+} from '@repo/types';
 import { createClient } from '@/lib/supabase/server';
 import { computeAssignedCompletionPercent } from '@/app/_components/home/compute-assigned-completion';
 import type {
@@ -12,6 +16,7 @@ export const MY_WORK_UNREAD_LIMIT = 5;
 
 type WorkItemRow = {
   id: string;
+  work_item_number?: number;
   title: string;
   slug: string | null;
   status: HomeLaunchpadWorkItem['status'];
@@ -27,7 +32,9 @@ export async function listAssignedWipItems(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('work_items')
-    .select(`id, title, slug, status, updated_at, ${projectRelationSelect()}`)
+    .select(
+      `id, work_item_number, title, slug, status, updated_at, ${projectRelationSelect()}`
+    )
     .eq('record_status', 'active')
     .eq('assignee_id', userId)
     .neq('status', WorkItemStatusEnum.Done)
@@ -42,6 +49,15 @@ export async function listAssignedWipItems(
 
   return ((data ?? []) as unknown as WorkItemRow[]).map((row) => ({
     id: row.id,
+    ...(typeof row.work_item_number === 'number'
+      ? {
+          workItemNumber: row.work_item_number,
+          workItemKey: formatWorkItemKey(
+            row.project?.key,
+            row.work_item_number
+          ),
+        }
+      : {}),
     title: row.title,
     slug: row.slug ?? null,
     status: row.status,

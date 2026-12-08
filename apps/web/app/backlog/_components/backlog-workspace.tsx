@@ -313,6 +313,12 @@ export function BacklogWorkspace({
     );
   };
 
+  const projectKeyById = useMemo(
+    () =>
+      new Map(projects.map((project) => [project.id, project.key] as const)),
+    [projects]
+  );
+
   const applySprintRealtimeRow = useCallback(
     (row: Partial<DbWorkItem> & { id: string }, force = false) => {
       if (!force && sprintMoveQueueRef.current.isPending(row.id)) {
@@ -328,13 +334,15 @@ export function BacklogWorkspace({
           next[index] = mergeWorkItemRealtimeRow(
             previous[index]!,
             row,
-            SPRINT_PLACEMENT_FIELDS
+            SPRINT_PLACEMENT_FIELDS,
+            { resolveProjectKey: projectKeyById }
           );
           return next;
         }
         return (
           applyRealtimeWorkItemRow(previous, row, SPRINT_PLACEMENT_FIELDS, {
             isFlushPending: (id) => sprintMoveQueueRef.current.isPending(id),
+            resolveProjectKey: projectKeyById,
           }) ?? previous
         );
       });
@@ -345,10 +353,15 @@ export function BacklogWorkspace({
         if (!force && sprintMoveQueueRef.current.isPending(row.id)) {
           return previous;
         }
-        return mergeWorkItemRealtimeRow(previous, row, SPRINT_PLACEMENT_FIELDS);
+        return mergeWorkItemRealtimeRow(
+          previous,
+          row,
+          SPRINT_PLACEMENT_FIELDS,
+          { resolveProjectKey: projectKeyById }
+        );
       });
     },
-    []
+    [projectKeyById]
   );
 
   const applySprintPlacementLocally = useCallback(
@@ -467,6 +480,7 @@ export function BacklogWorkspace({
     enabled: Boolean(currentUserId),
     channelPrefix: 'backlog-work-items',
     projectId: projectFilter !== 'all' ? projectFilter : null,
+    resolveProjectKey: projectKeyById,
     onRow: applySprintRealtimeRow,
   });
 

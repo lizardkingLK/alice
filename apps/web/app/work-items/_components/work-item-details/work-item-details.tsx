@@ -88,7 +88,7 @@ import {
 } from '@/app/work-items/_components/work-item-links/work-item-unlink-issue-dialog';
 import type { WorkItemPatchMemberOption } from '@/app/work-items/_components/work-item-details/work-item-field-patch-dialog';
 import type { WorkItemSprintOption } from '@/app/work-items/_helpers/work-item-sprint';
-import { formatWorkItemKey } from '@/app/work-items/_helpers/work-item-key';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { averageStatusCompletionPercent } from '@/app/work-items/_helpers/work-item-status';
 import {
   sortSubtasks,
@@ -145,7 +145,7 @@ function resolveDiscussionWorkItems(
     {
       id: workItem.id,
       title: workItem.title,
-      key: formatWorkItemKey(workItem),
+      key: resolveWorkItemDisplayKey(workItem) ?? workItem.id,
       type: workItem.type,
       project_id: workItem.project_id || '',
     },
@@ -408,9 +408,16 @@ function WorkItemSubtasksSection({
                   className="hover:bg-muted/40 border-border"
                 >
                   <TableCell className="px-3 py-2.5">
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {formatWorkItemKey(child)}
-                    </Badge>
+                    {resolveWorkItemDisplayKey(child, projectKey) ? (
+                      <Badge
+                        variant="outline"
+                        className="font-mono text-[10px]"
+                      >
+                        {resolveWorkItemDisplayKey(child, projectKey)}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="max-w-0 p-0 whitespace-normal">
                     <Link
@@ -537,9 +544,16 @@ function WorkItemLinkedIssuesSection({
                   className="hover:bg-muted/40 border-border"
                 >
                   <TableCell className="px-3 py-2.5">
-                    <Badge variant="outline" className="font-mono text-[10px]">
-                      {formatWorkItemKey({ id: link.related.id })}
-                    </Badge>
+                    {resolveWorkItemDisplayKey(link.related, projectKey) ? (
+                      <Badge
+                        variant="outline"
+                        className="font-mono text-[10px]"
+                      >
+                        {resolveWorkItemDisplayKey(link.related, projectKey)}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="max-w-0 p-0 whitespace-normal">
                     <Link

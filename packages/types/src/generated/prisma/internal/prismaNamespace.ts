@@ -4172,7 +4172,8 @@ export const ProjectsScalarFieldEnum = {
   figma_url: 'figma_url',
   figma_binding_generation: 'figma_binding_generation',
   logo_url: 'logo_url',
-  cover_picture: 'cover_picture'
+  cover_picture: 'cover_picture',
+  last_work_item_number: 'last_work_item_number'
 } as const
 
 export type ProjectsScalarFieldEnum = (typeof ProjectsScalarFieldEnum)[keyof typeof ProjectsScalarFieldEnum]
@@ -4262,6 +4263,7 @@ export type SprintsScalarFieldEnum = (typeof SprintsScalarFieldEnum)[keyof typeo
 export const Work_itemsScalarFieldEnum = {
   id: 'id',
   project_id: 'project_id',
+  work_item_number: 'work_item_number',
   sprint_id: 'sprint_id',
   parent_id: 'parent_id',
   title: 'title',

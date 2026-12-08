@@ -1,3 +1,4 @@
+import { formatWorkItemKey } from '@repo/types';
 import type { WorkItemAncestor } from '@/app/work-items/_types/work-items.reads.types';
 
 /** Max hops above a leaf Issue (Task → Story → Epic). */
@@ -12,14 +13,16 @@ export const MAX_WORK_ITEM_ANCESTOR_DEPTH = 3;
  * the same FK and returns child arrays instead of parents.
  */
 export const WORK_ITEM_ANCESTOR_EMBED_SELECT =
-  'id, type, title, slug, parent_id, parent:parent_id(id, type, title, slug, parent_id, parent:parent_id(id, type, title, slug, parent_id))';
+  'id, work_item_number, type, title, slug, parent_id, project:projects(key), parent:parent_id(id, work_item_number, type, title, slug, parent_id, project:projects(key), parent:parent_id(id, work_item_number, type, title, slug, parent_id, project:projects(key)))';
 
 export type WorkItemAncestorEmbedRow = {
   readonly id: string;
+  readonly work_item_number?: number | null;
   readonly type: WorkItemAncestor['type'];
   readonly title: string;
   readonly slug: string;
   readonly parent_id: string | null;
+  readonly project?: { readonly key?: string | null } | null;
   readonly parent?: WorkItemAncestorEmbedRow | null;
 };
 
@@ -63,6 +66,15 @@ export function flattenWorkItemAncestorEmbed(
     seenIds.add(current.id);
     leafToRoot.push({
       id: current.id,
+      ...(typeof current.work_item_number === 'number'
+        ? {
+            work_item_number: current.work_item_number,
+            work_item_key: formatWorkItemKey(
+              current.project?.key,
+              current.work_item_number
+            ),
+          }
+        : {}),
       type: current.type,
       title: current.title,
       slug: current.slug,

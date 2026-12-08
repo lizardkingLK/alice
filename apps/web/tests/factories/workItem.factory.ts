@@ -13,6 +13,7 @@ export const workItemFactory = {
       id: 'wi-1',
       title: 'Implement dashboard filters',
       slug: 'implement-dashboard-filters',
+      work_item_number: 1,
       type: 'Task',
       status: 'ToDo',
       state: null,

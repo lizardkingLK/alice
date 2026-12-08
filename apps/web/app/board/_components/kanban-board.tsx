@@ -112,9 +112,7 @@ const IDLE_FILTER_QUERY: FilterQuery = {
   allValue: QUERY_FILTER_ALL_VALUE,
 };
 
-function shortId(id: string) {
-  return id.slice(0, 8).toUpperCase();
-}
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 
 function assigneeName(item: DbWorkItem) {
   return item.assignee?.name?.trim() || 'Unassigned';
@@ -161,6 +159,7 @@ function itemMatchesBoardFilters(
   const matchesSearch =
     !params.query ||
     item.title.toLowerCase().includes(params.query) ||
+    (item.work_item_key?.toLowerCase().includes(params.query) ?? false) ||
     item.id.toLowerCase().includes(params.query) ||
     description.toLowerCase().includes(params.query) ||
     assignee.includes(params.query) ||
@@ -372,9 +371,20 @@ function BoardWorkItemPreviewDialog({
           <>
             <DialogHeader>
               <div className="mb-1 flex items-center justify-between gap-3 pr-6">
-                <Badge variant="outline" className="font-mono">
-                  {shortId(selectedTask.id)}
-                </Badge>
+                {resolveWorkItemDisplayKey(
+                  selectedTask,
+                  projects.find((p) => p.id === selectedTask.project_id)?.key
+                ) ? (
+                  <Badge variant="outline" className="font-mono">
+                    {resolveWorkItemDisplayKey(
+                      selectedTask,
+                      projects.find((p) => p.id === selectedTask.project_id)
+                        ?.key
+                    )}
+                  </Badge>
+                ) : (
+                  <span />
+                )}
                 <PriorityBadge priority={selectedTask.priority} />
               </div>
               <DialogTitle className="text-foreground text-xl">
@@ -624,6 +634,10 @@ function BoardClassicColumns({
                       >
                         <WorkItemPreviewCardBody
                           title={item.title}
+                          workItemKey={resolveWorkItemDisplayKey(
+                            item,
+                            projects.find((p) => p.id === item.project_id)?.key
+                          )}
                           type={item.type}
                           projectId={item.project_id}
                           typeDef={resolveWorkItemTypeDefFromProjects(
@@ -801,6 +815,12 @@ export function KanbanBoard({
     setIsDetailOpen(true);
   };
 
+  const projectKeyById = useMemo(
+    () =>
+      new Map(projects.map((project) => [project.id, project.key] as const)),
+    [projects]
+  );
+
   const { pendingStatusIds, dimPendingCards, applyStatusChange } =
     useBoardStatusMoves({
       workItems,
@@ -811,6 +831,7 @@ export function KanbanBoard({
       userId,
       syncPrefs,
       realtimeProjectId,
+      resolveProjectKey: projectKeyById,
       setStatusError,
       transitionAuthRules,
       transitionActor,

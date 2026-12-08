@@ -35,6 +35,7 @@ import {
 } from '@/app/work-items/_helpers/work-item-status';
 import { SprintReportCharts } from './sprint-report-charts';
 import { SprintReportDeliverables } from './sprint-report-deliverables';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
 
 type SprintReportViewProps = {
@@ -149,9 +150,8 @@ export function SprintReportView({
       md += `| Type | Key | Title | Priority | Status | Assignee | Story Points |\n`;
       md += `| :--- | :--- | :--- | :--- | :--- | :--- | :---: |\n`;
       workItems.forEach((item) => {
-        const itemKey = item.project
-          ? `${item.project.key}-${item.id.slice(0, 4).toUpperCase()}`
-          : item.id.slice(0, 8).toUpperCase();
+        const itemKey =
+          resolveWorkItemDisplayKey(item, item.project?.key) ?? '—';
         const assigneeName = item.assignee?.name || 'Unassigned';
         const storyPoints = item.story_points ?? '–';
         md += `| ${workItemTypeDisplayName(item.type)} | ${itemKey} | ${item.title} | ${item.priority} | ${item.status} | ${assigneeName} | ${storyPoints} |\n`;

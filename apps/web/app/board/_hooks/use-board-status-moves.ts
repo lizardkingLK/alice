@@ -30,6 +30,7 @@ import {
 } from '@/app/board/_hooks/use-board-work-items-realtime';
 import { updateWorkItemStatus } from '@/app/work-items/_services/work-items.mutations.client';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
+import type { WorkItemProjectKeyResolver } from '@/lib/work-items/apply-realtime-work-item-row';
 import { createSerialCoalesceMutationQueue } from '@/lib/work-items/serial-coalesce-mutation-queue';
 import { toggleIdInSet } from '@/lib/work-items/toggle-id-in-set';
 import { usePendingMutationUnload } from '@/lib/work-items/use-pending-mutation-unload';
@@ -77,6 +78,7 @@ type UseBoardStatusMovesOptions = {
   readonly userId: string | null;
   readonly syncPrefs: BoardSyncPrefs;
   readonly realtimeProjectId: string | null;
+  readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   readonly setStatusError: Dispatch<SetStateAction<string | null>>;
   readonly transitionAuthRules?: readonly BoardTransitionAuthRule[];
   readonly transitionActor?: TransitionRuleActorContext | null;
@@ -97,6 +99,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
     userId,
     syncPrefs,
     realtimeProjectId,
+    resolveProjectKey,
     setStatusError,
     transitionAuthRules = [],
     transitionActor = null,
@@ -186,6 +189,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
         return (
           applyRealtimeBoardRow(previous, row, {
             isFlushPending: (id) => moveQueueRef.current.isPending(id),
+            resolveProjectKey,
           }) ?? previous
         );
       });
@@ -199,7 +203,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
         return mergeBoardPlacementRow(previous, row);
       });
     },
-    [setSelectedTask, setWorkItems]
+    [resolveProjectKey, setSelectedTask, setWorkItems]
   );
 
   const moveQueue = useMemo(
@@ -313,6 +317,7 @@ export function useBoardStatusMoves(options: UseBoardStatusMovesOptions): {
     enabled: Boolean(userId),
     prefs: syncPrefs,
     projectId: realtimeProjectId,
+    resolveProjectKey,
     onRow: (row) => {
       applyPlacementRow(row);
     },

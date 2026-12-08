@@ -29,6 +29,7 @@ import type { ChartDrilldownTableItem } from '@/app/charts/_helpers/charts-analy
 import { ChartsEmptyState } from '@/app/charts/_components/charts-empty-state';
 import { WorkItemStatusBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-status';
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { PriorityBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-priority';
 import { resolveWorkItemStateColumnModel } from '@/app/work-items/_helpers/work-item-state-column';
 import { STATUS_META } from '@/app/work-items/_helpers/work-item-status';
@@ -101,11 +102,24 @@ function buildColumns(
     columns.push({
       accessorKey: 'title',
       header: CHARTS_TABLE_COLUMN_LABELS.task,
-      cell: ({ row }) => (
-        <TruncatedText className="max-w-56 text-sm font-medium">
-          {row.original.title}
-        </TruncatedText>
-      ),
+      cell: ({ row }) => {
+        const displayKey = resolveWorkItemDisplayKey(
+          row.original.workItem ?? {},
+          projectKeyById.get(row.original.projectId)
+        );
+        return (
+          <div className="flex min-w-0 items-center gap-2">
+            {displayKey ? (
+              <span className="text-muted-foreground shrink-0 font-mono text-xs font-medium">
+                {displayKey}
+              </span>
+            ) : null}
+            <TruncatedText className="max-w-56 text-sm font-medium">
+              {row.original.title}
+            </TruncatedText>
+          </div>
+        );
+      },
     });
   }
   if (allowed.has('owner')) {
