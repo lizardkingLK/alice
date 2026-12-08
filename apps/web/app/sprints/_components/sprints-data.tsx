@@ -89,6 +89,7 @@ export async function SprintsData({
       pagination={sprintsData.pagination}
       projects={filterActiveProjects(projects)}
       filterTab={status}
+      projectFilter={effectiveProjectId ?? 'all'}
       search={search}
       userRole={userRole}
       currentUserId={dbUser?.id}
