@@ -25,6 +25,7 @@ const listAccessibleProjectIdsMock = vi.fn();
 const getProjectMock = vi.fn();
 const getProjectIdByKeyMock = vi.fn();
 const getAccessibleProjectListMock = vi.fn();
+const getProjectMembersByProjectIdsMock = vi.fn();
 const getSprintsPaginatedServerMock = vi.fn();
 const getWorkItemsMock = vi.fn();
 
@@ -62,6 +63,8 @@ vi.mock('@/lib/projects/accessible-project-list', () => ({
 vi.mock('@/app/projects/_services/projects.reads.server', () => ({
   getProject: (...args: unknown[]) => getProjectMock(...args),
   getProjectIdByKey: (...args: unknown[]) => getProjectIdByKeyMock(...args),
+  getProjectMembersByProjectIds: (...args: unknown[]) =>
+    getProjectMembersByProjectIdsMock(...args),
 }));
 
 vi.mock('@/app/sprints/_services/sprints.reads.server', () => ({
@@ -124,6 +127,7 @@ describe('Phase 7.3 Targeted Remediation', () => {
     vi.clearAllMocks();
     mockPathname = '/board';
     mockSearch = 'project=all&labels=bug';
+    getProjectMembersByProjectIdsMock.mockResolvedValue({});
   });
 
   it('Finding #1: Board handleApplyFilters and handleRemoveAppliedFilter preserve ?project=all, and Board filter dialog hides Project', () => {
