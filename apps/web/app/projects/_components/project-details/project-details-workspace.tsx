@@ -554,7 +554,6 @@ export function ProjectDetailsWorkspace({
               pagination={sprints.pagination}
               projects={[project]}
               filterTab={sprints.filterTab}
-              projectFilter={project.id}
               search={sprints.search}
               userRole={appRole ?? 'member'}
               currentUserId={currentUserId}
