@@ -10,7 +10,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@repo/ui/components/ui/collapsible';
-import { ScrollArea } from '@repo/ui/components/ui/scroll-area';
 import {
   Sidebar,
   SidebarContent,
@@ -21,7 +20,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from '@repo/ui/components/ui/sidebar';
 import type { BoardDefaultsPreference } from '@/app/board/_helpers/board-defaults-storage';
 import { useWorkspaceDefaultsNavPreference } from '@/app/board/_hooks/use-workspace-defaults-nav-preference';
@@ -192,8 +190,6 @@ export function DashboardSidebar({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const search = searchParams.toString();
-  const { state } = useSidebar();
-  const isCollapsed = state === 'collapsed';
   const globalProject = useOptionalGlobalProject();
   const useGlobalNav = showProjectSwitcher && globalProject !== null;
   const preference = useWorkspaceDefaultsNavPreference(
@@ -220,7 +216,7 @@ export function DashboardSidebar({
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-sidebar-border flex h-16 shrink-0 items-center overflow-hidden border-b px-2">
+      <SidebarHeader className="border-sidebar-border flex h-16 shrink-0 items-center overflow-hidden border-b px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1.5">
         {useGlobalNav ? (
           <SidebarProjectSwitcher />
         ) : (
@@ -229,7 +225,7 @@ export function DashboardSidebar({
             className={cn(
               'flex h-16 flex-col justify-center text-base font-semibold tracking-tight whitespace-nowrap',
               'transition-[opacity,max-width] duration-200 ease-out',
-              isCollapsed && 'pointer-events-none max-w-0 opacity-0'
+              'group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:max-w-0 group-data-[collapsible=icon]:opacity-0'
             )}
           >
             Alice
@@ -237,72 +233,68 @@ export function DashboardSidebar({
         )}
       </SidebarHeader>
 
-      <SidebarContent className="p-0">
-        <ScrollArea className="h-full min-h-0 flex-1">
-          <div
-            className={cn(
-              'flex flex-col',
-              isCollapsed ? 'gap-1 px-1 py-2' : 'gap-0'
-            )}
-          >
-            {favorites.length > 0 ? (
-              <FavoritesSidebarGroup
-                favorites={favorites}
-                pathname={pathname}
-                search={search}
-                userId={userId}
-              />
-            ) : null}
+      {/*
+        SidebarContent already scrolls (`overflow-y-auto`). Do not wrap in
+        ScrollArea — Radix viewport/scrollbar markup hydrates differently and
+        was surfacing recoverable mismatches under SidebarGroup.
+      */}
+      <SidebarContent className="flex flex-col gap-0 p-0 group-data-[collapsible=icon]:gap-1 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:py-2">
+        {favorites.length > 0 ? (
+          <FavoritesSidebarGroup
+            favorites={favorites}
+            pathname={pathname}
+            search={search}
+            userId={userId}
+          />
+        ) : null}
 
-            <SidebarNavGroup
-              label="Platform"
-              items={platformItems}
-              pathname={pathname}
-              preference={preference}
-              globalSelection={globalSelection}
-            />
+        <SidebarNavGroup
+          label="Platform"
+          items={platformItems}
+          pathname={pathname}
+          preference={preference}
+          globalSelection={globalSelection}
+        />
 
-            <SidebarGroup>
-              <SidebarGroupLabel>Account</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isNavActive(pathname, '/profile')}
-                      tooltip="Profile"
-                    >
-                      <Link href="/profile">
-                        <User />
-                        <span>Profile</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isNavActive(pathname, '/settings')}
-                      tooltip="Settings"
-                    >
-                      <Link href="/settings">
-                        <Settings />
-                        <span>Settings</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Account</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isNavActive(pathname, '/profile')}
+                  tooltip="Profile"
+                >
+                  <Link href="/profile">
+                    <User />
+                    <span>Profile</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  asChild
+                  isActive={isNavActive(pathname, '/settings')}
+                  tooltip="Settings"
+                >
+                  <Link href="/settings">
+                    <Settings />
+                    <span>Settings</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
 
-            <SidebarNavGroup
-              label="Help"
-              items={HELP_NAV}
-              pathname={pathname}
-              preference={preference}
-              globalSelection={globalSelection}
-            />
-          </div>
-        </ScrollArea>
+        <SidebarNavGroup
+          label="Help"
+          items={HELP_NAV}
+          pathname={pathname}
+          preference={preference}
+          globalSelection={globalSelection}
+        />
       </SidebarContent>
     </Sidebar>
   );

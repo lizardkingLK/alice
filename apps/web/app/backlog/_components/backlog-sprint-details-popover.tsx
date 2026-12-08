@@ -67,6 +67,9 @@ export function BacklogSprintDetailsPopover({
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const statusBadge = SPRINT_STATUS_BADGE[sprint.status];
+  const nameTooltip = sprint.project?.name
+    ? `${sprint.project.name} - ${sprint.name}`
+    : sprint.name;
 
   const clearTimers = () => {
     if (openTimerRef.current != null) {
@@ -103,7 +106,7 @@ export function BacklogSprintDetailsPopover({
         <PopoverTrigger asChild>
           <button
             type="button"
-            title={sprint.name}
+            title={nameTooltip}
             className="text-foreground hover:text-primary max-w-full min-w-0 cursor-pointer truncate text-left text-sm font-semibold transition-colors"
             onClick={(event) => {
               event.stopPropagation();

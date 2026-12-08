@@ -21,11 +21,12 @@ import {
   NOTIFICATION_ICON_MAP,
   UNREAD_BADGE_CAP,
 } from '@/lib/notifications/notification-inbox-meta';
+import { HomeOutlinePanel } from '@/app/_components/home/home-outline-panel';
 import type { HomeLaunchpadNotification } from '@/app/_components/home/home-launchpad.types';
 
 type HomeNotificationsPanelProps = {
   readonly notifications: readonly HomeLaunchpadNotification[];
-  readonly variant?: 'card' | 'plain';
+  readonly variant?: 'card' | 'plain' | 'outline';
   readonly showTitle?: boolean;
   readonly hideWhenEmpty?: boolean;
 };
@@ -146,6 +147,24 @@ export function HomeNotificationsPanel({
         ) : null}
         {list}
       </section>
+    );
+  }
+
+  if (variant === 'outline') {
+    return (
+      <HomeOutlinePanel
+        header={
+          showTitle ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">Unread notifications</h2>
+              <UnreadCountPill count={count} />
+            </div>
+          ) : null
+        }
+        bodyClassName="[&_li>div]:hover:bg-primary-foreground/10"
+      >
+        {list}
+      </HomeOutlinePanel>
     );
   }
 

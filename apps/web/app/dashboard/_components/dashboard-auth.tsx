@@ -22,6 +22,8 @@ type AuthControlsProps = {
   role?: string | null;
   /** Avatar URL from `public.users.profile_picture` (not Auth metadata). */
   profilePicture?: string | null;
+  /** Extra classes for the profile / sign-in trigger control. */
+  triggerClassName?: string;
 };
 
 type UserProfileProps = {
@@ -29,6 +31,7 @@ type UserProfileProps = {
   name?: string | null;
   role?: string | null;
   image?: string | null;
+  triggerClassName?: string;
 };
 
 const UserProfile = ({
@@ -36,6 +39,7 @@ const UserProfile = ({
   name,
   role,
   image,
+  triggerClassName,
 }: Readonly<UserProfileProps>) => {
   return (
     <DropdownMenu>
@@ -43,7 +47,11 @@ const UserProfile = ({
         <Button
           variant="outline"
           size="icon"
-          className={cn(image ? 'rounded-full' : '', 'cursor-pointer')}
+          className={cn(
+            image ? 'rounded-full' : '',
+            'cursor-pointer',
+            triggerClassName
+          )}
         >
           {image ? (
             <Image
@@ -88,6 +96,7 @@ export function AuthControls({
   name,
   role,
   profilePicture,
+  triggerClassName,
 }: Readonly<AuthControlsProps>) {
   if (email) {
     return (
@@ -97,6 +106,7 @@ export function AuthControls({
           name={name}
           role={role}
           image={profilePicture}
+          triggerClassName={triggerClassName}
         />
       </section>
     );
@@ -104,7 +114,11 @@ export function AuthControls({
 
   return (
     <section className="flex gap-4">
-      <Button variant="outline" asChild className="cursor-pointer">
+      <Button
+        variant="outline"
+        asChild
+        className={cn('cursor-pointer', triggerClassName)}
+      >
         <Link href="/login">Sign In</Link>
       </Button>
       <Button asChild className="cursor-pointer">

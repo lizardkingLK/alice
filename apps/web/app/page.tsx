@@ -29,7 +29,6 @@ export default async function Home({ searchParams }: Readonly<HomeProps>) {
       email: user.email,
       role: dbUser?.role ?? 'member',
       avatarUrl: dbUser?.profile_picture ?? null,
-      coverUrl: dbUser?.cover_picture ?? null,
       projects: [] as const,
       wipItems: [] as const,
       unreadNotifications: [] as const,
@@ -44,7 +43,6 @@ export default async function Home({ searchParams }: Readonly<HomeProps>) {
             name: dbUser.name,
             role: dbUser.role,
             avatarUrl: dbUser.profile_picture,
-            coverUrl: dbUser.cover_picture,
           }),
           emptyBootstrap,
           'fetch home launchpad bootstrap'
@@ -53,10 +51,11 @@ export default async function Home({ searchParams }: Readonly<HomeProps>) {
 
     return (
       <main className="h-dvh snap-y snap-proximity overflow-x-hidden overflow-y-auto">
-        <div className="bg-background flex h-dvh shrink-0 snap-start flex-col overflow-hidden">
+        <div className="home-launchpad-surface flex h-dvh shrink-0 snap-start flex-col overflow-hidden">
           <HomeNavbar
             email={user.email}
             profilePicture={dbUser?.profile_picture}
+            tone="primary"
           />
           <HomeSignedInLaunchpad
             bootstrap={bootstrap}

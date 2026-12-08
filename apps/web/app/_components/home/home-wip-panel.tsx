@@ -8,6 +8,7 @@ import {
 import { cn } from '@repo/ui/lib/utils';
 import { WorkItemListRow } from '@/app/work-items/_components/work-item-list-row';
 import { workItemDetailHref } from '@/app/work-items/_helpers/work-item-links';
+import { HomeOutlinePanel } from '@/app/_components/home/home-outline-panel';
 import type {
   HomeLaunchpadCompletion,
   HomeLaunchpadWorkItem,
@@ -16,7 +17,7 @@ import type {
 type HomeWipPanelProps = {
   readonly items: readonly HomeLaunchpadWorkItem[];
   readonly completion: HomeLaunchpadCompletion;
-  readonly variant?: 'card' | 'plain';
+  readonly variant?: 'card' | 'plain' | 'outline';
   /** When false, omit the section title (shell already provides one). */
   readonly showTitle?: boolean;
   /** When false, render even if `items` is empty (caller shows empty copy). */
@@ -25,11 +26,16 @@ type HomeWipPanelProps = {
 
 export function AssignedCompletionPill({
   percent,
-}: Readonly<{ percent: number }>) {
+  tone = 'default',
+}: Readonly<{ percent: number; tone?: 'default' | 'onPrimary' }>) {
   return (
     <Badge
       variant="secondary"
-      className="tabular-nums"
+      className={cn(
+        'tabular-nums',
+        tone === 'onPrimary' &&
+          'border-primary-foreground/25 bg-primary-foreground/10 text-primary-foreground'
+      )}
       title={`${percent}% of assigned work items are Done`}
     >
       {percent}% completed
@@ -74,14 +80,22 @@ export function HomeWipPanel({
     return null;
   }
 
+  const pillTone = variant === 'outline' ? 'onPrimary' : 'default';
+
   const header = showTitle ? (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <CardTitle className="text-base">Work in progress</CardTitle>
-      <AssignedCompletionPill percent={completion.percent} />
+      {variant === 'outline' ? (
+        <h2 className="text-primary-foreground text-base font-semibold">
+          Work in progress
+        </h2>
+      ) : (
+        <CardTitle className="text-base">Work in progress</CardTitle>
+      )}
+      <AssignedCompletionPill percent={completion.percent} tone={pillTone} />
     </div>
   ) : (
     <div className="flex justify-end">
-      <AssignedCompletionPill percent={completion.percent} />
+      <AssignedCompletionPill percent={completion.percent} tone={pillTone} />
     </div>
   );
 
@@ -94,6 +108,10 @@ export function HomeWipPanel({
         {body}
       </section>
     );
+  }
+
+  if (variant === 'outline') {
+    return <HomeOutlinePanel header={header}>{body}</HomeOutlinePanel>;
   }
 
   return (

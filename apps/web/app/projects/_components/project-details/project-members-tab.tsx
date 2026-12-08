@@ -101,8 +101,8 @@ function UserLimitNotice({
   }
 
   return (
-    <output className="flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
-      <AlertTriangle className="h-4 w-4 shrink-0" />
+    <output className="text-foreground flex items-center gap-2 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-sm">
+      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
       <span>{warning.message}</span>
     </output>
   );
