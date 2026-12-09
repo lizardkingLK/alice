@@ -88,15 +88,17 @@ tries a last keepalive save.
 Preferences are stored in this browser for your account. If someone else moves
 the same card first, you get a short toast (**Someone else moved this item**)
 and the board shows their column — not a merge dialog. Live sync applies on
-**Board** (`/board`), not on the home dashboard. Engineers:
-[Realtime board moves](../../features/board/REALTIME_BOARD_MOVES.md).
+**Board** (`/board`), not on the home dashboard.
 
 ---
 
 ## Filters
 
 Use search, the **Filter** icon (**Shift+F**), then the people avatars — in that
-order — for project, sprint, priority, labels, and assignee.
+order — for project, sprint, priority, labels, and assignee. The avatar strip
+lists **all project members** for the current project scope (or the union across
+accessible projects when no project is selected), including members who do not
+yet have any work items assigned.
 
 In the Filter dialog, on the **Project** or **Sprint** pane you can check
 **Set as default**. Okay applies the filters to the URL and, if that box is

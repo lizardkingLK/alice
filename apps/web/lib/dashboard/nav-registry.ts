@@ -11,7 +11,6 @@ import {
   Layers,
   LayoutDashboard,
   ListTodo,
-  Map,
   Settings,
   Sparkles,
   StickyNote,
@@ -59,11 +58,24 @@ export const SPRINTS_NAV: readonly DashboardNavItem[] = [
   { path: '/sprints', label: 'Sprints', icon: Timer },
 ];
 
-export const HELP_NAV: readonly DashboardNavItem[] = [
+const HELP_NAV_BASE: readonly DashboardNavItem[] = [
   { path: '/help', label: 'Help', icon: CircleHelp },
-  { path: '/docs', label: 'Docs', icon: BookOpen },
-  { path: '/roadmap', label: 'Roadmap', icon: Map },
 ];
+
+const DOCS_NAV_ITEM: DashboardNavItem = {
+  path: '/docs',
+  label: 'Docs',
+  icon: BookOpen,
+};
+
+/**
+ * Help group: Help always; Docs only outside production (engineering Docs).
+ * Roadmap was removed from the product surface.
+ */
+export const HELP_NAV: readonly DashboardNavItem[] =
+  process.env.NODE_ENV === 'production'
+    ? HELP_NAV_BASE
+    : [...HELP_NAV_BASE, DOCS_NAV_ITEM];
 
 /** Extra path→icon pairs used by favorites but not primary sidebar links. */
 const EXTRA_FAVORITE_NAV_ICONS: readonly DashboardNavItem[] = [

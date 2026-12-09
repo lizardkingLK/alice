@@ -160,7 +160,17 @@ function buildVisibleFields(
   visibleFieldIds?: readonly WorkItemsFilterFieldId[]
 ): FilterFieldConfig[] {
   if (visibleFieldIds && visibleFieldIds.length > 0) {
-    return visibleFieldIds.map((id) => FILTER_FIELD_CONFIG[id]);
+    return visibleFieldIds
+      .filter((id) => {
+        if (id === 'project' && isProjectLocked) {
+          return false;
+        }
+        if (id === 'assignee' && isAssigneeLocked) {
+          return false;
+        }
+        return true;
+      })
+      .map((id) => FILTER_FIELD_CONFIG[id]);
   }
 
   // Sprint stays available when the project is locked (project Work Items tab).
@@ -391,6 +401,8 @@ function draftWithProjectChange(
     project: nextProject,
     sprint: params.get('sprint') ?? QUERY_FILTER_ALL_VALUE,
     assignee: QUERY_FILTER_ALL_VALUE,
+    type: QUERY_FILTER_ALL_VALUE,
+    labels: [],
   };
 }
 
@@ -588,7 +600,8 @@ export function WorkItemsFilterDialog(
       onOkay={handleOkay}
       footerCountLabel={footerCountLabel}
       setAsDefault={
-        activeField.id === 'project' || activeField.id === 'sprint'
+        onSaveWorkspaceDefaults &&
+        (activeField.id === 'project' || activeField.id === 'sprint')
           ? {
               visible: true,
               checked: defaultsIntent === activeField.id,

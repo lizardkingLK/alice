@@ -1,5 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { isUuidSegment } from '@/app/_shared/utility';
+import { getDbUser } from '@/lib/auth';
+import { listAccessibleProjectIds } from '@/lib/projects/project-workspace-access';
 import {
   looksLikeProjectKey,
   normalizeProjectKey,
@@ -34,13 +36,23 @@ function rawSearchToParams(searchParams?: RawSearchParams): URLSearchParams {
   return params;
 }
 
-export type ResolvedGlobalFilterPath = {
-  readonly projectId: string;
-  readonly projectKey: string;
-  readonly sprintId?: string;
-  readonly sprintSlug?: string;
-  readonly injectedSearchParams: RawSearchParams;
-};
+export type ResolvedGlobalFilterPath =
+  | {
+      readonly authorized: true;
+      readonly projectId: string;
+      readonly projectKey: string;
+      readonly sprintId?: string;
+      readonly sprintSlug?: string;
+      readonly injectedSearchParams: RawSearchParams;
+    }
+  | {
+      readonly authorized: false;
+      readonly projectId: null;
+      readonly projectKey: null;
+      readonly sprintId?: undefined;
+      readonly sprintSlug?: undefined;
+      readonly injectedSearchParams: RawSearchParams;
+    };
 
 function redirectGlobalFilterCanonical(params: {
   readonly area: GlobalFilterArea;
@@ -118,7 +130,19 @@ export async function resolveGlobalFilterPath(params: {
   const { area, rawProjectKey, rawSprintSlug, searchParams } = params;
   const rest = stripEntityFilterParams(rawSearchToParams(searchParams));
 
+  const dbUser = await getDbUser();
+  const accessibleIds = dbUser ? await listAccessibleProjectIds(dbUser.id) : [];
+
   if (isUuidSegment(rawProjectKey)) {
+    if (!accessibleIds.includes(rawProjectKey)) {
+      return {
+        authorized: false,
+        projectId: null,
+        projectKey: null,
+        injectedSearchParams: {},
+      };
+    }
+
     const project = await safeServerFetch(
       getProject(rawProjectKey),
       null,
@@ -140,6 +164,22 @@ export async function resolveGlobalFilterPath(params: {
   }
 
   const projectKey = normalizeProjectKey(rawProjectKey);
+  const projectId = await safeServerFetch(
+    getProjectIdByKey(projectKey),
+    null,
+    'resolve global filter project id from key'
+  );
+  // Enforce authorization before canonical redirect or sprint lookup so
+  // unauthorized requests cannot probe project/sprint existence or key casing.
+  if (!projectId || !accessibleIds.includes(projectId)) {
+    return {
+      authorized: false,
+      projectId: null,
+      projectKey: null,
+      injectedSearchParams: {},
+    };
+  }
+
   if (rawProjectKey !== projectKey) {
     redirectGlobalFilterCanonical({
       area,
@@ -147,15 +187,6 @@ export async function resolveGlobalFilterPath(params: {
       sprintSlug: rawSprintSlug,
       rest,
     });
-  }
-
-  const projectId = await safeServerFetch(
-    getProjectIdByKey(projectKey),
-    null,
-    'resolve global filter project id from key'
-  );
-  if (!projectId) {
-    notFound();
   }
 
   const { sprintId, sprintSlug } = await resolveSprintForGlobalFilter({
@@ -176,6 +207,7 @@ export async function resolveGlobalFilterPath(params: {
   }
 
   return {
+    authorized: true,
     projectId,
     projectKey,
     sprintId,

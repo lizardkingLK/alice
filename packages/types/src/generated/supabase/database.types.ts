@@ -1162,6 +1162,7 @@ export type Database = {
           figma_url: string | null
           id: string
           key: string
+          last_work_item_number: number
           logo_url: string | null
           name: string
           owner_id: string
@@ -1186,6 +1187,7 @@ export type Database = {
           figma_url?: string | null
           id?: string
           key: string
+          last_work_item_number?: number
           logo_url?: string | null
           name: string
           owner_id: string
@@ -1210,6 +1212,7 @@ export type Database = {
           figma_url?: string | null
           id?: string
           key?: string
+          last_work_item_number?: number
           logo_url?: string | null
           name?: string
           owner_id?: string
@@ -2329,6 +2332,7 @@ export type Database = {
           type: string
           updated_at: string
           updated_by: string | null
+          work_item_number: number
         }
         Insert: {
           assignee_id?: string | null
@@ -2358,6 +2362,7 @@ export type Database = {
           type: string
           updated_at: string
           updated_by?: string | null
+          work_item_number?: number
         }
         Update: {
           assignee_id?: string | null
@@ -2387,6 +2392,7 @@ export type Database = {
           type?: string
           updated_at?: string
           updated_by?: string | null
+          work_item_number?: number
         }
         Relationships: [
           {

@@ -1,12 +1,13 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { DocsArticle } from '@/app/docs/_components/docs-article';
-import {
-  DocsPageFrame,
-  DOCS_ROBOTS,
-} from '@/app/docs/_components/docs-page-frame';
+import { DocsPageFrame } from '@/app/docs/_components/docs-page-frame';
 import { docHref, getDocBySlug, getDocsSections } from '@/app/docs/_lib/docs';
-import { flattenDocsEntries, getAdjacentDocs } from '@/lib/docs/docs-shared';
+import {
+  buildDocsSlugMetadata,
+  resolveDocsSlugPage,
+} from '@/app/docs/_lib/resolve-docs-slug-page';
+import { isDocsDevMode } from '@/lib/docs/docs-visibility.server';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,25 +19,30 @@ export async function generateMetadata({
   params,
 }: DocsSlugPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const doc = await getDocBySlug(slug);
-  return {
-    title: doc ? `${doc.entry.title} · Docs` : 'Docs',
-    robots: DOCS_ROBOTS,
-  };
+  return buildDocsSlugMetadata({
+    slugParts: slug,
+    productLabel: 'Docs',
+    getBySlug: getDocBySlug,
+    forceTitle: isDocsDevMode() ? undefined : 'Docs',
+  });
 }
 
 export default async function DocsSlugPage({ params }: DocsSlugPageProps) {
-  const { slug } = await params;
-  const doc = await getDocBySlug(slug);
-  if (!doc) {
+  if (!isDocsDevMode()) {
     notFound();
   }
 
-  const sections = await getDocsSections();
-  const { previous, next } = getAdjacentDocs(
-    doc.entry.slug,
-    flattenDocsEntries(sections)
-  );
+  const { slug } = await params;
+  const resolved = await resolveDocsSlugPage({
+    slugParts: slug,
+    getBySlug: getDocBySlug,
+    getSections: getDocsSections,
+  });
+  if (!resolved) {
+    notFound();
+  }
+
+  const { doc, previous, next } = resolved;
 
   return (
     <DocsPageFrame
@@ -57,6 +63,7 @@ export default async function DocsSlugPage({ params }: DocsSlugPageProps) {
         markdown={doc.markdown}
         previous={previous}
         next={next}
+        basePath="/docs"
       />
     </DocsPageFrame>
   );

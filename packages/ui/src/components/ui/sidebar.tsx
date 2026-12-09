@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from '@repo/ui/components/ui/tooltip';
 const SIDEBAR_COOKIE_NAME = 'sidebar_state';
+const SIDEBAR_STORAGE_KEY = 'sidebar_state';
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = '16rem';
 const SIDEBAR_WIDTH_MOBILE = '18rem';
@@ -82,8 +83,13 @@ function SidebarProvider({
         _setOpen(openState);
       }
 
-      // This sets the cookie to keep the sidebar state.
+      // Persist open/collapsed for SSR (cookie) and client reloads (localStorage).
       document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(openState));
+      } catch {
+        // Ignore quota / private-mode failures — cookie remains the SSR source.
+      }
     },
     [setOpenProp, open]
   );

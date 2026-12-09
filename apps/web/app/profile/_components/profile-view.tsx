@@ -246,6 +246,7 @@ export function ProfileView({
                         })}
                         title={item.title}
                         status={item.status}
+                        workItemKey={item.workItemKey}
                         projectKey={item.projectKey}
                         meta={`Updated ${formatDate(item.updatedAt)}`}
                       />

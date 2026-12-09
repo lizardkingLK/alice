@@ -4,7 +4,7 @@ import { skeletonKeys } from '@/app/_shared/utility';
 
 function BoardColumnSkeleton({ id }: Readonly<{ id: string }>) {
   return (
-    <Card className="border-border/70 min-w-[16rem] flex-1 overflow-hidden border-t-4">
+    <Card className="border-border bg-card min-w-[16rem] flex-1 overflow-hidden border border-t-4 shadow-sm ring-0">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 px-3 py-3">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="h-5 w-8 rounded-full" />

@@ -1,13 +1,17 @@
 import { BoardWorkspace } from '@/app/board/_components/board-workspace';
 import { getBoardTransitionActorContext } from '@/app/board/_helpers/board-actor-context.server';
 import type { BoardTransitionAuthRule } from '@/app/board/_helpers/board-transition-auth';
-import { needsWorkspaceProjectBootstrap } from '@/app/board/_helpers/workspace-defaults-shared';
 import { EMPTY_ACTIVE_SPRINTS_PAGE } from '@/app/board/_services/board.reads.defaults.server';
+import {
+  getProjectMembersByProjectIds,
+  type ProjectMembersByProjectId,
+} from '@/app/projects/_services/projects.reads.server';
 import { getSprintsPaginatedServer } from '@/app/sprints/_services/sprints.reads.server';
 import { getUserList } from '@/app/users/_services/users.reads.server';
 import { getWorkItems } from '@/app/work-items/_services/work-items.reads.server';
 import { DEFAULT_BOARD_COLUMNS } from '@/app/work-items/_helpers/work-item-status';
 import { getDbUser } from '@/lib/auth';
+import type { Project } from '@/app/projects/_services/projects.mutations.shared';
 import { getAccessibleProjectList } from '@/lib/projects/accessible-project-list';
 import { filterActiveProjects } from '@/lib/projects/active-projects';
 import { listAccessibleProjectIds } from '@/lib/projects/project-workspace-access';
@@ -109,6 +113,37 @@ type BoardDataProps = {
   readonly searchParams: Promise<RawSearchParams>;
 };
 
+function shouldSkipBoardWorkItems(
+  activeTab: ReturnType<typeof parseBoardPageTab>,
+  accessibleIds: readonly string[],
+  isUnauthorizedExplicitProject: boolean
+): boolean {
+  return (
+    activeTab === 'calendar' ||
+    accessibleIds.length === 0 ||
+    isUnauthorizedExplicitProject
+  );
+}
+
+function resolveBoardProjects(
+  projects: Project[],
+  scopedProjectId: string | undefined
+): Project[] {
+  const activeProjects = filterActiveProjects(projects);
+  const archivedScopedProject =
+    scopedProjectId && !activeProjects.some((p) => p.id === scopedProjectId)
+      ? projects.find(
+          (project) => project.id === scopedProjectId && !project.deleted_at
+        )
+      : undefined;
+
+  if (!archivedScopedProject) {
+    return activeProjects;
+  }
+
+  return [...activeProjects, archivedScopedProject];
+}
+
 export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
   const resolvedSearchParams = await searchParams;
   const activeTab = parseBoardPageTab(resolvedSearchParams.tab);
@@ -122,37 +157,51 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
 
   const scopedProjectId =
     projectId && accessibleIds.includes(projectId) ? projectId : undefined;
+  const isUnauthorizedExplicitProject = Boolean(projectId) && !scopedProjectId;
+  const skipWorkItems = shouldSkipBoardWorkItems(
+    activeTab,
+    accessibleIds,
+    isUnauthorizedExplicitProject
+  );
 
-  const [projects, sprintsResult, workItems, users] = await Promise.all([
-    dbUser
-      ? safeServerFetch(
-          getAccessibleProjectList(dbUser.id),
-          [],
-          'fetch projects for board'
-        )
-      : Promise.resolve([]),
-    safeServerFetch(
-      getSprintsPaginatedServer('active', 1, 100),
-      EMPTY_ACTIVE_SPRINTS_PAGE,
-      'fetch sprints for board'
-    ),
-    activeTab === 'calendar' || accessibleIds.length === 0
-      ? Promise.resolve([])
-      : safeServerFetch(
-          getWorkItems({
-            projectId: scopedProjectId,
-            sprintId,
-            ...(scopedProjectId ? {} : { projectIds: accessibleIds }),
-          }),
-          [],
-          'fetch work items for board'
-        ),
-    activeTab === 'calendar'
-      ? safeServerFetch(getUserList(), [], 'fetch users for board calendar')
-      : Promise.resolve([]),
-  ]);
+  const [projects, sprintsResult, workItems, users, projectMembersByProjectId] =
+    await Promise.all([
+      dbUser
+        ? safeServerFetch(
+            getAccessibleProjectList(dbUser.id),
+            [],
+            'fetch projects for board'
+          )
+        : Promise.resolve([]),
+      safeServerFetch(
+        getSprintsPaginatedServer('active', 1, 100),
+        EMPTY_ACTIVE_SPRINTS_PAGE,
+        'fetch sprints for board'
+      ),
+      skipWorkItems
+        ? Promise.resolve([])
+        : safeServerFetch(
+            getWorkItems({
+              projectId: scopedProjectId,
+              sprintId,
+              ...(scopedProjectId ? {} : { projectIds: accessibleIds }),
+            }),
+            [],
+            'fetch work items for board'
+          ),
+      activeTab === 'calendar'
+        ? safeServerFetch(getUserList(), [], 'fetch users for board calendar')
+        : Promise.resolve([]),
+      accessibleIds.length === 0
+        ? Promise.resolve({} as ProjectMembersByProjectId)
+        : safeServerFetch(
+            getProjectMembersByProjectIds(accessibleIds),
+            {} as ProjectMembersByProjectId,
+            'fetch project members for board assignee filter'
+          ),
+    ]);
 
-  const activeProjects = filterActiveProjects(projects);
+  const boardProjects = resolveBoardProjects(projects, scopedProjectId);
   const sprints = sprintsResult.sprints.filter(
     (sprint) => !sprint.project?.id || accessibleIds.includes(sprint.project.id)
   );
@@ -177,9 +226,6 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
     );
   }
 
-  const needsClientBootstrap = needsWorkspaceProjectBootstrap(
-    resolvedSearchParams.project
-  );
   const boardItems = workItems.filter((item) => item.status !== 'Draft');
 
   return (
@@ -192,14 +238,15 @@ export async function BoardData({ searchParams }: Readonly<BoardDataProps>) {
       transitionAuthRules={boardConfig.transitionAuthRules}
       transitionActor={transitionActor}
       initialWorkItems={boardItems}
-      projects={activeProjects}
+      projects={boardProjects}
       sprints={sprints}
       users={users}
+      projectMembersByProjectId={projectMembersByProjectId}
       projectFilter={scopedProjectId ?? ''}
       sprintFilter={sprintId ?? ''}
       allowAllFilters
       userId={dbUser?.id ?? null}
-      needsClientBootstrap={needsClientBootstrap}
+      needsClientBootstrap={false}
     />
   );
 }

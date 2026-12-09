@@ -3,11 +3,21 @@ import express from 'express';
 import type { Server } from 'node:http';
 import { AddressInfo } from 'node:net';
 import { createUsersRouter } from '../../src/routes/api/users/users.route';
-import type { UsersService } from '../../src/routes/api/users/users.service';
+import {
+  UsersServiceError,
+  type UsersService,
+} from '../../src/routes/api/users/users.service';
 
-const { listUsersPaginatedMock, getUserDetailMock } = vi.hoisted(() => ({
+const {
+  listUsersPaginatedMock,
+  getUserDetailMock,
+  getUserLimitStatusMock,
+  createUserMock,
+} = vi.hoisted(() => ({
   listUsersPaginatedMock: vi.fn(),
   getUserDetailMock: vi.fn(),
+  getUserLimitStatusMock: vi.fn(),
+  createUserMock: vi.fn(),
 }));
 
 vi.mock('../../src/middlewares/auth', () => ({
@@ -24,6 +34,8 @@ vi.mock('../../src/middlewares/auth', () => ({
 const usersService = {
   listUsersPaginated: listUsersPaginatedMock,
   getUserDetail: getUserDetailMock,
+  getUserLimitStatus: getUserLimitStatusMock,
+  createUser: createUserMock,
 } as unknown as UsersService;
 
 async function withApp(run: (baseUrl: string) => Promise<void>): Promise<void> {
@@ -134,6 +146,45 @@ describe('users versioned GET routes', () => {
 
       expect(response.status).toBe(404);
       expect(body).toEqual({ error: 'User not found.' });
+    });
+  });
+
+  it('returns the workspace user limit', async () => {
+    getUserLimitStatusMock.mockResolvedValue({
+      enabled: true,
+      limit: 10,
+      used: 8,
+    });
+
+    await withApp(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/users/user-limit`);
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toEqual({ enabled: true, limit: 10, used: 8 });
+    });
+  });
+
+  it('returns 409 when creating a user at the seat cap', async () => {
+    createUserMock.mockRejectedValue(
+      new UsersServiceError('This workspace is at its user limit (10).', 409)
+    );
+
+    await withApp(async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/users`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'New Person',
+          email: 'new@example.com',
+          role: 'member',
+          redirectTo: 'http://localhost:3000/auth/callback',
+        }),
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(409);
+      expect(body.error).toMatch(/user limit/i);
     });
   });
 

@@ -6,7 +6,9 @@ import {
   AvatarFallback,
   AvatarImage,
 } from '@repo/ui/components/ui/avatar';
+import { Badge } from '@repo/ui/components/ui/badge';
 import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { cn } from '@repo/ui/lib/utils';
 import { getInitials } from '@/app/_shared/utility';
 import { WorkItemTitleEditor } from '@/app/work-items/_components/work-item-details/work-item-title-editor';
@@ -27,6 +29,7 @@ import {
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
 import { UserAvatar } from '@/components/user-avatar';
+import { ProjectIntegrationShortcuts } from '@/components/project-integration-shortcuts';
 import { findProjectWorkItemTypeDef, type WorkItemType } from '@repo/types';
 import { typeDefsFromWorkflowConfig } from '@/app/work-items/_helpers/resolve-work-item-type-def-from-projects';
 
@@ -149,6 +152,12 @@ export function WorkItemSummaryBanner({
   const projectFallback =
     project?.key?.trim().slice(0, 2).toUpperCase() ||
     getInitials(project?.name);
+  const displayKey = resolveWorkItemDisplayKey(workItem, project?.key);
+  const isAssociatedProject = project?.id === workItem.project_id;
+  const projectFigmaUrl = isAssociatedProject ? project.figma_url : null;
+  const projectGithubRepository = isAssociatedProject
+    ? project.github_repo
+    : null;
 
   return (
     <div
@@ -167,6 +176,14 @@ export function WorkItemSummaryBanner({
             <span className="inline-flex shrink-0 items-center justify-center self-center leading-none">
               {titleIcon}
             </span>
+          ) : null}
+          {displayKey ? (
+            <Badge
+              variant="outline"
+              className="text-muted-foreground shrink-0 font-mono text-xs font-semibold tracking-tight"
+            >
+              {displayKey}
+            </Badge>
           ) : null}
           <WorkItemTitleEditor
             workItemId={workItem.id}
@@ -220,6 +237,11 @@ export function WorkItemSummaryBanner({
               </TruncatedText>
             </div>
           ) : null}
+          <ProjectIntegrationShortcuts
+            figmaUrl={projectFigmaUrl}
+            githubRepository={projectGithubRepository}
+            className="ml-1"
+          />
         </div>
       </div>
     </div>

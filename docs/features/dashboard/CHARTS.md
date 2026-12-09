@@ -19,10 +19,11 @@ are wired — see [Persistence](#persistence) and
 | `/dashboard`                     | Overview — slider of pinned chart workspaces                          |
 | `/dashboard?mockOverview=1`      | Escape hatch: legacy mock KPI grid (design reference only)            |
 
-Loading UI: `/charts` uses `RegistrySuspensePage` (no segment `loading.tsx`).
-Tab / page / limit / search come from the page `searchParams` promise (same as
-Views / Work items) and update with `router.push` / `replace`.
-`[id]/loading.tsx` → board pie-grid skeleton.
+Loading UI: `/charts` registry uses `charts/(registry)/loading.tsx` →
+`RegistryLoadingPage` for instant soft-nav feedback; the page also streams via
+`RegistrySuspensePage`. Tab / page / limit / search come from the page
+`searchParams` promise (same as Views / Work items) and update with
+`router.push` / `replace`. `[id]/loading.tsx` → board pie-grid skeleton.
 
 Registry list and board data are prefetched in RSC (`listOwnedChartWorkspaces` /
 `getAccessibleChartWorkspace`). Client mutations update the API, then patch

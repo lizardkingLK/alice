@@ -5,6 +5,7 @@ import { buildProjectBreadcrumbOverrides } from '@/app/projects/_helpers/project
 import { projectScopedHref } from '@/app/projects/_helpers/project-tree-links';
 import { resolveSprintSlugParam } from '@/app/projects/_helpers/resolve-entity-slug';
 import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
+import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
 import { SprintReportPlaceholder } from '@/app/sprints/[id]/report/sprint-report-placeholder';
 import { SprintReportView } from '@/app/sprints/[id]/report/sprint-report-view';
 import type { Sprint } from '@/app/sprints/_services/sprints.mutations.client';
@@ -36,13 +37,23 @@ export default async function ProjectSprintSummaryReportPage({
 }>) {
   const { id: rawParam, sprintSlug: rawSprintSlug } = await params;
   const resolvedSearchParams = await searchParams;
-  const { project, projectKey } = await resolveProjectPathParam({
+  const resolved = await resolveProjectPathParam({
     rawParam,
     area: 'sprints',
     searchParams: resolvedSearchParams,
     sprintSlug: rawSprintSlug,
     summaryReport: true,
   });
+  if (!resolved.authorized) {
+    return (
+      <UnauthorizedProjectRouteShell
+        description="Sprint Summary Report"
+        parentLabel="Projects"
+        parentHref="/projects"
+      />
+    );
+  }
+  const { project, projectKey } = resolved;
 
   const sprint = await resolveSprintSlugParam({
     projectId: project.id,

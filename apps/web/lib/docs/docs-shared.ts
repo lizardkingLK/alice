@@ -46,7 +46,7 @@ const SECTION_LABELS: Record<string, string> = {
   database: 'Database',
   features: 'Features',
   guides: 'Guides',
-  'user-guide': 'User guide',
+  'user-guide': 'Help',
 };
 
 /** Normalize a repo-relative docs path to posix (no leading `./`). */
@@ -166,18 +166,23 @@ function directoryForSlug(currentSlug: string, sourcePath?: string): string {
   return currentSlug.slice(0, separator);
 }
 
+/** In-app content base for Docs (technical) vs Help (product). */
+export type DocsBasePath = '/docs' | '/help';
+
 /**
- * Rewrite a markdown href targeting another .md doc into an in-app /docs slug.
+ * Rewrite a markdown href targeting another .md doc into an in-app slug.
  * Non-markdown / external / hash-only links are returned unchanged.
  *
  * @param sourcePath Repo-relative docs path for the current page (e.g.
  *   `user-guide/sign-in-and-account/README.md`) so folder README pages resolve
  *   sibling links correctly.
+ * @param basePath `/docs` for engineering Docs, `/help` for product Help.
  */
 export function rewriteDocsMarkdownHref(
   href: string,
   currentSlug: string,
-  sourcePath?: string
+  sourcePath?: string,
+  basePath: DocsBasePath = '/docs'
 ): string {
   if (
     !href ||
@@ -185,7 +190,8 @@ export function rewriteDocsMarkdownHref(
     href.startsWith('https://') ||
     href.startsWith('mailto:') ||
     href.startsWith('#') ||
-    href.startsWith('/docs')
+    href.startsWith('/docs') ||
+    href.startsWith('/help')
   ) {
     return href;
   }
@@ -201,7 +207,9 @@ export function rewriteDocsMarkdownHref(
   );
   const slug = pathToSlug(joined);
   const hashSuffix = hash ? `#${hash}` : '';
-  return slug === 'index' ? `/docs${hashSuffix}` : `/docs/${slug}${hashSuffix}`;
+  return slug === 'index'
+    ? `${basePath}${hashSuffix}`
+    : `${basePath}/${slug}${hashSuffix}`;
 }
 
 export function buildDocsIndexEntry(
@@ -379,7 +387,7 @@ export function groupDocsBySection(
 ): ReadonlyArray<DocsSectionGroup> {
   const order = [
     'Overview',
-    'User guide',
+    'Help',
     'Product',
     'Features',
     'Guides',
@@ -436,8 +444,16 @@ export function filterDocsIndex(
   });
 }
 
+export function contentHref(basePath: DocsBasePath, slug: string): string {
+  return slug === 'index' ? basePath : `${basePath}/${slug}`;
+}
+
 export function docHref(slug: string): string {
-  return slug === 'index' ? '/docs' : `/docs/${slug}`;
+  return contentHref('/docs', slug);
+}
+
+export function helpHref(slug: string): string {
+  return contentHref('/help', slug);
 }
 
 /** Flatten section groups into reading order (nav / prev-next). */

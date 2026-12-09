@@ -5,12 +5,8 @@ import type { HomeLaunchpadBootstrap } from '@/app/_components/home/home-launchp
 
 vi.mock('@/app/_components/home/home-time-greeting', () => ({
   HomeTimeGreeting: ({ className }: { className?: string }) => (
-    <h2 className={className}>Good Afternoon</h2>
+    <span className={className}>Good Afternoon</span>
   ),
-}));
-
-vi.mock('@/app/_components/home/home-cover-banner', () => ({
-  HomeCoverBanner: () => <div data-testid="cover" />,
 }));
 
 vi.mock('@/app/_components/home/home-quick-links-panel', () => ({
@@ -23,15 +19,14 @@ const emptyBootstrap: HomeLaunchpadBootstrap = {
   email: 'admin@alice.dev',
   role: 'admin',
   avatarUrl: null,
-  coverUrl: null,
   projects: [],
   wipItems: [],
   unreadNotifications: [],
   completion: { percent: 0, doneCount: 0, totalCount: 0 },
 };
 
-describe('HomeSignedInLaunchpad empty feed', () => {
-  it('collapses the center column when there is no WIP or notifications', () => {
+describe('HomeSignedInLaunchpad layout', () => {
+  it('keeps projects on the left and profile above quick links', () => {
     const { container } = render(
       <HomeSignedInLaunchpad
         bootstrap={emptyBootstrap}
@@ -40,18 +35,22 @@ describe('HomeSignedInLaunchpad empty feed', () => {
       />
     );
 
+    expect(screen.getByText('Projects')).toBeInTheDocument();
+    expect(screen.getByText('Alice Admin')).toBeInTheDocument();
     expect(screen.getByText('Good Afternoon')).toBeInTheDocument();
+    expect(screen.getByText('Quick links')).toBeInTheDocument();
     expect(screen.queryByText('Work in progress')).toBeNull();
     expect(screen.queryByText('Unread notifications')).toBeNull();
-    const grid = container.querySelector('.grid');
-    expect(grid?.className).toContain('lg:grid-cols-[17.5rem_minmax(0,1fr)]');
-    expect(grid?.className).not.toContain(
-      'lg:grid-cols-[17.5rem_minmax(0,1fr)_15.5rem]'
+    expect(container.querySelector('.grid')?.className).toContain(
+      'lg:grid-cols-[14.5rem_minmax(0,1fr)]'
+    );
+    expect(container.firstElementChild?.className).toContain(
+      'home-launchpad-field'
     );
   });
 
-  it('keeps a center column when WIP items exist', () => {
-    const { container } = render(
+  it('places WIP and notifications below quick links as outline panels', () => {
+    render(
       <HomeSignedInLaunchpad
         bootstrap={{
           ...emptyBootstrap,
@@ -72,10 +71,8 @@ describe('HomeSignedInLaunchpad empty feed', () => {
       />
     );
 
+    expect(screen.getByText('Quick links')).toBeInTheDocument();
     expect(screen.getByText('Work in progress')).toBeInTheDocument();
     expect(screen.getByText('Ship chips')).toBeInTheDocument();
-    expect(container.querySelector('.grid')?.className).toContain(
-      'lg:grid-cols-[17.5rem_minmax(0,1fr)_15.5rem]'
-    );
   });
 });

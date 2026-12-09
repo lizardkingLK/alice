@@ -6,10 +6,11 @@ import { WorkItemStatusBadge } from '@/app/work-items/_components/work-item-badg
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
 import { resolveWorkItemTypeDefFromProjects } from '@/app/work-items/_helpers/resolve-work-item-type-def-from-projects';
 import {
-  projectDisplayKey,
   resolveBacklogAssigneeAvatar,
   type BacklogAssignee,
 } from '@/app/backlog/_helpers/backlog-item-utils';
+import { BacklogProjectMark } from '@/app/backlog/_components/backlog-project-mark';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
 import { UserAvatar } from '@/components/user-avatar';
@@ -25,6 +26,8 @@ type BacklogIssueRowProps = {
   readonly projectMembers: readonly BacklogAssignee[];
   /** True while a sprint-placement flush is still in flight. */
   readonly isPending?: boolean;
+  /** Show project logo / initials before the type badge (multi-project backlog). */
+  readonly showProjectLogo?: boolean;
   readonly onSelect: (item: DbWorkItem) => void;
   readonly onDragStart: (event: DragEvent, id: string) => void;
 };
@@ -35,12 +38,16 @@ export function BacklogIssueRow({
   projects,
   projectMembers,
   isPending = false,
+  showProjectLogo = false,
   onSelect,
   onDragStart,
 }: Readonly<BacklogIssueRowProps>) {
   const { isUserOnline } = useRealtime();
-  const projectKey = projects.find((p) => p.id === item.project_id)?.key;
-  const displayKey = projectDisplayKey(projectKey, item.id);
+  const project = useMemo(
+    () => projects.find((p) => p.id === item.project_id) ?? null,
+    [item.project_id, projects]
+  );
+  const displayKey = resolveWorkItemDisplayKey(item, project?.key);
   const membersById = useMemo(
     () => new Map(projectMembers.map((member) => [member.id, member])),
     [projectMembers]
@@ -54,8 +61,8 @@ export function BacklogIssueRow({
       onDragStart={(e) => onDragStart(e, item.id)}
       onClick={() => onSelect(item)}
       className={cn(
-        'group border-border relative flex w-full min-w-0 flex-col gap-2 rounded-lg border px-3 py-2 text-left font-normal',
-        'bg-card hover:bg-muted/30 hover:border-primary/30 cursor-grab active:cursor-grabbing',
+        'group border-border relative flex min-h-14 w-full min-w-0 flex-col gap-3 rounded-lg border px-4 py-3.5 text-left font-normal',
+        'bg-card hover:bg-muted/20 hover:border-primary/30 cursor-grab active:cursor-grabbing',
         'shadow-sm transition-all duration-150',
         'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-hidden',
         '@md/backlog-pane:flex-row @md/backlog-pane:items-center @md/backlog-pane:justify-between @md/backlog-pane:gap-3',
@@ -68,6 +75,10 @@ export function BacklogIssueRow({
           <GripVertical className="size-4" />
         </div>
 
+        {showProjectLogo ? (
+          <BacklogProjectMark project={project} sizeClassName="size-5" />
+        ) : null}
+
         <WorkItemTypeBadge
           type={item.type}
           compact
@@ -79,9 +90,11 @@ export function BacklogIssueRow({
           )}
         />
 
-        <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold tracking-tight">
-          {displayKey}
-        </span>
+        {displayKey ? (
+          <span className="text-muted-foreground shrink-0 font-mono text-xs font-semibold tracking-tight">
+            {displayKey}
+          </span>
+        ) : null}
 
         <TruncatedText className="text-foreground group-hover:text-primary min-w-0 pl-1 text-sm font-medium transition-colors">
           {item.title}

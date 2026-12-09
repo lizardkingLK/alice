@@ -4,6 +4,7 @@ const getDbUserMock = vi.hoisted(() => vi.fn());
 const listAccessibleProjectIdsMock = vi.hoisted(() => vi.fn());
 const getAccessibleProjectListMock = vi.hoisted(() => vi.fn());
 const getUserListMock = vi.hoisted(() => vi.fn());
+const getProjectMembersByProjectIdsMock = vi.hoisted(() => vi.fn());
 const getWorkItemsMock = vi.hoisted(() => vi.fn());
 const getSprintsPaginatedServerMock = vi.hoisted(() => vi.fn());
 const createClientMock = vi.hoisted(() => vi.fn());
@@ -33,6 +34,10 @@ vi.mock('@/lib/projects/accessible-project-list', () => ({
 
 vi.mock('@/app/users/_services/users.reads.server', () => ({
   getUserList: getUserListMock,
+}));
+
+vi.mock('@/app/projects/_services/projects.reads.server', () => ({
+  getProjectMembersByProjectIds: getProjectMembersByProjectIdsMock,
 }));
 
 vi.mock('@/app/work-items/_services/work-items.reads.server', () => ({
@@ -78,6 +83,7 @@ describe('BoardData project scoping', () => {
     vi.clearAllMocks();
     getAccessibleProjectListMock.mockResolvedValue(MOCK_ACCESSIBLE_PROJECTS);
     getUserListMock.mockResolvedValue([]);
+    getProjectMembersByProjectIdsMock.mockResolvedValue({});
     getWorkItemsMock.mockResolvedValue(MOCK_WORK_ITEMS);
     getSprintsPaginatedServerMock.mockResolvedValue({ sprints: MOCK_SPRINTS });
     createClientMock.mockResolvedValue({
@@ -92,11 +98,16 @@ describe('BoardData project scoping', () => {
   it('scopes admin the same as any role (membership-only project list)', async () => {
     getDbUserMock.mockResolvedValue({ id: 'admin-1', role: 'admin' });
     listAccessibleProjectIdsMock.mockResolvedValue(['proj-1', 'proj-2']);
+    getProjectMembersByProjectIdsMock.mockResolvedValue({
+      'proj-1': [],
+      'proj-2': [],
+    });
 
     const jsx = await BoardData({ searchParams: Promise.resolve({}) });
     const props = jsx.props as {
       projects: typeof MOCK_ACCESSIBLE_PROJECTS;
       sprints: typeof MOCK_SPRINTS;
+      projectMembersByProjectId: Record<string, unknown[]>;
       allowAllFilters: boolean;
       usesCustomBoardConfig: boolean;
     };
@@ -108,8 +119,16 @@ describe('BoardData project scoping', () => {
       sprintId: undefined,
       projectIds: ['proj-1', 'proj-2'],
     });
+    expect(getProjectMembersByProjectIdsMock).toHaveBeenCalledWith([
+      'proj-1',
+      'proj-2',
+    ]);
     expect(props.projects).toEqual(MOCK_ACCESSIBLE_PROJECTS);
     expect(props.sprints).toEqual(MOCK_SPRINTS);
+    expect(props.projectMembersByProjectId).toEqual({
+      'proj-1': [],
+      'proj-2': [],
+    });
     expect(props.allowAllFilters).toBe(true);
     expect(props.usesCustomBoardConfig).toBe(false);
   });
@@ -152,11 +171,14 @@ describe('BoardData project scoping', () => {
     const props = jsx.props as {
       projects: typeof MOCK_ACCESSIBLE_PROJECTS;
       sprints: typeof MOCK_SPRINTS;
+      projectMembersByProjectId: Record<string, unknown[]>;
     };
 
     expect(getWorkItemsMock).not.toHaveBeenCalled();
+    expect(getProjectMembersByProjectIdsMock).not.toHaveBeenCalled();
     expect(props.projects).toEqual([]);
     expect(props.sprints).toEqual([]);
+    expect(props.projectMembersByProjectId).toEqual({});
   });
 
   it('loads workflow config only for an accessible selected project', async () => {

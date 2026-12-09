@@ -9,6 +9,8 @@ export type HomeLaunchpadProject = {
 
 export type HomeLaunchpadWorkItem = {
   readonly id: string;
+  readonly workItemNumber?: number;
+  readonly workItemKey?: string | null;
   readonly title: string;
   readonly slug: string | null;
   readonly status: Tables<'work_items'>['status'];
@@ -39,7 +41,6 @@ export type HomeLaunchpadBootstrap = {
   readonly email: string;
   readonly role: string;
   readonly avatarUrl: string | null;
-  readonly coverUrl: string | null;
   readonly projects: readonly HomeLaunchpadProject[];
   readonly wipItems: readonly HomeLaunchpadWorkItem[];
   readonly unreadNotifications: readonly HomeLaunchpadNotification[];

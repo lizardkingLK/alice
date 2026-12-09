@@ -37,21 +37,19 @@ during setup.
    first — create only **binds** them (no API keys on this step).
 6. On the optional **Sprint** step, configure an initial sprint if needed.
 7. On **Members**, select project members and mark one **Owner** (must be a
-   manager). The list shows **verified** users only — someone who has finished
-   signup. Use **Quick create** beside search to:
-   - select an existing verified user by email, or
-   - invite a new **Manager** or **Member** (you get **Invitation sent**; they
-     are not selectable as member/owner until they complete signup).
-
-   That delay is intentional: project ownership and membership require a real
-   account. Ask invitees to check spam if the mail is missing. Optionally enable
-   **Create an initial team** and search members by name or email.
+   manager who has finished signup). Use **Quick create** beside search to
+   invite a new **Manager** or **Member**, or to select someone already in
+   Alice. Invited people are added to the members list immediately and show as
+   **invited** until they finish signup. They cannot be the owner until then.
+   Use **Invite** to reserve a seat for an email that is not an Alice user yet.
+   That seat stays on the members list until they register. Ask invitees to
+   check spam if the mail is missing. Optionally enable **Create an initial
+   team** and search members by name or email.
 
 8. Submit **Create Project**.
 
 Drafts keep Integrations choices (including AI binds) on resume; API keys are
-never stored in drafts. See
-[INTEGRATION_SCOPES.md](../../features/integrations/INTEGRATION_SCOPES.md).
+never stored in drafts.
 
 Creation is accepted quickly — you are not left waiting on the form while the
 database finishes (**async** acknowledge, then background create/import). Watch

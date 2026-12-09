@@ -33,9 +33,9 @@ import {
   type ProjectWorkflowConfig,
   paginationMeta,
   type ListWorkItemsQuery,
-  type WorkItemDetailRow,
-  type WorkItemListRow,
-  type WorkItemListRowWithDescription,
+  type WorkItemDetailRowDto,
+  type WorkItemListRowDto,
+  type WorkItemListRowWithDescriptionDto,
   UserRoleEnum,
   RecordStatusEnum,
   WorkItemGithubConfigStatusEnum,
@@ -205,7 +205,9 @@ export class WorkItemService {
     query: ListWorkItemsQuery,
     actorId: string
   ): Promise<
-    WorkItemPaginatedList<WorkItemListRow | WorkItemListRowWithDescription>
+    WorkItemPaginatedList<
+      WorkItemListRowDto | WorkItemListRowWithDescriptionDto
+    >
   > {
     const accessible = await this.workItems.listAccessibleProjectIds(actorId);
     const scopedFilters = this.resolveScopedListFilters(query, accessible);
@@ -229,7 +231,7 @@ export class WorkItemService {
   async getWorkItemDetail(
     workItemId: string,
     actorId: string
-  ): Promise<WorkItemDetailRow | null> {
+  ): Promise<WorkItemDetailRowDto | null> {
     await this.workItems.requireProjectMember(workItemId, actorId);
     return await this.workItems.getDetailById(workItemId);
   }

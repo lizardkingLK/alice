@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
 import { RegistryPageSkeleton } from '@/components/registry-page-skeleton';
+import type { ExplicitRouteProjectScope } from '@/lib/projects/resolve-global-project';
 
 export type RegistrySkeletonProps = {
   readonly columnCount?: number;
@@ -55,16 +56,27 @@ export const REGISTRY_PAGES = {
 
 type RegistrySuspensePageProps = {
   readonly meta: RegistryPageMeta;
+  readonly explicitProjectScope?: ExplicitRouteProjectScope;
+  readonly unauthorizedProjectFallback?: {
+    readonly projectName: string;
+    readonly projectKey?: string | null;
+  };
   readonly children: ReactNode;
 };
 
 /** Dashboard shell + Suspense fallback for registry list pages. */
 export function RegistrySuspensePage({
   meta,
+  explicitProjectScope,
+  unauthorizedProjectFallback,
   children,
 }: Readonly<RegistrySuspensePageProps>) {
   return (
-    <DashboardShell description={meta.description}>
+    <DashboardShell
+      description={meta.description}
+      explicitProjectScope={explicitProjectScope}
+      unauthorizedProjectFallback={unauthorizedProjectFallback}
+    >
       <Suspense fallback={<RegistryPageSkeleton {...meta.skeleton} />}>
         {children}
       </Suspense>

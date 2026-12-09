@@ -36,6 +36,7 @@ import { ProjectTeamsPanel } from '@/app/projects/_components/project-details/pr
 import { ProjectSummaryBanner } from '@/app/projects/_components/project-details/project-summary-banner';
 import { ProjectDetailsTab } from '@/app/projects/_components/project-details/project-details-tab';
 import { ProjectMembersTab } from '@/app/projects/_components/project-details/project-members-tab';
+import type { UserLimitStatus } from '@repo/types';
 import { ProjectIntegrationsTab } from '@/app/projects/_components/project-details/project-integrations-tab';
 import { ProjectFieldsWorkspace } from '@/app/projects/_components/project-details/project-fields-workspace';
 import { ProjectSettingsTab } from '@/app/projects/_components/project-details/project-settings-tab';
@@ -47,6 +48,7 @@ import type {
 } from '@/app/projects/_services/projects.mutations.client';
 import type { Team } from '@/app/manager/_services/teams.mutations.client';
 import type { User } from '@/app/users/_services/users.mutations.client';
+import type { ProjectMemberInvitation } from '@/app/projects/_types/projects.types';
 import WorkItemsWorkspace from '@/app/work-items/_components/work-items-workspace';
 import type {
   DbWorkItem,
@@ -125,7 +127,9 @@ interface ProjectSprintsProps {
 interface ProjectDetailsWorkspaceProps {
   readonly project: Project;
   readonly members: ProjectMemberWithUser[];
+  readonly memberInvitations?: ProjectMemberInvitation[];
   readonly allUsers: User[];
+  readonly userLimit?: UserLimitStatus | null;
   readonly currentUserId?: string | null;
   readonly currentUserRole?: string | null;
   readonly workItems: ProjectWorkItemsProps;
@@ -307,7 +311,9 @@ function ProjectSidebarCollapseToggle({
 export function ProjectDetailsWorkspace({
   project,
   members,
+  memberInvitations = [],
   allUsers,
+  userLimit = null,
   currentUserId,
   currentUserRole,
   workItems,
@@ -469,7 +475,9 @@ export function ProjectDetailsWorkspace({
             <ProjectMembersTab
               project={project}
               members={members}
+              invitations={memberInvitations}
               allUsers={allUsers}
+              userLimit={userLimit}
               currentUserId={currentUserId}
               currentUserRole={currentUserRole}
             />
@@ -546,7 +554,6 @@ export function ProjectDetailsWorkspace({
               pagination={sprints.pagination}
               projects={[project]}
               filterTab={sprints.filterTab}
-              projectFilter={project.id}
               search={sprints.search}
               userRole={appRole ?? 'member'}
               currentUserId={currentUserId}

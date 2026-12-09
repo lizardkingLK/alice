@@ -1,5 +1,6 @@
 import {
   WORKFLOW_STATE_CATEGORIES,
+  formatWorkItemKey,
   parseWorkItemLabels,
   resolveWorkItemState,
   type Database,
@@ -13,6 +14,7 @@ import type { DailyReportSourceItem } from './reports.aggregation';
 
 export const dailyReportWorkItemSelect = {
   id: true,
+  work_item_number: true,
   title: true,
   type: true,
   priority: true,
@@ -91,6 +93,8 @@ export class ReportsRepository {
 
     return rows.map((row) => ({
       id: row.id,
+      work_item_number: row.work_item_number,
+      work_item_key: formatWorkItemKey(row.project?.key, row.work_item_number),
       title: row.title,
       type: row.type,
       priority: row.priority,

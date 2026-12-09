@@ -36,7 +36,7 @@ export const PRODUCTIVITY_WIDGET_CATALOG: readonly ProductivityWidgetDefinition[
     },
     {
       id: 'docs',
-      title: 'Docs',
+      title: 'Help',
       description: 'Guides and how-tos',
     },
     {

@@ -7,7 +7,7 @@ import { cn } from '@repo/ui/lib/utils';
 type HomeTimeGreetingProps = {
   readonly displayName?: string;
   readonly className?: string;
-  readonly as?: 'h1' | 'h2';
+  readonly as?: 'h1' | 'h2' | 'span';
   /** When false, render only the time-of-day phrase (no name). */
   readonly showName?: boolean;
 };

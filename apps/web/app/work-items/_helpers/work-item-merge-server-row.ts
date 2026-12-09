@@ -13,9 +13,16 @@ export function mergeWorkItemServerRow(
       ? updated.updated_at
       : current.updated_at;
 
+  const projectChanged =
+    typeof updated.project_id === 'string' &&
+    updated.project_id !== current.project_id;
+
   return {
     ...current,
     ...updated,
+    ...(projectChanged && updated.project === undefined
+      ? { project: undefined }
+      : {}),
     assignee: updated.assignee ?? current.assignee,
     updated_at: nextUpdatedAt,
   };

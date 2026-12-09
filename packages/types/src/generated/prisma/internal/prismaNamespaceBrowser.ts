@@ -54,6 +54,7 @@ export const ModelName = {
   users: 'users',
   projects: 'projects',
   project_members: 'project_members',
+  project_member_invitations: 'project_member_invitations',
   teams: 'teams',
   team_members: 'team_members',
   sprints: 'sprints',
@@ -159,7 +160,8 @@ export const ProjectsScalarFieldEnum = {
   figma_url: 'figma_url',
   figma_binding_generation: 'figma_binding_generation',
   logo_url: 'logo_url',
-  cover_picture: 'cover_picture'
+  cover_picture: 'cover_picture',
+  last_work_item_number: 'last_work_item_number'
 } as const
 
 export type ProjectsScalarFieldEnum = (typeof ProjectsScalarFieldEnum)[keyof typeof ProjectsScalarFieldEnum]
@@ -176,6 +178,20 @@ export const Project_membersScalarFieldEnum = {
 } as const
 
 export type Project_membersScalarFieldEnum = (typeof Project_membersScalarFieldEnum)[keyof typeof Project_membersScalarFieldEnum]
+
+
+export const Project_member_invitationsScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  email: 'email',
+  status: 'status',
+  created_by: 'created_by',
+  created_at: 'created_at',
+  updated_by: 'updated_by',
+  updated_at: 'updated_at'
+} as const
+
+export type Project_member_invitationsScalarFieldEnum = (typeof Project_member_invitationsScalarFieldEnum)[keyof typeof Project_member_invitationsScalarFieldEnum]
 
 
 export const TeamsScalarFieldEnum = {
@@ -235,6 +251,7 @@ export type SprintsScalarFieldEnum = (typeof SprintsScalarFieldEnum)[keyof typeo
 export const Work_itemsScalarFieldEnum = {
   id: 'id',
   project_id: 'project_id',
+  work_item_number: 'work_item_number',
   sprint_id: 'sprint_id',
   parent_id: 'parent_id',
   title: 'title',

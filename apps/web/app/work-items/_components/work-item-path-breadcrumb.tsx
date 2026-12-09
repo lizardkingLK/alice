@@ -12,6 +12,7 @@ import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
 import { WorkItemTypeBadge } from '@/app/work-items/_components/work-item-badge/work-item-badge-type';
 import { workItemDetailHref } from '@/app/work-items/_helpers/work-item-links';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import type {
   DbWorkItem,
   WorkItemAncestor,
@@ -22,7 +23,10 @@ type WorkItemPathBreadcrumbProps = {
   readonly workItem: Pick<
     DbWorkItem,
     'id' | 'type' | 'title' | 'sprint_id' | 'project' | 'sprint'
-  >;
+  > & {
+    readonly work_item_number?: number;
+    readonly work_item_key?: string | null;
+  };
   /** Hierarchy ancestors root-first (Epic → … → immediate parent). */
   readonly ancestors?: readonly WorkItemAncestor[];
 };
@@ -30,10 +34,12 @@ type WorkItemPathBreadcrumbProps = {
 function PathTypeChip({
   type,
   title,
+  workItemKey,
   projectId,
 }: Readonly<{
   type: WorkItemType;
   title: string;
+  workItemKey?: string | null;
   projectId?: string | null;
 }>) {
   const label = title.trim() || 'Untitled';
@@ -44,6 +50,11 @@ function PathTypeChip({
         projectId={projectId}
         className="shrink-0 font-normal"
       />
+      {workItemKey ? (
+        <span className="text-muted-foreground shrink-0 font-mono text-xs font-medium">
+          {workItemKey}
+        </span>
+      ) : null}
       <TruncatedText as="span" className="max-w-28 text-xs sm:max-w-40">
         {label}
       </TruncatedText>
@@ -126,6 +137,10 @@ export function WorkItemPathBreadcrumb({
                 <PathTypeChip
                   type={ancestor.type}
                   title={ancestor.title}
+                  workItemKey={resolveWorkItemDisplayKey(
+                    ancestor,
+                    projectHrefKey
+                  )}
                   projectId={projectId}
                 />
               </Link>
@@ -140,6 +155,7 @@ export function WorkItemPathBreadcrumb({
             <PathTypeChip
               type={workItem.type}
               title={workItem.title}
+              workItemKey={resolveWorkItemDisplayKey(workItem, projectHrefKey)}
               projectId={projectId}
             />
           </BreadcrumbPage>

@@ -21,6 +21,7 @@ import {
 import {
   applyRealtimeWorkItemRow,
   mergeWorkItemRealtimeRow,
+  type WorkItemProjectKeyResolver,
 } from '@/lib/work-items/apply-realtime-work-item-row';
 import { createSerialCoalesceMutationQueue } from '@/lib/work-items/serial-coalesce-mutation-queue';
 import { toggleIdInSet } from '@/lib/work-items/toggle-id-in-set';
@@ -44,6 +45,9 @@ type UseCalendarDueDateDragOptions = {
   readonly userId: string | null;
   /** When set, filters the realtime channel to that project. */
   readonly projectId?: string | null;
+  /** True only when the validated global project scope is intentionally All Projects. */
+  readonly allowUnscopedAll?: boolean;
+  readonly resolveProjectKey?: WorkItemProjectKeyResolver;
   /** Resolve items that may live outside the scheduled month cache (unscheduled). */
   // eslint-disable-next-line no-unused-vars -- resolve callback
   readonly resolveWorkItem?: (itemId: string) => DbWorkItem | undefined;
@@ -62,6 +66,8 @@ export function useCalendarDueDateDrag({
   setItemToEdit,
   userId,
   projectId = null,
+  allowUnscopedAll = false,
+  resolveProjectKey,
   resolveWorkItem,
   onItemScheduled,
 }: UseCalendarDueDateDragOptions) {
@@ -187,13 +193,15 @@ export function useCalendarDueDateDrag({
           next[index] = mergeWorkItemRealtimeRow(
             previous[index]!,
             row,
-            DUE_DATE_FIELDS
+            DUE_DATE_FIELDS,
+            { resolveProjectKey }
           );
           return next;
         }
         return (
           applyRealtimeWorkItemRow(previous, row, DUE_DATE_FIELDS, {
             isFlushPending: (id) => dueDateQueueRef.current.isPending(id),
+            resolveProjectKey,
           }) ?? previous
         );
       });
@@ -201,10 +209,12 @@ export function useCalendarDueDateDrag({
         if (!previous || previous.id !== row.id) {
           return previous;
         }
-        return mergeWorkItemRealtimeRow(previous, row, DUE_DATE_FIELDS);
+        return mergeWorkItemRealtimeRow(previous, row, DUE_DATE_FIELDS, {
+          resolveProjectKey,
+        });
       });
     },
-    [setItemToEdit, setLocalWorkItems]
+    [resolveProjectKey, setItemToEdit, setLocalWorkItems]
   );
 
   const dueDateQueue = useMemo(
@@ -290,7 +300,9 @@ export function useCalendarDueDateDrag({
   useWorkItemsRealtime({
     enabled: Boolean(userId),
     channelPrefix: 'calendar-work-items',
-    projectId: projectId || null,
+    projectId,
+    allowUnscopedAll,
+    resolveProjectKey,
     onRow: applyDueDateRow,
   });
 

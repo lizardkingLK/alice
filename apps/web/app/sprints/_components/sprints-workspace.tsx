@@ -31,11 +31,6 @@ import { RegistryConfirmDialog } from '@/components/registry-confirm-dialog';
 import { DismissibleError } from '@/components/dismissible-error';
 import { AppliedFilterBadges } from '@/components/applied-filter-badges';
 import { buildAppliedFilterBadgeItems } from '@/components/applied-filter-badges.model';
-import {
-  QUERY_FILTER_ALL_VALUE,
-  useQueryFilter,
-} from '@/hooks/use-query-filter';
-import { SprintsFilterDialog } from '@/app/sprints/_components/sprints-filter-dialog';
 import { SprintDeleteConfirmDialog } from './sprint-delete-confirm-dialog';
 import { buildWorkspaceFilterRedirectPath } from '@/app/board/_services/board.defaults.shared';
 import { replaceEntityInList } from '@/lib/replace-entity-in-list';
@@ -55,7 +50,6 @@ interface SprintsWorkspaceProps {
   };
   readonly projects: Project[];
   readonly filterTab: SprintTab;
-  readonly projectFilter: string;
   readonly search: string;
   readonly error?: string | null;
   readonly userRole: string;
@@ -171,21 +165,14 @@ function SprintsWorkspaceToolbar(props: {
   readonly searchQuery: string;
   // eslint-disable-next-line no-unused-vars
   readonly onSearchChange: (value: string) => void;
-  readonly isProjectLocked: boolean;
   readonly lockedProjectId?: string;
-  readonly projects: Project[];
-  readonly projectValue: string;
-  // eslint-disable-next-line no-unused-vars
-  readonly onApplyProject: (value: string) => void;
   readonly filterTab: SprintTab;
   // eslint-disable-next-line no-unused-vars
   readonly onTabChange: (tab: SprintTab) => void;
   readonly isManagerOrAdmin: boolean;
   readonly onAddSprint: () => void;
 }) {
-  const showClearFilters =
-    props.projectValue !== QUERY_FILTER_ALL_VALUE ||
-    props.searchQuery.trim().length > 0;
+  const showClearFilters = props.searchQuery.trim().length > 0;
 
   const backlogHref = props.lockedProjectId
     ? (buildWorkspaceFilterRedirectPath('/backlog', {
@@ -195,26 +182,13 @@ function SprintsWorkspaceToolbar(props: {
 
   const appliedFilterItems = buildAppliedFilterBadgeItems({
     search: props.searchQuery,
-    project:
-      !props.isProjectLocked && props.projectValue !== QUERY_FILTER_ALL_VALUE
-        ? {
-            id: props.projectValue,
-            name:
-              props.projects.find(
-                (project) => project.id === props.projectValue
-              )?.name ?? props.projectValue,
-          }
-        : null,
+    project: null,
   });
 
   const handleRemoveAppliedFilter = (chipIds: readonly string[]) => {
     for (const chipId of chipIds) {
       if (chipId === 'search') {
         props.onSearchChange('');
-        continue;
-      }
-      if (chipId === 'project') {
-        props.onApplyProject(QUERY_FILTER_ALL_VALUE);
       }
     }
   };
@@ -233,27 +207,12 @@ function SprintsWorkspaceToolbar(props: {
           />
         </div>
 
-        {props.isProjectLocked ? null : (
-          <SprintsFilterDialog
-            projects={props.projects}
-            projectValue={props.projectValue}
-            hasActiveFilters={props.projectValue !== QUERY_FILTER_ALL_VALUE}
-            onApplyProject={props.onApplyProject}
-          />
-        )}
-
         {showClearFilters ? (
           <AppliedFilterBadges
             items={appliedFilterItems}
             onRemove={handleRemoveAppliedFilter}
             onClearAll={() => {
               props.onSearchChange('');
-              if (
-                !props.isProjectLocked &&
-                props.projectValue !== QUERY_FILTER_ALL_VALUE
-              ) {
-                props.onApplyProject(QUERY_FILTER_ALL_VALUE);
-              }
             }}
           />
         ) : null}
@@ -362,7 +321,6 @@ export function SprintsWorkspace({
   pagination,
   projects,
   filterTab,
-  projectFilter,
   search,
   error = null,
   userRole,
@@ -380,7 +338,6 @@ export function SprintsWorkspace({
   const isAdmin = userRole === UserRoleEnum.admin;
   const isManagerOrAdmin = isAdmin || userRole === UserRoleEnum.manager;
   const { handleMutationError } = useOptimisticLock();
-  const projectQuery = useQueryFilter('project', projectFilter);
   const isProjectLocked = Boolean(lockedProjectId);
   const useSprintStatusParam =
     isProjectLocked || searchParams.get('tab') === 'sprints';
@@ -530,11 +487,7 @@ export function SprintsWorkspace({
         <SprintsWorkspaceToolbar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          isProjectLocked={isProjectLocked}
           lockedProjectId={lockedProjectId}
-          projects={projects}
-          projectValue={projectQuery.value}
-          onApplyProject={projectQuery.setFilter}
           filterTab={filterTab}
           onTabChange={handleTabChange}
           isManagerOrAdmin={isManagerOrAdmin}

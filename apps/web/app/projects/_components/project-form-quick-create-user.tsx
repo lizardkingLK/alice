@@ -33,8 +33,8 @@ import { isProductUsableUser } from '@repo/types';
 
 type QuickCreateRole = 'manager' | 'member';
 
-const PENDING_INVITE_MESSAGE =
-  'This email is already invited, but they have not finished signup yet. They need to complete the invite before you can add them here.';
+const DEACTIVATED_USER_MESSAGE =
+  'This account is deactivated. Reactivate them before adding them to a project.';
 const CREATE_USER_FALLBACK_ERROR = 'Failed to create user.';
 
 type ProjectFormQuickCreateUserProps = {
@@ -61,11 +61,11 @@ async function recoverFromCreateRace(
 ) {
   try {
     const existing = await resolveUserByEmail(email);
-    if (existing && isProductUsableUser(existing)) {
+    if (existing?.active) {
       onVerified(existing);
       return;
     }
-    onFailure(existing ? PENDING_INVITE_MESSAGE : failureMessage);
+    onFailure(existing ? DEACTIVATED_USER_MESSAGE : failureMessage);
   } catch {
     onFailure(failureMessage);
   }
@@ -110,22 +110,18 @@ export function ProjectFormQuickCreateUser({
     });
   };
 
-  /** Verified users only — pending invitees cannot be project members/owners. */
-  const finishWithVerifiedUser = (user: User) => {
+  const finishWithUser = (user: User) => {
     invalidateDropdown();
     onCreated(user);
     onClose();
-    toast.success('Existing user selected.', {
-      description: `${user.name} is already in Alice and was added to the members list.`,
-    });
-  };
-
-  /** New invite: mail went out; they stay off the members list until signup. */
-  const finishInviteSent = (invitedName: string) => {
-    invalidateDropdown();
-    onClose();
+    if (isProductUsableUser(user)) {
+      toast.success('Existing user selected.', {
+        description: `${user.name} is already in Alice and was added to the members list.`,
+      });
+      return;
+    }
     toast.success('Invitation sent.', {
-      description: `${invitedName} must finish signup before you can add them as a member or owner. Ask them to check spam if the email is missing.`,
+      description: `${user.name} is on the members list as invited. They can be the owner after they finish signup.`,
     });
   };
 
@@ -156,11 +152,11 @@ export function ProjectFormQuickCreateUser({
       try {
         const existing = await resolveUserByEmail(trimmedEmail);
         if (existing) {
-          if (!isProductUsableUser(existing)) {
-            failWithMessage(PENDING_INVITE_MESSAGE);
+          if (!existing.active) {
+            failWithMessage(DEACTIVATED_USER_MESSAGE);
             return;
           }
-          finishWithVerifiedUser(existing);
+          finishWithUser(existing);
           return;
         }
 
@@ -170,7 +166,7 @@ export function ProjectFormQuickCreateUser({
           role,
           redirectTo: redirectToUrl,
         });
-        finishInviteSent(user.name);
+        finishWithUser(user);
       } catch (createError: unknown) {
         const message = getErrorMessage(createError);
         // Race: another create landed between lookup and insert.
@@ -178,7 +174,7 @@ export function ProjectFormQuickCreateUser({
           await recoverFromCreateRace(
             trimmedEmail,
             message,
-            finishWithVerifiedUser,
+            finishWithUser,
             failWithMessage
           );
           return;
@@ -206,9 +202,9 @@ export function ProjectFormQuickCreateUser({
             Quick create user
           </DialogTitle>
           <DialogDescription>
-            Invite a new Manager or Member (they appear here after signup), or
-            enter an existing verified user email to select them now. Pending
-            invitees cannot be project owners yet.
+            Invite a new Manager or Member and add them to this project now.
+            They stay invited until signup finishes, and cannot be the owner
+            until then.
           </DialogDescription>
         </DialogHeader>
 

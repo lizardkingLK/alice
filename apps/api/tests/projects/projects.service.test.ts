@@ -24,6 +24,7 @@ const {
   findUserByIdMock,
   sendProjectMemberEmailMock,
   projectBindingsFindManyMock,
+  projectManagementConnectionFindFirstMock,
   versionControlFindFirstMock,
 } = vi.hoisted(() => {
   process.env.GITHUB_ACTIONS = 'true';
@@ -51,6 +52,7 @@ const {
     findUserByIdMock: vi.fn(),
     sendProjectMemberEmailMock: vi.fn(),
     projectBindingsFindManyMock: vi.fn(),
+    projectManagementConnectionFindFirstMock: vi.fn(),
     versionControlFindFirstMock: vi.fn(),
   };
 });
@@ -74,6 +76,9 @@ vi.mock('../../src/lib/prisma', () => ({
     teams: { findFirst: teamFindFirstMock },
     notifications: { create: notificationsCreateMock },
     project_integration_bindings: { findMany: projectBindingsFindManyMock },
+    project_management_connections: {
+      findFirst: projectManagementConnectionFindFirstMock,
+    },
     version_control_connections: { findFirst: versionControlFindFirstMock },
   },
 }));
@@ -167,6 +172,8 @@ describe('ProjectsService backend tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listAccessibleProjectIdsMock.mockResolvedValue([mockProject.id]);
+    projectBindingsFindManyMock.mockResolvedValue([]);
+    projectManagementConnectionFindFirstMock.mockResolvedValue(null);
   });
 
   function mockActorRole(role: 'admin' | 'manager' | 'member' | null) {
@@ -351,8 +358,12 @@ describe('ProjectsService backend tests', () => {
       findByKeyMock.mockResolvedValue(null);
       createMock.mockResolvedValue(mockProject);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
-        { id: 'team-member', role: 'member' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
+        { id: 'team-member', role: 'member', membership_status: 'active' },
       ]);
       findUserByIdMock
         .mockResolvedValueOnce({
@@ -386,9 +397,9 @@ describe('ProjectsService backend tests', () => {
         where: {
           id: { in: ['team-manager', 'team-member'] },
           active: true,
-          membership_status: 'active',
+          membership_status: { in: ['pending', 'active'] },
         },
-        select: { id: true, role: true },
+        select: { id: true, role: true, membership_status: true },
       });
       expect(createMock).toHaveBeenCalledWith(
         expect.objectContaining({ team }),
@@ -465,7 +476,9 @@ describe('ProjectsService backend tests', () => {
             },
           })
         )
-      ).rejects.toThrow('Team manager and members must be active users.');
+      ).rejects.toThrow(
+        'Team manager and members must be active or invited users.'
+      );
 
       expect(createMock).not.toHaveBeenCalled();
     });
@@ -474,7 +487,11 @@ describe('ProjectsService backend tests', () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
       ]);
 
       const result = service.createProject(
@@ -491,16 +508,59 @@ describe('ProjectsService backend tests', () => {
 
       await expect(result).rejects.toBeInstanceOf(ProjectTeamValidationError);
       await expect(result).rejects.toThrow(
-        'Team manager and members must be active users.'
+        'Team manager and members must be active or invited users.'
       );
       expect(createMock).not.toHaveBeenCalled();
     });
 
-    it('rejects a selected team member with inactive membership status', async () => {
+    it('accepts a pending team member when the manager has finished signup', async () => {
+      mockActorRole('admin');
+      findByKeyMock.mockResolvedValue(null);
+      createMock.mockResolvedValue(mockProject);
+      usersFindManyMock.mockResolvedValue([
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'active',
+        },
+        {
+          id: 'membership-inactive-member',
+          role: 'member',
+          membership_status: 'pending',
+        },
+      ]);
+
+      await service.createProject(
+        'user-admin',
+        createProjectInput({
+          team: {
+            name: 'Platform Team',
+            manager_id: 'team-manager',
+            status: 'active',
+            member_ids: ['membership-inactive-member'],
+          },
+        })
+      );
+
+      expect(usersFindManyMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            membership_status: { in: ['pending', 'active'] },
+          }),
+        })
+      );
+      expect(createMock).toHaveBeenCalled();
+    });
+
+    it('rejects a team manager who has not finished signup', async () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-manager', role: 'manager' },
+        {
+          id: 'team-manager',
+          role: 'manager',
+          membership_status: 'pending',
+        },
       ]);
 
       await expect(
@@ -511,17 +571,11 @@ describe('ProjectsService backend tests', () => {
               name: 'Platform Team',
               manager_id: 'team-manager',
               status: 'active',
-              member_ids: ['membership-inactive-member'],
+              member_ids: [],
             },
           })
         )
-      ).rejects.toBeInstanceOf(ProjectTeamValidationError);
-
-      expect(usersFindManyMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ membership_status: 'active' }),
-        })
-      );
+      ).rejects.toThrow('Team manager must have finished signup.');
       expect(createMock).not.toHaveBeenCalled();
     });
 
@@ -530,7 +584,7 @@ describe('ProjectsService backend tests', () => {
       findByKeyMock.mockResolvedValue(null);
       createMock.mockResolvedValue(mockProject);
       usersFindManyMock.mockResolvedValue([
-        { id: 'team-admin', role: 'admin' },
+        { id: 'team-admin', role: 'admin', membership_status: 'active' },
       ]);
       const team = {
         name: 'Platform Team',
@@ -551,7 +605,11 @@ describe('ProjectsService backend tests', () => {
       mockActorRole('admin');
       findByKeyMock.mockResolvedValue(null);
       usersFindManyMock.mockResolvedValue([
-        { id: 'member-manager', role: 'member' },
+        {
+          id: 'member-manager',
+          role: 'member',
+          membership_status: 'active',
+        },
       ]);
 
       await expect(
@@ -1076,6 +1134,9 @@ describe('ProjectsService backend tests', () => {
           is_default_for_project: false,
         },
       ]);
+      projectManagementConnectionFindFirstMock.mockResolvedValue({
+        provider_config: { site_url: 'https://acme.atlassian.net' },
+      });
 
       const summary = await service.getProjectIntegrationsSummary(
         'project-1',
@@ -1095,6 +1156,7 @@ describe('ProjectsService backend tests', () => {
           connected: true,
           project_key: 'ALICE',
           connection_id: '22222222-2222-4222-8222-222222222222',
+          site_url: 'https://acme.atlassian.net',
         },
         design: {
           figma: {
@@ -1107,6 +1169,124 @@ describe('ProjectsService backend tests', () => {
           default_integration_id: '33333333-3333-4333-8333-333333333333',
         },
       });
+      expect(projectManagementConnectionFindFirstMock).toHaveBeenCalledWith({
+        where: {
+          id: '22222222-2222-4222-8222-222222222222',
+          vendor: 'jira',
+        },
+        select: { provider_config: true },
+      });
+    });
+
+    it('returns null without querying connections when the project has no Jira association', async () => {
+      getDetailByIdMock.mockResolvedValue({
+        ...mockProject,
+        vc_connection_id: '11111111-1111-4111-8111-111111111111',
+        vc_external: { vendor: 'github', repo: 'acme/alice' },
+        figma_url: 'https://www.figma.com/design/file-1/Alice',
+      });
+
+      const summary = await service.getProjectIntegrationsSummary(
+        'project-1',
+        'user-manager'
+      );
+
+      expect(summary.project_management.site_url).toBeNull();
+      expect(projectManagementConnectionFindFirstMock).not.toHaveBeenCalled();
+      expect(summary.source_control.repo).toBe('acme/alice');
+      expect(summary.design.figma.url).toBe(
+        'https://www.figma.com/design/file-1/Alice'
+      );
+    });
+
+    it('returns null when the linked Jira connection no longer exists', async () => {
+      getDetailByIdMock.mockResolvedValue({
+        ...mockProject,
+        pm_connection_id: '22222222-2222-4222-8222-222222222222',
+        pm_external: { vendor: 'jira', project_key: 'ALICE' },
+      });
+
+      const summary = await service.getProjectIntegrationsSummary(
+        'project-1',
+        'user-manager'
+      );
+
+      expect(summary.project_management.site_url).toBeNull();
+    });
+
+    it.each([
+      { label: 'malformed configuration', providerConfig: 'not-json' },
+      { label: 'missing site URL', providerConfig: {} },
+    ])('returns null for $label', async ({ providerConfig }) => {
+      getDetailByIdMock.mockResolvedValue({
+        ...mockProject,
+        pm_connection_id: '22222222-2222-4222-8222-222222222222',
+        pm_external: { vendor: 'jira', project_key: 'ALICE' },
+      });
+      projectManagementConnectionFindFirstMock.mockResolvedValue({
+        provider_config: providerConfig,
+      });
+
+      const summary = await service.getProjectIntegrationsSummary(
+        'project-1',
+        'user-manager'
+      );
+
+      expect(summary.project_management.site_url).toBeNull();
+    });
+
+    it.each([
+      // eslint-disable-next-line sonarjs/no-clear-text-protocols -- verifies HTTPS is required
+      'http://acme.atlassian.net',
+      'javascript:alert(1)',
+      'data:text/html,unsafe',
+      '/relative',
+      'not a URL',
+      'https://user:password@acme.atlassian.net',
+      'https://acme.atlassian.net:8443',
+      'https://acme.atlassian.net/jira',
+      'https://acme.atlassian.net?redirect=unsafe',
+      'https://acme.atlassian.net#fragment',
+      'https://acme.example.com',
+      'https://acme.atlassian.net.example.com',
+    ])('suppresses unsafe Jira site URL %s', async (siteUrl) => {
+      getDetailByIdMock.mockResolvedValue({
+        ...mockProject,
+        pm_connection_id: '22222222-2222-4222-8222-222222222222',
+        pm_external: { vendor: 'jira', project_key: 'ALICE' },
+      });
+      projectManagementConnectionFindFirstMock.mockResolvedValue({
+        provider_config: { site_url: siteUrl },
+      });
+
+      const summary = await service.getProjectIntegrationsSummary(
+        'project-1',
+        'user-manager'
+      );
+
+      expect(summary.project_management.site_url).toBeNull();
+    });
+
+    it('queries only the project-linked Jira connection without an unrelated fallback', async () => {
+      const linkedConnectionId = '22222222-2222-4222-8222-222222222222';
+      getDetailByIdMock.mockResolvedValue({
+        ...mockProject,
+        pm_connection_id: linkedConnectionId,
+        pm_external: { vendor: 'jira', project_key: 'ALICE' },
+      });
+      projectManagementConnectionFindFirstMock.mockResolvedValue(null);
+
+      const summary = await service.getProjectIntegrationsSummary(
+        'project-1',
+        'user-manager'
+      );
+
+      expect(projectManagementConnectionFindFirstMock).toHaveBeenCalledTimes(1);
+      expect(projectManagementConnectionFindFirstMock).toHaveBeenCalledWith({
+        where: { id: linkedConnectionId, vendor: 'jira' },
+        select: { provider_config: true },
+      });
+      expect(summary.project_management.site_url).toBeNull();
     });
 
     it('rejects actors without project access', async () => {
@@ -1115,6 +1295,9 @@ describe('ProjectsService backend tests', () => {
       await expect(
         service.getProjectIntegrationsSummary('project-1', 'user-outsider')
       ).rejects.toThrow('Unauthorized project workspace access.');
+
+      expect(projectBindingsFindManyMock).not.toHaveBeenCalled();
+      expect(projectManagementConnectionFindFirstMock).not.toHaveBeenCalled();
     });
   });
 

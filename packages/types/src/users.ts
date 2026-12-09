@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Constants } from './generated/supabase/database.types.js';
 
 export {
@@ -21,6 +22,20 @@ export type ProductUsableUserFields = {
 export function isProductUsableUser(user: ProductUsableUserFields): boolean {
   return user.active && user.membership_status === 'active';
 }
+
+const wellFormedEmail = z.email();
+
+/** True when the string is an email address Zod accepts. */
+export function isWellFormedEmail(value: string): boolean {
+  return wellFormedEmail.safeParse(value).success;
+}
+
+/** Deployment seat entitlement. `used` counts active, non-deleted users. */
+export type UserLimitStatus = {
+  readonly enabled: boolean;
+  readonly limit: number;
+  readonly used: number;
+};
 
 /**
  * PostgREST filter for product-usable users (assignees, chat picks, admin lists).

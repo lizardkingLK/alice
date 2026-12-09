@@ -33,4 +33,14 @@ describe('HomeNavbar', () => {
     expect(screen.queryByRole('link', { name: 'Contact' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Marketing' })).toBeNull();
   });
+
+  it('uses the primary green chrome when tone is primary', () => {
+    const { container } = render(
+      <HomeNavbar email="ada@example.com" tone="primary" />
+    );
+
+    expect(container.querySelector('header')?.className).toContain(
+      'home-launchpad-surface'
+    );
+  });
 });

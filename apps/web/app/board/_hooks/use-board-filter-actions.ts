@@ -103,15 +103,21 @@ export function useBoardFilterActions(options: UseBoardFilterActionsOptions): {
       params.delete('page');
       const projectId = params.get('project');
       const sprintId = params.get('sprint');
+      const nextProjectKey = projectKeyForId(projects, projectId);
+      const preserveExplicitAll =
+        !nextProjectKey &&
+        (projectId === projectAllValue ||
+          searchParams.get('project') === projectAllValue);
       const href = buildGlobalFilterHref({
         area: 'board',
-        projectKey: projectKeyForId(projects, projectId),
+        projectKey: nextProjectKey,
         sprintSlug: sprintSlugForId(sprints, sprintId),
         searchParams: params,
+        preserveExplicitAll,
       });
       router.push(href);
     },
-    [projects, router, sprints]
+    [projectAllValue, projects, router, searchParams, sprints]
   );
 
   const handleApplyFilters = useCallback(
@@ -183,25 +189,25 @@ export function useBoardFilterActions(options: UseBoardFilterActionsOptions): {
     setAssigneeFilter(null);
     setLabelsFilterValue(QUERY_FILTER_ALL_VALUE);
 
-    if (projectFilterActive || sprintFilterActive || hasLabelsFilter) {
-      setProjectFilterValue(projectAllValue);
+    if (sprintFilterActive || hasLabelsFilter) {
       setSprintFilterValue(sprintAllValue);
       const params = new URLSearchParams(searchParams.toString());
-      params.set('project', projectAllValue);
+      if (projectFilterActive) {
+        params.set('project', projectFilterValue);
+      }
       params.delete('sprint');
       params.delete('labels');
       pushBoardParams(params);
     }
   }, [
     hasLabelsFilter,
-    projectAllValue,
     projectFilterActive,
+    projectFilterValue,
     pushBoardParams,
     searchParams,
     setAssigneeFilter,
     setLabelsFilterValue,
     setPriorityFilter,
-    setProjectFilterValue,
     setSearch,
     setSprintFilterValue,
     sprintAllValue,

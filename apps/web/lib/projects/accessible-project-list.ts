@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Project } from '@/app/projects/_services/projects.mutations.shared';
 import { getProjectList } from '@/app/projects/_services/projects.reads.server';
 import {
@@ -18,6 +19,18 @@ export function filterProjectsByAccessibleIds<
   return projects.filter((project) => allowed.has(project.id));
 }
 
+async function fetchAccessibleProjectList(userId: string): Promise<Project[]> {
+  const [projects, accessibleIds] = await Promise.all([
+    getProjectList(),
+    listAccessibleProjectIds(userId),
+  ]);
+
+  return filterProjectsByAccessibleIds(projects, accessibleIds);
+}
+
+/** Deduplicate accessible project reads across shell + page RSCs per request. */
+const loadAccessibleProjectListForRequest = cache(fetchAccessibleProjectList);
+
 /**
  * Shared dropdown cache (`getProjectList`) post-filtered for the current user.
  * All roles use the same membership-scoped set (“my projects”).
@@ -32,12 +45,8 @@ export async function getAccessibleProjectList(
 
   if (options?.refreshCache) {
     invalidateDropdownCache(DROPDOWN_CACHE_TAGS.projects);
+    return fetchAccessibleProjectList(userId);
   }
 
-  const [projects, accessibleIds] = await Promise.all([
-    getProjectList(),
-    listAccessibleProjectIds(userId),
-  ]);
-
-  return filterProjectsByAccessibleIds(projects, accessibleIds);
+  return loadAccessibleProjectListForRequest(userId);
 }

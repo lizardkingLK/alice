@@ -90,6 +90,12 @@ export const serverSchema = z
     WEEKLY_REPORT_GENERATION_ENABLED: z
       .enum(['true', 'false'])
       .default('false'),
+    /**
+     * Workspace seat cap for subscription planning. Off until ops turns it on.
+     * `USER_LIMIT` is the active-user ceiling when the toggle is true.
+     */
+    USER_LIMIT_ENABLED: z.enum(['true', 'false']).default('false'),
+    USER_LIMIT: z.coerce.number().int().positive().default(10),
     /** Pooled Postgres URL for Prisma Client (Supavisor session mode, port 5432). */
     DATABASE_URL: z.string().min(1),
   })
@@ -136,6 +142,8 @@ const mock: EnvSchemaType = {
   EMAIL_RECONCILIATION_ENABLED: 'false',
   EMAIL_OUTBOX_PROCESSING_ENABLED: 'false',
   WEEKLY_REPORT_GENERATION_ENABLED: 'false',
+  USER_LIMIT_ENABLED: 'false',
+  USER_LIMIT: 10,
   DATABASE_URL: 'postgresql://localhost:5432/postgres',
 };
 
@@ -182,6 +190,8 @@ const processEnv = {
   EMAIL_OUTBOX_PROCESSING_ENABLED: process.env.EMAIL_OUTBOX_PROCESSING_ENABLED,
   WEEKLY_REPORT_GENERATION_ENABLED:
     process.env.WEEKLY_REPORT_GENERATION_ENABLED,
+  USER_LIMIT_ENABLED: process.env.USER_LIMIT_ENABLED,
+  USER_LIMIT: process.env.USER_LIMIT,
   DATABASE_URL: process.env.DATABASE_URL,
 };
 

@@ -43,8 +43,10 @@ import {
   restoreProject,
   type Project,
 } from '@/app/projects/_services/projects.mutations.client';
+import { invalidateProjectDropdownCache } from '@/app/projects/_services/projects.cache.actions.server';
 import type { User } from '@/app/users/_services/users.mutations.client';
 import { ProjectDetailsEditDialog } from '@/app/projects/_components/project-details/project-details-edit-dialog';
+import { ProjectIntegrationShortcutsData } from '@/app/projects/_components/project-details/project-integration-shortcuts-data';
 
 type BannerConfirmMode = 'restore' | 'purge';
 
@@ -257,10 +259,14 @@ function ProjectBannerIdentity({
   project,
   isActive,
   logoUrl,
+  integrationProjectId,
+  integrationRefreshKey,
 }: Readonly<{
   project: Project;
   isActive: boolean;
   logoUrl: string | null;
+  integrationProjectId: string;
+  integrationRefreshKey: string;
 }>) {
   const { isUserOnline } = useRealtime();
   const hasTimeline = Boolean(project.start_date || project.end_date);
@@ -304,6 +310,11 @@ function ProjectBannerIdentity({
           )}
           <ProjectKeyShareControl projectKey={project.key} />
         </div>
+
+        <ProjectIntegrationShortcutsData
+          projectId={integrationProjectId}
+          refreshKey={integrationRefreshKey}
+        />
 
         <h1 className="text-foreground text-2xl font-bold tracking-tight md:text-3xl">
           {project.name}
@@ -567,8 +578,13 @@ export function ProjectSummaryBanner({
         currentUserId,
         failureFallback: 'Failed to restore project.',
         onError: setActionError,
-        onSuccess: () => {
+        onSuccess: async () => {
           setConfirmMode(null);
+          try {
+            await invalidateProjectDropdownCache();
+          } catch {
+            // Best-effort cache invalidation before refresh.
+          }
           router.refresh();
         },
       });
@@ -583,6 +599,7 @@ export function ProjectSummaryBanner({
     startTransition(async () => {
       try {
         const accepted = await hardDeleteProject(project.id);
+        await invalidateProjectDropdownCache().catch(() => {});
         toast.success(accepted.message);
         setConfirmMode(null);
         router.push('/projects?tab=archived');
@@ -655,6 +672,8 @@ export function ProjectSummaryBanner({
             project={project}
             isActive={isActive}
             logoUrl={logoUrl}
+            integrationProjectId={initialProject.id}
+            integrationRefreshKey={initialProject.updated_at}
           />
         </div>
       </div>

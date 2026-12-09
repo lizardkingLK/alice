@@ -13,28 +13,38 @@ import {
 import Link from 'next/link';
 import type { Components } from 'react-markdown';
 import { DocsMermaid } from '@/app/docs/_components/docs-mermaid';
-import { rewriteDocsMarkdownHref } from '@/lib/docs/docs-shared';
+import {
+  rewriteDocsMarkdownHref,
+  type DocsBasePath,
+} from '@/lib/docs/docs-shared';
 
 type DocsMarkdownLinkContextValue = {
   readonly slug: string;
   readonly path: string;
+  readonly basePath: DocsBasePath;
 };
 
 const DocsMarkdownLinkContext = createContext<DocsMarkdownLinkContextValue>({
   slug: '',
   path: '',
+  basePath: '/docs',
 });
 
 export function DocsMarkdownSlugProvider({
   slug,
   path,
+  basePath = '/docs',
   children,
 }: {
   readonly slug: string;
   readonly path: string;
+  readonly basePath?: DocsBasePath;
   readonly children: ReactNode;
 }) {
-  const value = useMemo(() => ({ slug, path }), [slug, path]);
+  const value = useMemo(
+    () => ({ slug, path, basePath }),
+    [slug, path, basePath]
+  );
 
   return (
     <DocsMarkdownLinkContext.Provider value={value}>
@@ -64,9 +74,10 @@ function DocsMarkdownAnchor({
   children,
   ...props
 }: Readonly<ComponentPropsWithoutRef<'a'>>) {
-  const { slug, path } = useContext(DocsMarkdownLinkContext);
-  const nextHref = rewriteDocsMarkdownHref(href ?? '', slug, path);
-  const isInternal = nextHref.startsWith('/docs');
+  const { slug, path, basePath } = useContext(DocsMarkdownLinkContext);
+  const nextHref = rewriteDocsMarkdownHref(href ?? '', slug, path, basePath);
+  const isInternal =
+    nextHref.startsWith('/docs') || nextHref.startsWith('/help');
 
   if (isInternal) {
     return (

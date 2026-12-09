@@ -82,4 +82,25 @@ describe('docs-publish manifest', () => {
       minimumRole: 'member',
     });
   });
+
+  it('rejects publish paths outside user-guide/', () => {
+    expect(() =>
+      parseDocsPublishManifest({
+        version: 1,
+        topics: [
+          {
+            id: 'projects',
+            title: 'Projects',
+            order: 1,
+            pages: [
+              {
+                path: 'features/projects/SPEC.md',
+                order: 1,
+              },
+            ],
+          },
+        ],
+      })
+    ).toThrow(/user-guide\//i);
+  });
 });

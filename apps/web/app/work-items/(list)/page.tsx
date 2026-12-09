@@ -4,6 +4,7 @@ import {
   REGISTRY_PAGES,
   RegistrySuspensePage,
 } from '@/components/registry-page-shell';
+import { parseExplicitProjectScope } from '@/lib/projects/resolve-global-project';
 import type { RawSearchParams } from '@/lib/search-params';
 
 /**
@@ -21,8 +22,18 @@ export default async function WorkItemsDashboard({
     searchParams: resolvedSearchParams,
   });
 
+  const rawProject = Array.isArray(resolvedSearchParams.project)
+    ? resolvedSearchParams.project[0]
+    : resolvedSearchParams.project;
+  const explicitProjectScope = parseExplicitProjectScope({
+    projectId: rawProject,
+  });
+
   return (
-    <RegistrySuspensePage meta={REGISTRY_PAGES.workItems}>
+    <RegistrySuspensePage
+      meta={REGISTRY_PAGES.workItems}
+      explicitProjectScope={explicitProjectScope}
+    >
       <WorkItemsData searchParams={Promise.resolve(resolvedSearchParams)} />
     </RegistrySuspensePage>
   );

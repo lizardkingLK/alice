@@ -47,8 +47,8 @@
               "properties": {
                 "path": {
                   "type": "string",
-                  "pattern": "^.+\\.md$",
-                  "description": "Markdown path under docs/, e.g. user-guide/work-items/README.md"
+                  "pattern": "^user-guide/.+\\.md$",
+                  "description": "Help markdown path under docs/user-guide/, e.g. user-guide/work-items/README.md"
                 },
                 "title": {
                   "type": "string",

@@ -158,7 +158,7 @@ describe('BacklogSprintEstimationDialog', () => {
     pending.resolve(response());
 
     expect(await screen.findByText('Build estimation dialog')).toBeVisible();
-    expect(screen.getByText('ALP-2222')).toBeVisible();
+    expect(screen.getByText('ALP-1')).toBeVisible();
     expect(screen.getByText('8h')).toBeVisible();
     expect(screen.getByText('6–10h range')).toBeVisible();
     expect(screen.getByText('High confidence')).toBeVisible();

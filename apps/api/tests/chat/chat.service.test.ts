@@ -303,6 +303,8 @@ describe('ChatService tool authorization', () => {
     ];
     const createWorkItem = vi.fn().mockResolvedValue({
       id: 'wi-created',
+      work_item_number: 13,
+      work_item_key: 'ALICE-13',
       title: 'Kickoff',
     });
     const service = new ChatService({
@@ -355,6 +357,7 @@ describe('ChatService tool authorization', () => {
       expect.objectContaining({
         type: 'create_work_item',
         entity: expect.objectContaining({
+          key: 'ALICE-13',
           type: customKey,
           typeName: 'Initiative',
         }),
@@ -1392,6 +1395,7 @@ describe('ChatService batch_import_work_items', () => {
     vi.mocked(prisma.work_items.findMany).mockResolvedValue([
       {
         id: 'item-to-keep',
+        work_item_number: 1,
         title: 'Keep Item',
         pm_external: { vendor: 'jira', issue_key: 'ALICE-1' },
         type: WorkItemTypeEnum.Story,
@@ -1401,6 +1405,7 @@ describe('ChatService batch_import_work_items', () => {
       } as never,
       {
         id: 'item-to-remove',
+        work_item_number: 2,
         title: 'Omitted Item',
         pm_external: { vendor: 'jira', issue_key: 'ALICE-2' },
         type: WorkItemTypeEnum.Story,
@@ -1456,6 +1461,8 @@ describe('ChatService batch_import_work_items', () => {
     expect(result.updatedCount).toBe(1);
     expect(result.omittedCount).toBe(1);
     expect(result.omittedItems[0]?.title).toBe('Omitted Item');
+    expect(result.omittedItems[0]?.key).toMatch(/-2$/);
+    expect(result.omittedItems[0]?.key).not.toContain('ITEM');
     expect(result.omittedNotice).toContain(
       'Deletion of work items is not allowed via Alice chat'
     );

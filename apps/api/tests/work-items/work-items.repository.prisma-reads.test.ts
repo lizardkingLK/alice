@@ -40,6 +40,12 @@ import { WorkItemRepository } from '../../src/routes/api/work-items/work-items.r
 const db = {} as SupabaseClient<Database>;
 const repository = new WorkItemRepository(db);
 
+const omitProject = (row: ReturnType<typeof createWorkItemListRow>) => {
+  const expected: Partial<typeof row> = { ...row };
+  delete expected.project;
+  return expected;
+};
+
 describe('WorkItemRepository Prisma reads', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -130,7 +136,7 @@ describe('WorkItemRepository Prisma reads', () => {
       },
     });
     expect(result).toEqual({
-      workItems: [row],
+      workItems: [{ ...omitProject(row), work_item_key: 'PBD-13' }],
       totalCount: 1,
       page: 2,
       limit: 10,
@@ -165,7 +171,7 @@ describe('WorkItemRepository Prisma reads', () => {
       where: { id: row.id },
       select: workItemDetailSelect,
     });
-    expect(result).toEqual(row);
+    expect(result).toEqual({ ...row, work_item_key: 'PBD-13' });
   });
 
   it('returns null when the detail row is missing', async () => {

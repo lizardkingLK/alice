@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from '@repo/ui/components/ui/sonner';
-import { delay, toShortId } from '@/app/_shared/utility';
+import { delay } from '@/app/_shared/utility';
+import { resolveWorkItemDisplayKey } from '@/app/work-items/_helpers/work-item-key';
 import { WorkItemActionDialog } from '@/app/work-items/_components/work-item-details/work-item-action-dialog';
 import { FormStatusAlerts } from '@/app/work-items/_components/work-item-form/work-item-form-alerts';
 import { createWorkItemLink } from '@/app/work-items/_services/work-items.mutations.client';
@@ -103,10 +104,13 @@ export function WorkItemLinkIssueDialog({
             value={selectedId}
             onValueChange={setSelectedId}
             placeholder="Search work items…"
-            options={candidates.map((item) => ({
-              value: item.id,
-              label: `${toShortId(item.id)} · ${item.title}`,
-            }))}
+            options={candidates.map((item) => {
+              const itemKey = resolveWorkItemDisplayKey(item);
+              return {
+                value: item.id,
+                label: itemKey ? `${itemKey} · ${item.title}` : item.title,
+              };
+            })}
           />
         )}
       </div>

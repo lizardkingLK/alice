@@ -22,6 +22,12 @@ function addCalendarDays(value: string, days: number): string {
 function reportItem(item: DailyReportSourceItem): DailyReportWorkItem {
   return {
     id: item.id,
+    ...(item.work_item_number !== undefined
+      ? { work_item_number: item.work_item_number }
+      : {}),
+    ...(item.work_item_key !== undefined
+      ? { work_item_key: item.work_item_key }
+      : {}),
     title: item.title,
     type: item.type,
     priority: item.priority,
