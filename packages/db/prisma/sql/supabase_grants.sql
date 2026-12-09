@@ -46,7 +46,7 @@ REVOKE ALL ON TABLE public.sprint_burndown_rollups FROM anon, authenticated;
 REVOKE ALL ON TABLE public.sprint_contribution_rollups FROM anon, authenticated;
 REVOKE ALL ON TABLE public.email_outbox FROM anon, authenticated;
 REVOKE ALL ON TABLE public.notification_email_events FROM PUBLIC, anon, authenticated, service_role, postgres;
-GRANT SELECT, INSERT ON TABLE public.notification_email_events TO postgres;
+GRANT SELECT, INSERT, DELETE ON TABLE public.notification_email_events TO postgres;
 REVOKE ALL ON TABLE public.weekly_project_reports FROM anon, authenticated;
 REVOKE ALL ON TABLE public._prisma_migrations FROM anon, authenticated;
 
