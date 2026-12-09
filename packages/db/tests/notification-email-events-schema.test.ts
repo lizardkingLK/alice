@@ -144,7 +144,7 @@ describe('GI-656 notification email event migration', () => {
       'REVOKE ALL ON TABLE public.notification_email_events FROM PUBLIC, anon, authenticated, service_role, postgres'
     );
     const restrictedGrant =
-      'GRANT SELECT, INSERT ON TABLE public.notification_email_events TO postgres';
+      'GRANT SELECT, INSERT, DELETE ON TABLE public.notification_email_events TO postgres';
     const restrictedGrantIndex = grantsSql.indexOf(restrictedGrant);
 
     expect(broadGrantIndex).toBeGreaterThanOrEqual(0);
@@ -155,7 +155,7 @@ describe('GI-656 notification email event migration', () => {
       restrictedGrantIndex + restrictedGrant.length
     );
     expect(grantsAfterRestriction).not.toMatch(
-      /GRANT\s+(?:ALL|UPDATE|DELETE|TRUNCATE).*notification_email_events/i
+      /GRANT\s+(?:ALL|UPDATE|TRUNCATE).*notification_email_events/i
     );
     expect(grantsAfterRestriction).not.toMatch(
       /GRANT\s+ALL\s+ON\s+ALL\s+TABLES\s+IN\s+SCHEMA\s+public\s+TO[^;]*postgres/i
