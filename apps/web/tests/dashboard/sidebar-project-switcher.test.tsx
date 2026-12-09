@@ -115,7 +115,7 @@ describe('SidebarProjectSwitcher', () => {
     expect(betaProject).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(betaProject);
 
-    expect(pushMock).toHaveBeenCalledWith('/board/projects/BETA?tab=calendar');
+    expect(pushMock).toHaveBeenCalledWith('/projects/BETA/board?tab=calendar');
     const rawCookie = document.cookie
       .split('; ')
       .find((entry) => entry.startsWith(`${GLOBAL_PROJECT_COOKIE_NAME}=`))
@@ -146,7 +146,7 @@ describe('SidebarProjectSwitcher', () => {
       )
     );
 
-    expect(pushMock).toHaveBeenCalledWith('/board?tab=calendar&project=all');
+    expect(pushMock).toHaveBeenCalledWith('/projects/all/board?tab=calendar');
     expect(document.cookie).not.toContain('proj-alpha');
     expect(readBoardDefaults('user-1')).toBeNull();
   });
@@ -169,7 +169,7 @@ describe('SidebarProjectSwitcher', () => {
   });
 
   it('preserves deep-link URL precedence without rewriting cookie until explicit pick', () => {
-    mockPathname = '/board/projects/BETA';
+    mockPathname = '/projects/BETA/board';
     mockSearch = '';
 
     renderSwitcher(
@@ -253,15 +253,15 @@ describe('SidebarProjectSwitcher', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Board$/i })).toHaveAttribute(
       'href',
-      '/board/projects/ALPHA'
+      '/projects/ALPHA/board'
     );
     expect(screen.getByRole('link', { name: /^Work Items$/i })).toHaveAttribute(
       'href',
-      '/work-items/projects/ALPHA'
+      '/projects/ALPHA/work-items'
     );
     expect(screen.getByRole('link', { name: /^My Work$/i })).toHaveAttribute(
       'href',
-      '/member/projects/ALPHA'
+      '/projects/ALPHA/member'
     );
 
     rerender(

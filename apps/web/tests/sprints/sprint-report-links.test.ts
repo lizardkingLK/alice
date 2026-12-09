@@ -44,7 +44,7 @@ describe('sprint report links', () => {
     expect(
       sprintReportBackNav('project', 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')
     ).toEqual({
-      href: '/projects/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee?tab=sprints',
+      href: '/projects/aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee/details/sprints',
       label: 'Back to Sprints',
     });
     expect(sprintReportBackNav('backlog')).toEqual({
@@ -82,7 +82,7 @@ describe('sprint report links', () => {
       },
       {
         label: 'Sprints',
-        url: '/projects/AP?tab=sprints',
+        url: '/projects/AP/details/sprints',
       },
       {
         label: 'Sprint 4',

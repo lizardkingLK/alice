@@ -860,11 +860,18 @@ export class ProjectsService {
    * Validate + normalize create input (sync). Used before accepting async create
    * and by the synchronous create helper.
    */
+  private assertProjectKeyNotReserved(key: string): void {
+    if (key.trim().toUpperCase() === 'ALL') {
+      throw new Error('Project key "ALL" is reserved and cannot be used.');
+    }
+  }
+
   private async prepareCreateProjectInput(
     actorId: string,
     input: CreateProjectInput
   ): Promise<CreateProjectInput> {
     await requireAdmin(actorId);
+    this.assertProjectKeyNotReserved(input.key);
 
     const duplicate = await this.projectsRepository.findByKey(input.key);
     if (duplicate) {
@@ -1040,6 +1047,7 @@ export class ProjectsService {
     }
 
     if (input.key) {
+      this.assertProjectKeyNotReserved(input.key);
       const duplicate = await this.projectsRepository.findByKey(
         input.key,
         projectId

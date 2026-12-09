@@ -3,6 +3,7 @@ import {
   globalBacklogHref,
   globalBoardHref,
   globalMemberHref,
+  globalSprintsHref,
   globalWorkItemsHref,
   projectScopedHref,
 } from '@/app/projects/_helpers/project-tree-links';
@@ -14,7 +15,7 @@ describe('projectScopedHref', () => {
     );
   });
 
-  it('builds board, backlog, and member under the project', () => {
+  it('builds board, backlog, member, work-items, and sprints under the project or all', () => {
     expect(projectScopedHref({ projectKeyOrId: 'SCRUM', area: 'board' })).toBe(
       '/projects/SCRUM/board'
     );
@@ -23,6 +24,9 @@ describe('projectScopedHref', () => {
     ).toBe('/projects/SCRUM/backlog');
     expect(projectScopedHref({ projectKeyOrId: 'SCRUM', area: 'member' })).toBe(
       '/projects/SCRUM/member'
+    );
+    expect(projectScopedHref({ projectKeyOrId: 'all', area: 'board' })).toBe(
+      '/projects/all/board'
     );
   });
 
@@ -54,31 +58,35 @@ describe('projectScopedHref', () => {
 });
 
 describe('global filter path hrefs', () => {
-  it('keeps bare roots without filters', () => {
-    expect(globalBoardHref()).toBe('/board');
-    expect(globalBacklogHref()).toBe('/backlog');
-    expect(globalMemberHref()).toBe('/member');
-    expect(globalWorkItemsHref()).toBe('/work-items');
+  it('builds /projects/all/<area> when no project key is provided', () => {
+    expect(globalBoardHref()).toBe('/projects/all/board');
+    expect(globalBacklogHref()).toBe('/projects/all/backlog');
+    expect(globalMemberHref()).toBe('/projects/all/member');
+    expect(globalWorkItemsHref()).toBe('/projects/all/work-items');
+    expect(globalSprintsHref()).toBe('/projects/all/sprints');
   });
 
-  it('moves project/sprint filters into the path', () => {
+  it('builds project-rooted paths with sprint filters in query params', () => {
     expect(globalBoardHref({ projectKey: 'scrum' })).toBe(
-      '/board/projects/SCRUM'
+      '/projects/SCRUM/board'
     );
     expect(
       globalBoardHref({ projectKey: 'SCRUM', sprintSlug: 'sprint-1' })
-    ).toBe('/board/projects/SCRUM/sprints/sprint-1');
+    ).toBe('/projects/SCRUM/board?sprint=sprint-1');
     expect(globalBacklogHref({ projectKey: 'SCRUM' })).toBe(
-      '/backlog/projects/SCRUM'
+      '/projects/SCRUM/backlog'
     );
     expect(globalMemberHref({ projectKey: 'SCRUM' })).toBe(
-      '/member/projects/SCRUM'
+      '/projects/SCRUM/member'
     );
     expect(globalWorkItemsHref({ projectKey: 'MS' })).toBe(
-      '/work-items/projects/MS'
+      '/projects/MS/work-items'
     );
     expect(
       globalWorkItemsHref({ projectKey: 'MS', sprintSlug: 'sprint-1' })
-    ).toBe('/work-items/projects/MS/sprints/sprint-1');
+    ).toBe('/projects/MS/work-items?sprint=sprint-1');
+    expect(globalSprintsHref({ projectKey: 'MS' })).toBe(
+      '/projects/MS/sprints'
+    );
   });
 });

@@ -142,6 +142,8 @@ interface ProjectDetailsWorkspaceProps {
   readonly initialSidebarOpen?: boolean;
   /** SSR cookie seed for workflow designer Settings — expanded by default. */
   readonly initialWorkflowSettingsOpen?: boolean;
+  /** Path-selected Project Details tab (`/projects/{KEY}/details/{tab}`). */
+  readonly initialTab?: ProjectDetailsTabId;
 }
 
 const MANAGER_ONLY_TABS = new Set<ProjectDetailsTabId>([
@@ -324,9 +326,11 @@ export function ProjectDetailsWorkspace({
   columnVisibilityHasCookie,
   initialSidebarOpen = true,
   initialWorkflowSettingsOpen = true,
+  initialTab,
 }: Readonly<ProjectDetailsWorkspaceProps>) {
   const searchParams = useSearchParams();
-  const requestedTab = parseProjectDetailsTab(searchParams.get('tab'));
+  const requestedTab =
+    initialTab ?? parseProjectDetailsTab(searchParams.get('tab'));
   const [sidebarOpen, setSidebarOpen] = useState(initialSidebarOpen);
   useSoftInvalidateProject(project.id);
 

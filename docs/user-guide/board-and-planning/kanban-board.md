@@ -9,11 +9,12 @@ See work by status and drag cards to update progress.
 ## Open the board
 
 1. In the sidebar under **Platform**, select **Board**.
-2. Ensure the **Board** tab is selected (default at `/board`).
+2. Ensure the **Board** tab is selected.
 
-When you filter by project, the address bar uses `/board/projects/{KEY}` (and
-`/sprints/{slug}` when a sprint is selected). From a project workspace, open
-**Board** in the project sidebar for `/projects/{KEY}/board`.
+Board URLs are rooted under `/projects/{KEY}/board` for a selected project or
+`/projects/all/board` for **All Projects** (with sprint and view filters in
+query parameters, e.g. `?sprint={slug}&tab=calendar`). Legacy `/board` and
+`/board/projects/{KEY}` links remain supported.
 
 ---
 

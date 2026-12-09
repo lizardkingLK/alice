@@ -184,7 +184,7 @@ describe('ProjectRegistry Component', () => {
     expect(screen.getByText('Description Alpha')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '2 teams' })).toHaveAttribute(
       'href',
-      '/projects/PAL?tab=teams'
+      '/projects/PAL/details/teams'
     );
     expect(screen.getByText('Description Beta')).toBeInTheDocument();
 

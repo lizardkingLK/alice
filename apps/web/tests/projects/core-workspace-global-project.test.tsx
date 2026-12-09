@@ -84,14 +84,14 @@ describe('Phase 4 server-side global project redirect resolution', () => {
         area: 'board',
         searchParams: { tab: 'calendar' },
       })
-    ).rejects.toThrow('NEXT_REDIRECT:/board/projects/ALPHA?tab=calendar');
+    ).rejects.toThrow('NEXT_REDIRECT:/projects/ALPHA/board?tab=calendar');
 
     await expect(
       redirectLegacyGlobalFilterQuery({
         area: 'member',
         searchParams: {},
       })
-    ).rejects.toThrow('NEXT_REDIRECT:/member/projects/ALPHA');
+    ).rejects.toThrow('NEXT_REDIRECT:/projects/ALPHA/member');
   });
 
   it('does not redirect explicit ?project=all even when a cookie preference exists', async () => {

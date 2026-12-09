@@ -111,7 +111,7 @@ describe('FigmaSettingsCard', () => {
     await waitFor(() => {
       expect(mockSave).toHaveBeenCalledWith({ figma_url: null });
     });
-    expect(screen.getByLabelText('Figma URL')).toHaveValue('');
+    expect(await screen.findByLabelText('Figma URL')).toHaveValue('');
   });
 
   it('rejects a non-Figma URL before saving', () => {

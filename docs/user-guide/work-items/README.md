@@ -24,11 +24,12 @@ Create, track, and discuss tasks, stories, bugs, and epics across projects.
 
 1. In the sidebar under **Platform**, select **Work Items**.
 
-You'll see the global work-item list at `/work-items`. When you filter by
-project (and sprint), the address bar uses shortcodes —
-`/work-items/projects/{KEY}` or `/work-items/projects/{KEY}/sprints/{slug}` —
-instead of UUID query params. **My Work** (`/member`) shows the same table
-filtered to items assigned to you.
+You'll see the work-item list at `/projects/{KEY}/work-items` (or
+`/projects/all/work-items` for **All Projects**), with sprint and table filters
+in query parameters (e.g. `?sprint={slug}`). **My Work**
+(`/projects/{KEY}/member` or `/projects/all/member`) shows the same table
+filtered to items assigned to you. Legacy `/work-items`, `/member`, and
+`/work-items/projects/{KEY}` links remain supported.
 
 ---
 

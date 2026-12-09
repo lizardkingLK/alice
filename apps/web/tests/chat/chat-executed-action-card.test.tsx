@@ -34,7 +34,10 @@ describe('configure board chat action card', () => {
     const link = screen.getByRole('link', {
       name: 'Open Workflow designer',
     });
-    expect(link).toHaveAttribute('href', '/projects/project-1?tab=workflow');
+    expect(link).toHaveAttribute(
+      'href',
+      '/projects/project-1/details/workflow'
+    );
   });
 });
 
