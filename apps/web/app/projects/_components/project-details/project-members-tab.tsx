@@ -549,29 +549,31 @@ export function ProjectMembersTab({
               yet. They show up here as invited until they finish signup.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleAddMember} className="space-y-4">
+          <form onSubmit={handleAddMember} className="flex flex-col gap-5">
             {candidateUsers.length === 0 ? (
               <p className="text-muted-foreground text-sm">
                 Everyone already in Alice is on this project. Invite someone new
                 by email.
               </p>
             ) : (
-              <SearchableSelect
-                id="userId"
-                name="userId"
-                placeholder="Search users…"
-                ariaLabel="Select user to allocate"
-                className="bg-background border-input h-10 w-full"
-                options={candidateUsers.map((u) => ({
-                  value: u.id,
-                  label: `${u.name} (${u.email})`,
-                }))}
-                emptyText="No matching users."
-                value={selectedUserId || undefined}
-                onValueChange={setSelectedUserId}
-              />
+              <div>
+                <SearchableSelect
+                  id="userId"
+                  name="userId"
+                  placeholder="Search users…"
+                  ariaLabel="Select user to allocate"
+                  className="bg-background border-input h-10 w-full"
+                  options={candidateUsers.map((u) => ({
+                    value: u.id,
+                    label: `${u.name} (${u.email})`,
+                  }))}
+                  emptyText="No matching users."
+                  value={selectedUserId || undefined}
+                  onValueChange={setSelectedUserId}
+                />
+              </div>
             )}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               <Label htmlFor="invite-member-email">Or invite by email</Label>
               <Input
                 id="invite-member-email"

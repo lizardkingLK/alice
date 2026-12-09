@@ -56,6 +56,7 @@ export default async function MemberProjectFilterPage({
           url: globalMemberHref({ projectKey }),
         },
       ]}
+      breadcrumbAsTrail
       projectId={projectId}
       unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >

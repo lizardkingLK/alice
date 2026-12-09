@@ -70,7 +70,7 @@ export function ProfileCoverBanner({
     <>
       <div
         className={cn(
-          'relative h-40 w-full overflow-hidden sm:h-48 md:h-56',
+          'relative aspect-[6/1] min-h-32 w-full overflow-hidden',
           !coverUrl &&
             'bg-linear-to-br from-sky-700 via-teal-700 to-emerald-800'
         )}
