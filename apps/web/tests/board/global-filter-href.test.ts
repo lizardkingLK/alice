@@ -6,10 +6,12 @@ import {
 } from '@/app/board/_helpers/global-filter-href';
 
 describe('buildGlobalFilterHref', () => {
-  it('builds board root and project/sprint path masks', () => {
-    expect(buildGlobalFilterHref({ area: 'board' })).toBe('/board');
+  it('builds project-rooted board paths with sprint filter in query', () => {
+    expect(buildGlobalFilterHref({ area: 'board' })).toBe(
+      '/projects/all/board'
+    );
     expect(buildGlobalFilterHref({ area: 'board', projectKey: 'SCRUM' })).toBe(
-      '/board/projects/SCRUM'
+      '/projects/SCRUM/board'
     );
     expect(
       buildGlobalFilterHref({
@@ -17,7 +19,7 @@ describe('buildGlobalFilterHref', () => {
         projectKey: 'SCRUM',
         sprintSlug: 'sprint-1',
       })
-    ).toBe('/board/projects/SCRUM/sprints/sprint-1');
+    ).toBe('/projects/SCRUM/board?sprint=sprint-1');
   });
 
   it('keeps non-entity query params', () => {
@@ -29,30 +31,38 @@ describe('buildGlobalFilterHref', () => {
         projectKey: 'SCRUM',
         searchParams: params,
       })
-    ).toBe('/board/projects/SCRUM?tab=calendar&labels=bug');
+    ).toBe('/projects/SCRUM/board?tab=calendar&labels=bug');
   });
 
-  it('builds backlog and member project paths', () => {
+  it('builds backlog, member, and sprints project paths', () => {
     expect(
       buildGlobalFilterHref({ area: 'backlog', projectKey: 'SCRUM' })
-    ).toBe('/backlog/projects/SCRUM');
+    ).toBe('/projects/SCRUM/backlog');
     expect(buildGlobalFilterHref({ area: 'member', projectKey: 'SCRUM' })).toBe(
-      '/member/projects/SCRUM'
+      '/projects/SCRUM/member'
+    );
+    expect(
+      buildGlobalFilterHref({ area: 'sprints', projectKey: 'SCRUM' })
+    ).toBe('/projects/SCRUM/sprints');
+    expect(buildGlobalFilterHref({ area: 'sprints' })).toBe(
+      '/projects/all/sprints'
     );
   });
 
-  it('builds work-items project and sprint path masks', () => {
-    expect(buildGlobalFilterHref({ area: 'work-items' })).toBe('/work-items');
+  it('builds work-items project paths with sprint filter in query', () => {
+    expect(buildGlobalFilterHref({ area: 'work-items' })).toBe(
+      '/projects/all/work-items'
+    );
     expect(
       buildGlobalFilterHref({ area: 'work-items', projectKey: 'MS' })
-    ).toBe('/work-items/projects/MS');
+    ).toBe('/projects/MS/work-items');
     expect(
       buildGlobalFilterHref({
         area: 'work-items',
         projectKey: 'MS',
         sprintSlug: 'sprint-1',
       })
-    ).toBe('/work-items/projects/MS/sprints/sprint-1');
+    ).toBe('/projects/MS/work-items?sprint=sprint-1');
   });
 });
 

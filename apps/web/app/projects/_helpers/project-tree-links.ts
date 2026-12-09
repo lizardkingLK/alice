@@ -1,10 +1,15 @@
 import {
+  ALL_PROJECTS_PATH_SEGMENT,
+  isAllProjectsPathSegment,
   normalizeProjectKey,
   looksLikeProjectKey,
   projectShareHref,
 } from '@/app/projects/_helpers/project-links';
 
 function projectPathSegment(projectKeyOrId: string): string {
+  if (isAllProjectsPathSegment(projectKeyOrId)) {
+    return ALL_PROJECTS_PATH_SEGMENT;
+  }
   if (looksLikeProjectKey(projectKeyOrId)) {
     return normalizeProjectKey(projectKeyOrId);
   }
@@ -60,58 +65,65 @@ export function projectScopedHref(params: {
   return root;
 }
 
-/** Global board with project filter moved into the path. */
+function projectWorkspaceRootSegment(projectKey?: string | null): string {
+  const key = projectKey?.trim();
+  if (!key || isAllProjectsPathSegment(key)) {
+    return ALL_PROJECTS_PATH_SEGMENT;
+  }
+  return projectPathSegment(key);
+}
+
+function withSprintQuery(basePath: string, sprintSlug?: string | null): string {
+  const slug = sprintSlug?.trim();
+  if (!slug) {
+    return basePath;
+  }
+  return `${basePath}?sprint=${encodeURIComponent(slug)}`;
+}
+
+/** Canonical project-rooted board URL (`/projects/{KEY|all}/board`). */
 export function globalBoardHref(params?: {
   projectKey?: string | null;
   sprintSlug?: string | null;
 }): string {
-  const key = params?.projectKey?.trim();
-  if (!key) {
-    return '/board';
-  }
-  const projectSeg = projectPathSegment(key);
-  if (params?.sprintSlug) {
-    return `/board/projects/${projectSeg}/sprints/${params.sprintSlug}`;
-  }
-  return `/board/projects/${projectSeg}`;
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return withSprintQuery(`/projects/${projectSeg}/board`, params?.sprintSlug);
 }
 
-/** Global backlog with project filter in the path. */
+/** Canonical project-rooted backlog URL (`/projects/{KEY|all}/backlog`). */
 export function globalBacklogHref(params?: {
   projectKey?: string | null;
 }): string {
-  const key = params?.projectKey?.trim();
-  if (!key) {
-    return '/backlog';
-  }
-  return `/backlog/projects/${projectPathSegment(key)}`;
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return `/projects/${projectSeg}/backlog`;
 }
 
-/** Global My Work with optional project path filter. */
+/** Canonical project-rooted My Work URL (`/projects/{KEY|all}/member`). */
 export function globalMemberHref(params?: {
   projectKey?: string | null;
 }): string {
-  const key = params?.projectKey?.trim();
-  if (!key) {
-    return '/member';
-  }
-  return `/member/projects/${projectPathSegment(key)}`;
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return `/projects/${projectSeg}/member`;
 }
 
-/** Global Work Items with project KEY (+ optional sprint slug) in the path. */
+/** Canonical project-rooted Work Items URL (`/projects/{KEY|all}/work-items`). */
 export function globalWorkItemsHref(params?: {
   projectKey?: string | null;
   sprintSlug?: string | null;
 }): string {
-  const key = params?.projectKey?.trim();
-  if (!key) {
-    return '/work-items';
-  }
-  const projectSeg = projectPathSegment(key);
-  if (params?.sprintSlug) {
-    return `/work-items/projects/${projectSeg}/sprints/${params.sprintSlug}`;
-  }
-  return `/work-items/projects/${projectSeg}`;
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return withSprintQuery(
+    `/projects/${projectSeg}/work-items`,
+    params?.sprintSlug
+  );
+}
+
+/** Canonical project-rooted Sprints URL (`/projects/{KEY|all}/sprints`). */
+export function globalSprintsHref(params?: {
+  projectKey?: string | null;
+}): string {
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return `/projects/${projectSeg}/sprints`;
 }
 
 /** @deprecated Prefer projectScopedHref — kept for gradual call-site migration. */

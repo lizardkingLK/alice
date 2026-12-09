@@ -510,7 +510,7 @@ describe('WorkItemsTable', () => {
 
     // Assert
     expect(mockPush).toHaveBeenCalledWith(
-      `/work-items/projects/${projectKey}?type=Task&page=1`
+      `/projects/${projectKey}/work-items?type=Task&page=1`
     );
 
     // Act — assignee
@@ -519,7 +519,7 @@ describe('WorkItemsTable', () => {
 
     // Assert
     expect(mockPush).toHaveBeenCalledWith(
-      `/work-items/projects/${projectKey}?type=Task&assignee=${assigneeId}&page=1`
+      `/projects/${projectKey}/work-items?type=Task&assignee=${assigneeId}&page=1`
     );
   });
 
@@ -640,7 +640,7 @@ describe('WorkItemsTable', () => {
     fireEvent.click(screen.getByRole('button', { name: /Clear filters/i }));
 
     // Assert — drops filter params (resets to page 1 on the registry root)
-    expect(mockPush).toHaveBeenCalledWith('/work-items?page=1');
+    expect(mockPush).toHaveBeenCalledWith('/projects/all/work-items?page=1');
   });
 
   it('hides clear filters when URL has no filter params', async () => {

@@ -52,7 +52,35 @@ import {
   type GlobalSidebarSelection,
 } from '@/lib/projects/global-project-navigation';
 
-function isNavActive(pathname: string, path: string): boolean {
+const PROJECT_ROOTED_AREA_NAV_MAP: Readonly<Record<string, string>> = {
+  board: '/board',
+  backlog: '/backlog',
+  member: '/member',
+  'work-items': '/work-items',
+  sprints: '/sprints',
+};
+
+function resolveProjectRootedNavPath(pathname: string): string | null {
+  if (!pathname.startsWith('/projects/')) {
+    return null;
+  }
+  const segments = pathname.split('/').filter(Boolean);
+  // `/projects/<id>/<area>/...`
+  const area = segments[2];
+  if (!area) {
+    return null;
+  }
+  if (area === 'sprints' && segments[4] === 'work-items') {
+    return '/work-items';
+  }
+  return PROJECT_ROOTED_AREA_NAV_MAP[area] ?? null;
+}
+
+export function isDashboardNavActive(pathname: string, path: string): boolean {
+  const projectRootedNav = resolveProjectRootedNavPath(pathname);
+  if (projectRootedNav !== null) {
+    return path === projectRootedNav;
+  }
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
@@ -79,7 +107,7 @@ function SidebarNavItems({
           }
           label={label}
           icon={icon}
-          isActive={isNavActive(pathname, path)}
+          isActive={isDashboardNavActive(pathname, path)}
         />
       ))}
     </SidebarMenu>
@@ -263,7 +291,7 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={isNavActive(pathname, '/profile')}
+                  isActive={isDashboardNavActive(pathname, '/profile')}
                   tooltip="Profile"
                 >
                   <Link href="/profile">
@@ -275,7 +303,7 @@ export function DashboardSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={isNavActive(pathname, '/settings')}
+                  isActive={isDashboardNavActive(pathname, '/settings')}
                   tooltip="Settings"
                 >
                   <Link href="/settings">

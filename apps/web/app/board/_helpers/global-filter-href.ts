@@ -2,26 +2,17 @@ import {
   globalBacklogHref,
   globalBoardHref,
   globalMemberHref,
+  globalSprintsHref,
   globalWorkItemsHref,
 } from '@/app/projects/_helpers/project-tree-links';
 import { ALL_PROJECTS_ID } from '@/app/board/_helpers/board-defaults-storage';
 
-export type GlobalFilterArea = 'board' | 'backlog' | 'member' | 'work-items';
+export type GlobalFilterArea =
+  'board' | 'backlog' | 'member' | 'work-items' | 'sprints';
 
 const STRIP_KEYS = new Set(['project', 'sprint']);
 
-const GLOBAL_FILTER_ROOT_HREF: Record<GlobalFilterArea, string> = {
-  board: '/board',
-  backlog: '/backlog',
-  member: '/member',
-  'work-items': '/work-items',
-};
-
-function globalFilterRootHref(area: GlobalFilterArea): string {
-  return GLOBAL_FILTER_ROOT_HREF[area];
-}
-
-/** Drop entity filter keys that now live in the path. */
+/** Drop entity filter keys that are replaced by canonical path/query state. */
 export function stripEntityFilterParams(
   params: URLSearchParams
 ): URLSearchParams {
@@ -40,21 +31,22 @@ export function appendSearchParams(
   if (!serialized) {
     return href;
   }
-  return `${href}?${serialized}`;
+  const separator = href.includes('?') ? '&' : '?';
+  return `${href}${separator}${serialized}`;
 }
 
 /**
- * Canonical global workspace URL: path carries project KEY (+ sprint slug on
- * board); remaining filters stay as query.
+ * Canonical project-rooted workspace URL: `/projects/{KEY|all}/{area}` with
+ * filters (including optional `sprint`) kept in query parameters.
  */
 export function buildGlobalFilterHref(options: {
   readonly area: GlobalFilterArea;
   readonly projectKey?: string | null;
   readonly sprintSlug?: string | null;
   readonly searchParams?: URLSearchParams;
-  /** Keep explicit `?project=all` when no concrete project key is present. */
+  /** Kept for caller compatibility; `/projects/all/<area>` is already explicit. */
   readonly preserveExplicitAll?: boolean;
-  /** Keep a sprint id in query state when no project path can carry its slug. */
+  /** Keep a sprint id in query state when no sprint slug is provided. */
   readonly unscopedSprintId?: string | null;
 }): string {
   const rest = options.searchParams
@@ -62,42 +54,56 @@ export function buildGlobalFilterHref(options: {
     : new URLSearchParams();
 
   const key = options.projectKey?.trim();
-  if (!key || key === ALL_PROJECTS_ID) {
-    if (options.preserveExplicitAll) {
-      rest.set('project', ALL_PROJECTS_ID);
-    }
-    const sprintId = options.unscopedSprintId?.trim();
-    if (sprintId && sprintId !== ALL_PROJECTS_ID) {
-      rest.set('sprint', sprintId);
-    }
-    return appendSearchParams(globalFilterRootHref(options.area), rest);
+  const resolvedProjectKey = !key || key === ALL_PROJECTS_ID ? null : key;
+
+  const unscopedSprint =
+    options.unscopedSprintId && options.unscopedSprintId !== ALL_PROJECTS_ID
+      ? options.unscopedSprintId.trim()
+      : null;
+  const sprintSlug = options.sprintSlug?.trim() || null;
+  const sprintValue = resolvedProjectKey
+    ? (sprintSlug ?? unscopedSprint)
+    : (unscopedSprint ?? sprintSlug);
+
+  if (
+    sprintValue &&
+    (options.area === 'board' || options.area === 'work-items')
+  ) {
+    rest.set('sprint', sprintValue);
   }
 
   if (options.area === 'board') {
     return appendSearchParams(
-      globalBoardHref({
-        projectKey: key,
-        sprintSlug: options.sprintSlug,
-      }),
+      globalBoardHref({ projectKey: resolvedProjectKey }),
       rest
     );
   }
 
   if (options.area === 'work-items') {
     return appendSearchParams(
-      globalWorkItemsHref({
-        projectKey: key,
-        sprintSlug: options.sprintSlug,
-      }),
+      globalWorkItemsHref({ projectKey: resolvedProjectKey }),
       rest
     );
   }
 
   if (options.area === 'backlog') {
-    return appendSearchParams(globalBacklogHref({ projectKey: key }), rest);
+    return appendSearchParams(
+      globalBacklogHref({ projectKey: resolvedProjectKey }),
+      rest
+    );
   }
 
-  return appendSearchParams(globalMemberHref({ projectKey: key }), rest);
+  if (options.area === 'sprints') {
+    return appendSearchParams(
+      globalSprintsHref({ projectKey: resolvedProjectKey }),
+      rest
+    );
+  }
+
+  return appendSearchParams(
+    globalMemberHref({ projectKey: resolvedProjectKey }),
+    rest
+  );
 }
 
 export function projectKeyForId(

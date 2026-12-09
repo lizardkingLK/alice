@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildAllProjectsWorkspaceBreadcrumbOverrides,
   buildProjectBreadcrumbOverrides,
+  buildProjectDetailsTabBreadcrumbOverrides,
   buildProjectShareUrl,
+  isAllProjectsPathSegment,
   isProjectUuid,
+  isReservedProjectKey,
   looksLikeProjectKey,
   normalizeProjectKey,
   projectDetailHref,
@@ -16,10 +20,15 @@ describe('project key share helpers', () => {
     expect(isProjectUuid('ABC')).toBe(false);
   });
 
-  it('detects Jira-style project keys', () => {
+  it('detects Jira-style project keys and reserves ALL', () => {
     expect(looksLikeProjectKey('ABC')).toBe(true);
     expect(looksLikeProjectKey('ab12')).toBe(true);
     expect(looksLikeProjectKey('A')).toBe(false);
+    expect(looksLikeProjectKey('ALL')).toBe(false);
+    expect(looksLikeProjectKey('all')).toBe(false);
+    expect(isReservedProjectKey('all')).toBe(true);
+    expect(isAllProjectsPathSegment('All')).toBe(true);
+    expect(isAllProjectsPathSegment('*')).toBe(true);
     expect(looksLikeProjectKey('TOO-LONG-KEY')).toBe(false);
     expect(looksLikeProjectKey('a1b2c3d4-e5f6-7890-abcd-ef1234567890')).toBe(
       false
@@ -34,16 +43,16 @@ describe('project key share helpers', () => {
     );
   });
 
-  it('builds canonical detail hrefs from project keys', () => {
+  it('builds canonical detail hrefs with path-parameterized tabs', () => {
     expect(projectDetailHref('abc')).toBe('/projects/ABC');
     expect(projectDetailHref('ABC', 'members')).toBe(
-      '/projects/ABC?tab=members'
+      '/projects/ABC/details/members'
     );
     expect(projectDetailHref('ABC', 'work-items')).toBe(
-      '/projects/ABC?tab=work-items'
+      '/projects/ABC/details/work-items'
     );
     expect(projectDetailHref('ABC', 'sprints')).toBe(
-      '/projects/ABC?tab=sprints'
+      '/projects/ABC/details/sprints'
     );
     expect(projectDetailHref('ABC', 'details')).toBe('/projects/ABC');
   });
@@ -52,15 +61,42 @@ describe('project key share helpers', () => {
     const uuid = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
     expect(projectDetailHref(uuid)).toBe(`/projects/${uuid}`);
     expect(projectDetailHref(uuid, 'teams')).toBe(
-      `/projects/${uuid}?tab=teams`
+      `/projects/${uuid}/details/teams`
     );
   });
 
-  it('builds breadcrumbs with the canonical project path', () => {
+  it('builds breadcrumbs with the canonical project path and details tabs', () => {
     expect(buildProjectBreadcrumbOverrides('abc', 'Alpha')).toEqual([
       { label: 'Dashboard', url: '/dashboard' },
       { label: 'Projects', url: '/projects' },
       { label: 'Alpha', url: '/projects/ABC' },
+    ]);
+
+    expect(
+      buildProjectDetailsTabBreadcrumbOverrides('abc', 'Alpha', 'work-items')
+    ).toEqual([
+      { label: 'Dashboard', url: '/dashboard' },
+      { label: 'Projects', url: '/projects' },
+      { label: 'Alpha', url: '/projects/ABC' },
+      { label: 'Details', url: '/projects/ABC' },
+      { label: 'Work Items', url: '/projects/ABC/details/work-items' },
+    ]);
+
+    expect(
+      buildAllProjectsWorkspaceBreadcrumbOverrides(
+        'Board',
+        '/projects/all/board'
+      )
+    ).toEqual([
+      { label: 'Dashboard', url: '/dashboard' },
+      { label: 'Projects', url: '/projects' },
+      {
+        label: '*',
+        url: '/projects',
+        title: 'All projects',
+        emphasis: 'bold',
+      },
+      { label: 'Board', url: '/projects/all/board' },
     ]);
   });
 

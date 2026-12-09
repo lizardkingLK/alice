@@ -445,19 +445,19 @@ describe('ProjectDetailsWorkspace sidebar and banner isolation', () => {
     // Sidebar uses Next.js Links with tab hrefs (prefetchable, key-canonical).
     expect(screen.getByRole('link', { name: /fields/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=fields'
+      '/projects/MOB/details/fields'
     );
     expect(screen.getByRole('link', { name: /work items/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=work-items'
+      '/projects/MOB/details/work-items'
     );
     expect(screen.getByRole('link', { name: /^sprints$/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=sprints'
+      '/projects/MOB/details/sprints'
     );
     expect(screen.getByRole('link', { name: /members/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=members'
+      '/projects/MOB/details/members'
     );
     expect(screen.getByRole('link', { name: /details/i })).toHaveAttribute(
       'href',

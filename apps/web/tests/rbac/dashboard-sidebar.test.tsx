@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { DashboardSidebar } from '@/app/dashboard/_components/dashboard-sidebar';
+import {
+  DashboardSidebar,
+  isDashboardNavActive,
+} from '@/app/dashboard/_components/dashboard-sidebar';
 import { SidebarProvider } from '@repo/ui/components/ui/sidebar';
 import { TooltipProvider } from '@repo/ui/components/ui/tooltip';
 import type { AppRole } from '@/lib/rbac/roles';
@@ -173,5 +176,37 @@ describe('DashboardSidebar RBAC', () => {
       'href',
       '/notes'
     );
+  });
+});
+
+describe('isDashboardNavActive', () => {
+  it('highlights workspace nav items for project-rooted URLs instead of Projects', () => {
+    expect(isDashboardNavActive('/projects/ALICE/board', '/board')).toBe(true);
+    expect(isDashboardNavActive('/projects/ALICE/board', '/projects')).toBe(
+      false
+    );
+    expect(isDashboardNavActive('/projects/all/board', '/board')).toBe(true);
+    expect(
+      isDashboardNavActive('/projects/all/work-items', '/work-items')
+    ).toBe(true);
+    expect(isDashboardNavActive('/projects/ALICE/sprints', '/sprints')).toBe(
+      true
+    );
+    expect(
+      isDashboardNavActive(
+        '/projects/ALICE/sprints/sprint-1/work-items/WI-1',
+        '/work-items'
+      )
+    ).toBe(true);
+  });
+
+  it('highlights Projects for project hub and /details/<tab> routes', () => {
+    expect(isDashboardNavActive('/projects/ALICE', '/projects')).toBe(true);
+    expect(
+      isDashboardNavActive('/projects/ALICE/details/work-items', '/projects')
+    ).toBe(true);
+    expect(
+      isDashboardNavActive('/projects/ALICE/details/work-items', '/work-items')
+    ).toBe(false);
   });
 });

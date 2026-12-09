@@ -1,12 +1,16 @@
-import { Suspense } from 'react';
-import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
+import { Metadata } from 'next';
 import { BacklogData } from '@/app/backlog/_components/backlog-data';
 import { BacklogPageSkeleton } from '@/app/backlog/_components/backlog-page-skeleton';
-import { buildProjectBreadcrumbOverrides } from '@/app/projects/_helpers/project-links';
-import { projectScopedHref } from '@/app/projects/_helpers/project-tree-links';
-import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
-import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
+import { renderProjectWorkspaceRoute } from '@/app/projects/[id]/_components/project-workspace-route-view';
 import type { RawSearchParams } from '@/lib/search-params';
+
+export const metadata: Metadata = {
+  title: 'Backlog',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default async function ProjectBacklogPage({
   params,
@@ -16,46 +20,18 @@ export default async function ProjectBacklogPage({
   searchParams: Promise<RawSearchParams>;
 }>) {
   const { id: rawParam } = await params;
-  const resolvedSearchParams = await searchParams;
-  const resolved = await resolveProjectPathParam({
+
+  return renderProjectWorkspaceRoute({
     rawParam,
     area: 'backlog',
-    searchParams: resolvedSearchParams,
+    areaLabel: 'Backlog',
+    description:
+      'Plan sprints, prioritize tasks, and manage your product backlog.',
+    searchParams: await searchParams,
+    fallback: <BacklogPageSkeleton />,
+    renderAll: () => <BacklogData />,
+    renderProject: ({ project }) => (
+      <BacklogData lockedProjectId={project.id} />
+    ),
   });
-  if (!resolved.authorized) {
-    return (
-      <UnauthorizedProjectRouteShell
-        description="Plan sprints, prioritize tasks, and manage your product backlog."
-        parentLabel="Projects"
-        parentHref="/projects"
-      />
-    );
-  }
-  const { project, projectKey } = resolved;
-
-  return (
-    <DashboardShell
-      description="Plan sprints, prioritize tasks, and manage your product backlog."
-      breadcrumbOverrides={[
-        ...buildProjectBreadcrumbOverrides(project.key, project.name),
-        {
-          label: 'Backlog',
-          url: projectScopedHref({
-            projectKeyOrId: projectKey,
-            area: 'backlog',
-          }),
-        },
-      ]}
-      favoriteLabel={`${project.name} Backlog`}
-      projectId={project.id}
-      unauthorizedProjectFallback={{
-        projectName: project.name,
-        projectKey: project.key,
-      }}
-    >
-      <Suspense fallback={<BacklogPageSkeleton />}>
-        <BacklogData lockedProjectId={project.id} />
-      </Suspense>
-    </DashboardShell>
-  );
 }

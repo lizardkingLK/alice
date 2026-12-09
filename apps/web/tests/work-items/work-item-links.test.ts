@@ -20,7 +20,7 @@ describe('buildWorkItemBreadcrumbOverrides', () => {
       },
       {
         label: 'Work Items',
-        url: `/projects/${projectId}?tab=work-items`,
+        url: `/projects/${projectId}/details/work-items`,
       },
       {
         label: toShortId(workItemId),
@@ -45,7 +45,7 @@ describe('buildWorkItemBreadcrumbOverrides', () => {
       },
       {
         label: 'Work Items',
-        url: '/projects/ALPHA?tab=work-items',
+        url: '/projects/ALPHA/details/work-items',
       },
       {
         label: 'Implement auth flow',
@@ -69,7 +69,7 @@ describe('buildWorkItemBreadcrumbOverrides', () => {
       },
       {
         label: 'Work Items',
-        url: `/projects/${projectId}?tab=work-items`,
+        url: `/projects/${projectId}/details/work-items`,
       },
       {
         label: 'Implement auth flow',

@@ -176,7 +176,7 @@ describe('CalendarRegistry sprint URL synchronization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select sprint one' }));
     expect(pushMock).toHaveBeenLastCalledWith(
-      '/board?tab=calendar&project=all&sprint=sprint-1'
+      '/projects/all/board?tab=calendar&sprint=sprint-1'
     );
     expect(screen.getByTestId('calendar-filter-state')).toHaveAttribute(
       'data-sprint',
@@ -185,7 +185,7 @@ describe('CalendarRegistry sprint URL synchronization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select sprint two' }));
     expect(pushMock).toHaveBeenLastCalledWith(
-      '/board?tab=calendar&project=all&sprint=sprint-2'
+      '/projects/all/board?tab=calendar&sprint=sprint-2'
     );
     expect(screen.getByTestId('calendar-filter-state')).toHaveAttribute(
       'data-sprint',
@@ -194,7 +194,7 @@ describe('CalendarRegistry sprint URL synchronization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear sprint' }));
     expect(pushMock).toHaveBeenLastCalledWith(
-      '/board?tab=calendar&project=all'
+      '/projects/all/board?tab=calendar'
     );
     expect(screen.getByTestId('calendar-filter-state')).toHaveAttribute(
       'data-sprint',
@@ -219,7 +219,7 @@ describe('CalendarRegistry sprint URL synchronization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Select sprint two' }));
     expect(pushMock).toHaveBeenLastCalledWith(
-      '/board/projects/ALPHA/sprints/sprint-two?tab=calendar'
+      '/projects/ALPHA/board?tab=calendar&sprint=sprint-two'
     );
     expect(screen.getByTestId('calendar-filter-state')).toHaveAttribute(
       'data-sprint',
@@ -228,7 +228,7 @@ describe('CalendarRegistry sprint URL synchronization', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear sprint' }));
     expect(pushMock).toHaveBeenLastCalledWith(
-      '/board/projects/ALPHA?tab=calendar'
+      '/projects/ALPHA/board?tab=calendar'
     );
 
     mockSearch = 'tab=calendar';

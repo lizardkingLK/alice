@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from '@repo/ui/components/ui/select';
 import { SearchableSelect } from '@/components/searchable-select';
+import { isReservedProjectKey } from '@/app/projects/_helpers/project-links';
 import {
   Card,
   CardContent,
@@ -131,6 +132,8 @@ function validateProjectKey(key: string): string | null {
     return 'Project Key must contain only letters and numbers.';
   if (key.length < 2 || key.length > 10)
     return 'Project Key must be between 2 and 10 characters.';
+  if (isReservedProjectKey(key))
+    return 'Project Key "ALL" is reserved and cannot be used.';
   return null;
 }
 
