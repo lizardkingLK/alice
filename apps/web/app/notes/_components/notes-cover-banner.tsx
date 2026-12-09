@@ -46,7 +46,7 @@ export function NotesCoverBanner({
         <img
           src={coverDataUrl}
           alt=""
-          className="h-36 w-full object-cover md:h-44"
+          className="aspect-[6/1] min-h-32 w-full object-cover"
         />
       ) : (
         <div className="bg-muted/40 flex h-24 items-center justify-center md:h-28">

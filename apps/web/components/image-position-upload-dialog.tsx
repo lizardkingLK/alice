@@ -31,7 +31,7 @@ export type ImagePositionAspect = 'avatar' | 'cover' | 'logo';
 const ASPECT_BY_KIND: Record<ImagePositionAspect, number> = {
   avatar: 1,
   logo: 1,
-  cover: 21 / 9,
+  cover: 6 / 1,
 };
 
 type ImagePositionUploadDialogProps = {

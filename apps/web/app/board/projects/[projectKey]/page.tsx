@@ -52,6 +52,7 @@ export default async function BoardProjectFilterPage({
           url: globalBoardHref({ projectKey }),
         },
       ]}
+      breadcrumbAsTrail
       projectId={projectId}
       unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
       contentScrollable={false}
