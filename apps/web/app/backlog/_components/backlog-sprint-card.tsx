@@ -41,7 +41,7 @@ import {
 } from '@repo/ui/lib/icons';
 import { cn } from '@repo/ui/lib/utils';
 import { BacklogProjectMark } from '@/app/backlog/_components/backlog-project-mark';
-import { BACKLOG_SURFACE_SHADOW } from '@/app/backlog/_helpers/backlog-layout-storage';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 import { sprintReportHref } from '@/app/sprints/_helpers/sprint-report-links';
 
 /* eslint-disable no-unused-vars */
@@ -286,7 +286,7 @@ export function BacklogSprintCard({
     <Card
       className={cn(
         'bg-card border-border gap-0 overflow-hidden border py-0 ring-0 transition-all duration-200',
-        BACKLOG_SURFACE_SHADOW
+        SURFACE_ELEVATION_SHADOW
       )}
     >
       <div className="bg-card border-border flex flex-row items-center justify-between gap-2 border-b px-4 py-3">

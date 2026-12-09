@@ -1,7 +1,6 @@
 import { getUserRole } from '@/lib/auth';
 import {
   buildDocsSectionGroups,
-  helpHref,
   type DocsIndexEntry,
 } from '@/lib/docs/docs-shared';
 import { filterDocsForViewer } from '@/lib/docs/docs-role-filter';
@@ -11,7 +10,7 @@ import {
   readSyncedDocsIndexRaw,
 } from '@/app/docs/_lib/docs';
 
-export { helpHref };
+export { helpHref } from '@/lib/docs/docs-shared';
 
 /**
  * Role-filtered Help index (published user-guide pages only).

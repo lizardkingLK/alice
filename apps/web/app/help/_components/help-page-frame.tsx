@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  DocsContentPageFrame,
-  DOCS_CONTENT_ROBOTS,
-} from '@/app/docs/_components/docs-content-page-frame';
+import { DocsContentPageFrame } from '@/app/docs/_components/docs-content-page-frame';
 import {
   getHelpIndex,
   getHelpSections,
@@ -10,7 +7,7 @@ import {
 } from '@/app/help/_lib/help';
 import type { DashboardBreadcrumbOverride } from '@/app/dashboard/_components/dashboard-breadcrumb';
 
-export const HELP_ROBOTS = DOCS_CONTENT_ROBOTS;
+export { DOCS_CONTENT_ROBOTS as HELP_ROBOTS } from '@/app/docs/_components/docs-content-page-frame';
 
 type HelpPageFrameProps = {
   readonly children: ReactNode;

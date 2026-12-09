@@ -12,7 +12,7 @@ import { ChevronDown, ChevronRight, Plus } from '@repo/ui/lib/icons';
 import { cn } from '@repo/ui/lib/utils';
 import { BacklogDropZone } from '@/app/backlog/_components/backlog-drop-zone';
 import { BacklogItemCount } from '@/app/backlog/_components/backlog-item-count';
-import { BACKLOG_SURFACE_SHADOW } from '@/app/backlog/_helpers/backlog-layout-storage';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 import type { BacklogAssignee } from '@/app/backlog/_helpers/backlog-item-utils';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
@@ -57,7 +57,7 @@ export function BacklogPanel({
     <Card
       className={cn(
         'bg-card border-border flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0 ring-0',
-        BACKLOG_SURFACE_SHADOW
+        SURFACE_ELEVATION_SHADOW
       )}
     >
       <div className="bg-card border-border flex shrink-0 flex-col justify-between gap-3 border-b px-4 py-3 sm:flex-row sm:items-center">

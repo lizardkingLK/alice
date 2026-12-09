@@ -2,7 +2,7 @@ import { Card } from '@repo/ui/components/ui/card';
 import { Skeleton } from '@repo/ui/components/ui/skeleton';
 import { cn } from '@repo/ui/lib/utils';
 import { skeletonKeys } from '@/app/_shared/utility';
-import { BACKLOG_SURFACE_SHADOW } from '@/app/backlog/_helpers/backlog-layout-storage';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 
 function SprintColumnSkeleton({ id }: Readonly<{ id: string }>) {
   const itemKeys = skeletonKeys(`${id}-item`, 3);
@@ -11,7 +11,7 @@ function SprintColumnSkeleton({ id }: Readonly<{ id: string }>) {
     <Card
       className={cn(
         'bg-card border-border overflow-hidden border py-0 ring-0',
-        BACKLOG_SURFACE_SHADOW
+        SURFACE_ELEVATION_SHADOW
       )}
     >
       <div className="border-border flex items-center gap-3 border-b px-4 py-3">
@@ -60,7 +60,7 @@ export function BacklogPageSkeleton() {
         <Card
           className={cn(
             'bg-card border-border overflow-hidden border py-0 ring-0',
-            BACKLOG_SURFACE_SHADOW
+            SURFACE_ELEVATION_SHADOW
           )}
         >
           <div className="border-border flex items-center justify-between border-b px-4 py-3">

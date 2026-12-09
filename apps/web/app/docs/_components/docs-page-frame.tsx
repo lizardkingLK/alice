@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  DocsContentPageFrame,
-  DOCS_CONTENT_ROBOTS,
-} from '@/app/docs/_components/docs-content-page-frame';
+import { DocsContentPageFrame } from '@/app/docs/_components/docs-content-page-frame';
 import {
   getDocsIndex,
   getDocsSections,
@@ -10,7 +7,7 @@ import {
 } from '@/app/docs/_lib/docs';
 import type { DashboardBreadcrumbOverride } from '@/app/dashboard/_components/dashboard-breadcrumb';
 
-export const DOCS_ROBOTS = DOCS_CONTENT_ROBOTS;
+export { DOCS_CONTENT_ROBOTS as DOCS_ROBOTS } from '@/app/docs/_components/docs-content-page-frame';
 
 type DocsPageFrameProps = {
   readonly children: ReactNode;
