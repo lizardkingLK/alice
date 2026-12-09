@@ -9,8 +9,10 @@ import {
   TooltipTrigger,
 } from '@repo/ui/components/ui/tooltip';
 import { ChevronDown, ChevronRight, Plus } from '@repo/ui/lib/icons';
+import { cn } from '@repo/ui/lib/utils';
 import { BacklogDropZone } from '@/app/backlog/_components/backlog-drop-zone';
 import { BacklogItemCount } from '@/app/backlog/_components/backlog-item-count';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 import type { BacklogAssignee } from '@/app/backlog/_helpers/backlog-item-utils';
 import type { DbWorkItem } from '@/app/work-items/_services/work-items.reads.server';
 import type { Project as DbProject } from '@/app/projects/_services/projects.mutations.client';
@@ -52,8 +54,13 @@ export function BacklogPanel({
   onDrop,
 }: Readonly<BacklogPanelProps>) {
   return (
-    <Card className="border-border/70 gap-0 overflow-visible py-0 shadow-sm ring-0">
-      <div className="bg-muted/20 hover:bg-muted/40 border-border/50 flex flex-col justify-between gap-3 rounded-t-xl border-b px-4 py-3 transition-colors sm:flex-row sm:items-center">
+    <Card
+      className={cn(
+        'bg-card border-border flex h-full min-h-0 flex-col gap-0 overflow-hidden border py-0 ring-0',
+        SURFACE_ELEVATION_SHADOW
+      )}
+    >
+      <div className="bg-card border-border flex shrink-0 flex-col justify-between gap-3 border-b px-4 py-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <Button
             variant="ghost"
@@ -104,11 +111,12 @@ export function BacklogPanel({
           projectMembers={projectMembers}
           targetId={null}
           isDragOver={isDragOver}
-          minHeightClass="min-h-37.5"
+          minHeightClass="min-h-37.5 flex-1"
           emptyMessage="Backlog is empty"
           emptyPaddingClass="py-10"
           emptyIconClass="mb-2 h-6 w-6"
           pendingSprintMoveIds={pendingSprintMoveIds}
+          showProjectLogo
           onSelectItem={onSelectItem}
           onItemDragStart={onItemDragStart}
           onDragOver={onDragOver}

@@ -2,24 +2,30 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from '@repo/ui/lib/icons';
 import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
 import { cn } from '@repo/ui/lib/utils';
-import { docHref, type DocsIndexEntry } from '@/lib/docs/docs-shared';
+import {
+  contentHref,
+  type DocsBasePath,
+  type DocsIndexEntry,
+} from '@/lib/docs/docs-shared';
 
 type DocsPagerProps = {
   readonly previous: DocsIndexEntry | null;
   readonly next: DocsIndexEntry | null;
+  readonly basePath?: DocsBasePath;
 };
 
 type DocsPagerLinkProps = {
   readonly entry: DocsIndexEntry;
   readonly direction: 'previous' | 'next';
+  readonly basePath: DocsBasePath;
 };
 
-function DocsPagerLink({ entry, direction }: DocsPagerLinkProps) {
+function DocsPagerLink({ entry, direction, basePath }: DocsPagerLinkProps) {
   const isNext = direction === 'next';
 
   return (
     <Link
-      href={docHref(entry.slug)}
+      href={contentHref(basePath, entry.slug)}
       className={cn(
         'border-border hover:bg-muted/50 group flex min-w-0 flex-1 flex-col gap-1 rounded-lg border p-4 transition-colors',
         isNext && 'items-end text-right'
@@ -46,23 +52,31 @@ function DocsPagerLink({ entry, direction }: DocsPagerLinkProps) {
   );
 }
 
-export function DocsPager({ previous, next }: DocsPagerProps) {
+export function DocsPager({
+  previous,
+  next,
+  basePath = '/docs',
+}: DocsPagerProps) {
   if (!previous && !next) {
     return null;
   }
 
   return (
     <nav
-      aria-label="Docs pagination"
+      aria-label="Pagination"
       className="border-border mt-12 flex items-stretch gap-4 border-t pt-6 pb-8"
     >
       {previous ? (
-        <DocsPagerLink entry={previous} direction="previous" />
+        <DocsPagerLink
+          entry={previous}
+          direction="previous"
+          basePath={basePath}
+        />
       ) : (
         <div className="flex-1" aria-hidden />
       )}
       {next ? (
-        <DocsPagerLink entry={next} direction="next" />
+        <DocsPagerLink entry={next} direction="next" basePath={basePath} />
       ) : (
         <div className="flex-1" aria-hidden />
       )}

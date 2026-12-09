@@ -8,6 +8,7 @@ import {
   getAdjacentDocs,
   groupDocsBySection,
   groupDocsByUserGuideTopics,
+  helpHref,
   pathToSlug,
   rewriteDocsMarkdownHref,
   sectionFromPath,
@@ -50,6 +51,11 @@ describe('docs-shared path helpers', () => {
   it('builds doc hrefs for index and nested slugs', () => {
     expect(docHref('index')).toBe('/docs');
     expect(docHref('guides/SONAR')).toBe('/docs/guides/SONAR');
+  });
+
+  it('builds help hrefs for index and nested slugs', () => {
+    expect(helpHref('index')).toBe('/help');
+    expect(helpHref('user-guide/projects')).toBe('/help/user-guide/projects');
   });
 });
 
@@ -108,6 +114,15 @@ describe('rewriteDocsMarkdownHref', () => {
     expect(
       rewriteDocsMarkdownHref('../users-and-access/README.md', slug, path)
     ).toBe('/docs/user-guide/users-and-access');
+  });
+
+  it('rewrites relative links onto the Help base path', () => {
+    const slug = 'user-guide/sign-in-and-account';
+    const path = 'user-guide/sign-in-and-account/README.md';
+
+    expect(
+      rewriteDocsMarkdownHref('./email-sign-in.md', slug, path, '/help')
+    ).toBe('/help/user-guide/sign-in-and-account/email-sign-in');
   });
 });
 

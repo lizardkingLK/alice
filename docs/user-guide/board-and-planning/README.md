@@ -38,6 +38,5 @@ column designer is retired).
 
 ## Related
 
-- [AI Sprint Estimation](../../features/sprints/AI_SPRINT_ESTIMATION.md)
 - [Work items](../work-items/README.md)
 - [Assign and status](../work-items/assign-and-status.md)

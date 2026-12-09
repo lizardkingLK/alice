@@ -20,6 +20,8 @@ type BacklogDropZoneProps = {
   readonly emptyPaddingClass?: string;
   readonly emptyIconClass?: string;
   readonly pendingSprintMoveIds?: ReadonlySet<string>;
+  /** Forwarded to issue rows — project logo / initials before type badge. */
+  readonly showProjectLogo?: boolean;
   readonly onSelectItem: (item: DbWorkItem) => void;
   readonly onItemDragStart: (event: React.DragEvent, id: string) => void;
   readonly onDragOver: (
@@ -42,6 +44,7 @@ export function BacklogDropZone({
   emptyPaddingClass = 'py-6',
   emptyIconClass = 'mb-1.5 h-5 w-5',
   pendingSprintMoveIds,
+  showProjectLogo = false,
   onSelectItem,
   onItemDragStart,
   onDragOver,
@@ -55,10 +58,10 @@ export function BacklogDropZone({
       onDrop={(e) => onDrop(e, targetId)}
       className={cn(
         minHeightClass,
-        '@container/backlog-pane space-y-2 overflow-visible p-3 transition-all duration-200',
+        'bg-card @container/backlog-pane space-y-2.5 overflow-visible p-3 transition-all duration-200',
         isDragOver
           ? 'border-primary/30 bg-primary/5 rounded-lg border-2 border-dashed'
-          : 'bg-muted/25'
+          : null
       )}
     >
       {items.length === 0 ? (
@@ -81,6 +84,7 @@ export function BacklogDropZone({
             projects={projects}
             projectMembers={projectMembers}
             isPending={pendingSprintMoveIds?.has(item.id) ?? false}
+            showProjectLogo={showProjectLogo}
             onSelect={onSelectItem}
             onDragStart={onItemDragStart}
           />

@@ -133,11 +133,11 @@ import {
   AssignedCompletionPill,
   HomeWipList,
 } from '@/app/_components/home/home-wip-panel';
-import { loadDocMarkdown } from '@/app/docs/_actions/docs-content.server';
+import { loadHelpMarkdown } from '@/app/help/_actions/help-content.server';
 import { DocsArticle } from '@/app/docs/_components/docs-article';
 import {
-  docHref,
   filterDocsIndex,
+  helpHref,
   type DocsIndexEntry,
 } from '@/lib/docs/docs-shared';
 
@@ -406,14 +406,14 @@ function DocsWidgetResults({
   if (docs.length === 0) {
     return (
       <p className="text-muted-foreground text-center text-sm">
-        Docs will appear here once published.
+        Help topics will appear here once published.
       </p>
     );
   }
   if (results.length === 0) {
     return (
       <p className="text-muted-foreground text-center text-sm">
-        No matching docs.
+        No matching help topics.
       </p>
     );
   }
@@ -474,7 +474,7 @@ function DocsWidget({
     setMarkdown(null);
     setLoadError(null);
     setLoading(true);
-    loadDocMarkdown(entry.slug)
+    loadHelpMarkdown(entry.slug)
       .then((payload) => {
         if (!payload) {
           setLoadError('Could not load this page.');
@@ -514,8 +514,8 @@ function DocsWidget({
             <Input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search docs…"
-              aria-label="Search documentation"
+              placeholder="Search help…"
+              aria-label="Search help"
               className="h-8 pl-8"
             />
           </div>
@@ -532,7 +532,7 @@ function DocsWidget({
             size="sm"
             className="mt-auto w-full"
           >
-            <Link href="/docs">Open docs</Link>
+            <Link href="/help">Open help</Link>
           </Button>
         </div>
       </DashboardWidgetShell>
@@ -551,7 +551,7 @@ function DocsWidget({
             <DialogTitle className="flex min-w-0 items-center gap-2">
               <BookOpen className="size-4 shrink-0" aria-hidden />
               <TruncatedText className="min-w-0">
-                {activeEntry?.title ?? 'Docs'}
+                {activeEntry?.title ?? 'Help'}
               </TruncatedText>
             </DialogTitle>
             <div className="mr-8 flex shrink-0 items-center gap-1">
@@ -571,7 +571,7 @@ function DocsWidget({
               </Button>
               {activeSlug ? (
                 <Button asChild variant="ghost" size="sm">
-                  <Link href={docHref(activeSlug)}>Open page</Link>
+                  <Link href={helpHref(activeSlug)}>Open page</Link>
                 </Button>
               ) : null}
             </div>
@@ -595,6 +595,7 @@ function DocsWidget({
                 slug={activeEntry.slug}
                 path={activeEntry.path}
                 markdown={markdown}
+                basePath="/help"
               />
             ) : null}
           </div>

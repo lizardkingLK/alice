@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Metadata } from 'next';
-import { DashboardShell } from '@/app/dashboard/_components/dashboard-shell';
-import { DocsShell } from '@/app/docs/_components/docs-shell';
+import { DocsContentPageFrame } from '@/app/docs/_components/docs-content-page-frame';
 import {
   getDocsIndex,
   getDocsSections,
@@ -9,10 +7,7 @@ import {
 } from '@/app/docs/_lib/docs';
 import type { DashboardBreadcrumbOverride } from '@/app/dashboard/_components/dashboard-breadcrumb';
 
-export const DOCS_ROBOTS: NonNullable<Metadata['robots']> = {
-  index: false,
-  follow: false,
-};
+export { DOCS_CONTENT_ROBOTS as DOCS_ROBOTS } from '@/app/docs/_components/docs-content-page-frame';
 
 type DocsPageFrameProps = {
   readonly children: ReactNode;
@@ -20,26 +15,31 @@ type DocsPageFrameProps = {
   readonly breadcrumbAsTrail?: boolean;
 };
 
-/** Shared DashboardShell + DocsShell chrome for /docs routes. */
+/** Docs chrome — engineering surface (dev only at the route layer). */
 export async function DocsPageFrame({
   children,
   breadcrumbOverrides,
   breadcrumbAsTrail,
 }: DocsPageFrameProps) {
-  const sections = await getDocsSections();
-  const entries = await getDocsIndex();
+  const [sections, entries] = await Promise.all([
+    getDocsSections(),
+    getDocsIndex(),
+  ]);
 
   return (
-    <DashboardShell
+    <DocsContentPageFrame
       description={getDocsShellDescription()}
-      contentClassName="p-4 sm:p-6"
+      sections={sections}
+      entries={entries}
+      basePath="/docs"
+      searchLabel="Search docs…"
+      dialogTitle="Search documentation"
+      dialogDescription="Find an engineering doc by title or content."
+      emptyLabel="No matching docs."
       breadcrumbOverrides={breadcrumbOverrides}
       breadcrumbAsTrail={breadcrumbAsTrail}
-      stickyHeader
     >
-      <DocsShell sections={sections} entries={entries}>
-        {children}
-      </DocsShell>
-    </DashboardShell>
+      {children}
+    </DocsContentPageFrame>
   );
 }

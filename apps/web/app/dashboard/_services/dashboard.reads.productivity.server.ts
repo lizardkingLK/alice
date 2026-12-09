@@ -3,7 +3,7 @@ import { getAccessibleProjectList } from '@/lib/projects/accessible-project-list
 import { filterActiveProjects } from '@/lib/projects/active-projects';
 import { getWorkItemsPaginated } from '@/app/work-items/_services/work-items.reads.server';
 import type { GetWorkItemsPaginatedResponse } from '@/app/work-items/_types/work-items.reads.types';
-import { getDocsIndex } from '@/app/docs/_lib/docs';
+import { getHelpIndex } from '@/app/help/_lib/help';
 import { resolveOverviewChatAgentsBootstrap } from '@/app/chat/_services/chat-agents.reads.server';
 import { listChatModelsForChat } from '@/app/chat/_services/chat-models.reads.server';
 import {
@@ -143,7 +143,7 @@ export async function getProductivityDashboardBootstrap(
           'fetch projects for productivity dashboard'
         ),
     safeServerFetch(
-      getDocsIndex(),
+      getHelpIndex(),
       [],
       'fetch docs for productivity dashboard'
     ),
@@ -178,7 +178,7 @@ export async function getProductivityDashboardBootstrap(
   const scopedProjects = options?.projectId
     ? active.filter((project) => project.id === options.projectId)
     : active;
-  const docs = docsIndex.filter((entry) => entry.audience === 'user-guide');
+  const docs = docsIndex;
   const hasModels = chatModels.length > 0;
 
   return {

@@ -1,3 +1,38 @@
+/* Signed-in launchpad + green navbar — primary, lightly lifted. */
+.home-launchpad-surface {
+  background: color-mix(in oklch, var(--primary) 92%, white);
+}
+
+/* Main field only — soft center glow so empty green feels intentional. */
+.home-launchpad-field {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-launchpad-field::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(
+      70% 55% at 50% 42%,
+      color-mix(in oklch, white 10%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      120% 90% at 50% 100%,
+      color-mix(in oklch, black 14%, transparent),
+      transparent 55%
+    );
+}
+
+.home-launchpad-field > * {
+  position: relative;
+  z-index: 1;
+}
+
 /* Signed-in marketing home — soft grey field + light green wash. */
 .home-signed-in-surface {
   --home-glow-a: color-mix(in oklch, var(--primary) 5%, transparent);

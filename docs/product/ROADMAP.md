@@ -3,7 +3,7 @@
 **Status:** Plan  
 **Last updated:** August 1, 2026
 
-Future direction for **Alice** beyond the current board, backlog, work items, sprints, and admin surfaces. The in-app **Roadmap** page (`/roadmap`) surfaces this plan for authenticated users.
+Future direction for **Alice** beyond the current board, backlog, work items, sprints, and admin surfaces. This file is engineering documentation (visible under local **Docs**); there is no in-app Roadmap page.
 
 ---
 
@@ -59,4 +59,4 @@ Highest leverage next to the current product:
 
 - [ARD.md](./ARD.md) — current requirements and scope
 - [TRD.md](../architecture/TRD.md) — technical design
-- In-app: `/roadmap` (Help → Roadmap)
+- In-app Help: `/help` (product how-tos; role-based)

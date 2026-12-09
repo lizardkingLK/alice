@@ -39,6 +39,9 @@ import {
   Plus,
   Sparkles,
 } from '@repo/ui/lib/icons';
+import { cn } from '@repo/ui/lib/utils';
+import { BacklogProjectMark } from '@/app/backlog/_components/backlog-project-mark';
+import { SURFACE_ELEVATION_SHADOW } from '@/lib/ui/surface-shadow';
 import { sprintReportHref } from '@/app/sprints/_helpers/sprint-report-links';
 
 /* eslint-disable no-unused-vars */
@@ -274,10 +277,19 @@ export function BacklogSprintCard({
       }),
     [items, sprint.project?.id, teamCapacities]
   );
+  const sprintProject = useMemo(
+    () => projects.find((project) => project.id === sprint.project?.id) ?? null,
+    [projects, sprint.project?.id]
+  );
 
   return (
-    <Card className="border-border/70 gap-0 overflow-visible py-0 shadow-sm ring-0 transition-all duration-200">
-      <div className="bg-muted/30 hover:bg-muted/50 border-border/50 flex flex-row items-center justify-between gap-2 rounded-t-xl border-b px-4 py-3 transition-colors">
+    <Card
+      className={cn(
+        'bg-card border-border gap-0 overflow-hidden border py-0 ring-0 transition-all duration-200',
+        SURFACE_ELEVATION_SHADOW
+      )}
+    >
+      <div className="bg-card border-border flex flex-row items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Button
             variant="ghost"
@@ -292,6 +304,7 @@ export function BacklogSprintCard({
             )}
           </Button>
 
+          <BacklogProjectMark project={sprintProject} />
           <BacklogSprintDetailsPopover
             sprint={sprint}
             capacitySnapshot={capacitySnapshot}

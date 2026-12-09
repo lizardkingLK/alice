@@ -1,9 +1,10 @@
-# User guide
+# Help
 
-Product help for Alice — how to sign in, manage access, and work with your team.
+Short how-tos for working in Alice — sign in, navigate, manage projects, and
+move work across the board and backlog.
 
-Engineering and architecture documentation is available to developers in local
-environments only. In production you see this user guide in **Docs**.
+Topics you see depend on your role. Managers and admins get extra pages for
+project settings, sprints, and access control.
 
 ---
 

@@ -49,7 +49,7 @@ export function WorkItemPreviewCardBody({
   const name = assigneeName?.trim() || 'Unassigned';
 
   return (
-    <CardContent className="flex min-w-0 flex-col gap-2 p-3.5">
+    <CardContent className="flex min-w-0 flex-col gap-2.5 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-0.5">
           {workItemKey ? (

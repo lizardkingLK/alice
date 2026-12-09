@@ -3,13 +3,12 @@
 import { useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  Archive,
   Check,
   ChevronsUpDown,
   FolderKanban,
   Layers,
+  Menu,
   Search,
-  ShieldAlert,
 } from '@repo/ui/lib/icons';
 import { cn } from '@repo/ui/lib/utils';
 import { Input } from '@repo/ui/components/ui/input';
@@ -35,6 +34,7 @@ import {
   resolveProjectSwitchNavigation,
   type ProjectSwitchTarget,
 } from '@/lib/projects/global-project-navigation';
+import { ProjectMark } from '@/components/project-mark';
 
 const ALL_PROJECTS_LABEL = 'All Projects';
 
@@ -49,9 +49,6 @@ function resolveTriggerPresentation(
       label: 'No access',
       subLabel: 'Select an authorized project',
       tooltip: 'Project: No access',
-      icon: (
-        <ShieldAlert className="text-destructive size-4 shrink-0" aria-hidden />
-      ),
     };
   }
 
@@ -60,12 +57,6 @@ function resolveTriggerPresentation(
       label: activeProject.name,
       subLabel: `${activeProject.key} · Archived`,
       tooltip: `${activeProject.key} · ${activeProject.name} (Archived)`,
-      icon: (
-        <Archive
-          className="text-muted-foreground size-4 shrink-0"
-          aria-hidden
-        />
-      ),
     };
   }
 
@@ -74,7 +65,6 @@ function resolveTriggerPresentation(
       label: activeProject.name,
       subLabel: activeProject.key,
       tooltip: `${activeProject.key} · ${activeProject.name}`,
-      icon: <FolderKanban className="size-4 shrink-0" aria-hidden />,
     };
   }
 
@@ -82,7 +72,6 @@ function resolveTriggerPresentation(
     label: ALL_PROJECTS_LABEL,
     subLabel: `${projectsCount} active`,
     tooltip: ALL_PROJECTS_LABEL,
-    icon: <Layers className="size-4 shrink-0" aria-hidden />,
   };
 }
 
@@ -99,6 +88,26 @@ function persistProjectPreference(
   }
 
   ctx.setSavedProject(nextProjectId);
+}
+
+function ProjectCollapsedMark({
+  activeProject,
+  isUnauthorized,
+}: Readonly<{
+  activeProject: GlobalProjectOption | null;
+  isUnauthorized: boolean;
+}>) {
+  if (!activeProject || isUnauthorized) {
+    return <Menu className="size-4 shrink-0" aria-hidden />;
+  }
+
+  return (
+    <ProjectMark
+      project={activeProject}
+      shape="circle"
+      sizeClassName="size-7"
+    />
+  );
 }
 
 function ProjectOptionRow({
@@ -218,53 +227,57 @@ export function SidebarProjectSwitcher() {
     }
   };
 
-  const triggerButton = (
-    <button
-      type="button"
-      aria-label={`Project switcher: ${trigger.label}`}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      className={cn(
-        'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring flex w-full cursor-pointer items-center rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
-        isCollapsed ? 'size-8 justify-center p-0' : 'gap-2 px-2 py-1.5'
-      )}
-    >
-      <span className="bg-sidebar-accent/70 flex size-7 shrink-0 items-center justify-center rounded-md">
-        {trigger.icon}
-      </span>
-      {!isCollapsed ? (
-        <>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-sm leading-tight font-semibold">
-              {trigger.label}
-            </span>
-            <span className="text-muted-foreground truncate text-[11px] leading-tight">
-              {trigger.subLabel}
-            </span>
-          </span>
-          <ChevronsUpDown
-            className="text-muted-foreground size-4 shrink-0"
-            aria-hidden
-          />
-        </>
-      ) : null}
-    </button>
-  );
-
+  /*
+   * Keep one DOM tree for expanded/collapsed. Visibility is toggled with
+   * `group-data-[collapsible=icon]` so SSR and client markup match even when
+   * cookie/open state is mid-sync. Avoid Radix Avatar (image-load state
+   * hydrates differently) and avoid Tooltip-only-when-collapsed branching.
+   */
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      {isCollapsed ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-          </TooltipTrigger>
-          <TooltipContent side="right" align="center">
-            {trigger.tooltip}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
-      )}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Project switcher: ${trigger.label}`}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              className={cn(
+                'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring flex w-full cursor-pointer items-center rounded-md text-left transition-colors focus-visible:ring-2 focus-visible:outline-none',
+                'gap-2 px-2 py-1.5',
+                'group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-0'
+              )}
+            >
+              <span className="hidden shrink-0 items-center justify-center group-data-[collapsible=icon]:flex">
+                <ProjectCollapsedMark
+                  activeProject={activeProject}
+                  isUnauthorized={isExplicitRouteUnauthorized}
+                />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
+                <span className="truncate text-sm leading-tight font-semibold">
+                  {trigger.label}
+                </span>
+                <span className="text-muted-foreground truncate text-[11px] leading-tight">
+                  {trigger.subLabel}
+                </span>
+              </span>
+              <ChevronsUpDown
+                className="text-muted-foreground size-4 shrink-0 group-data-[collapsible=icon]:hidden"
+                aria-hidden
+              />
+            </button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent
+          side="right"
+          align="center"
+          hidden={state !== 'collapsed' || isMobile}
+        >
+          {trigger.tooltip}
+        </TooltipContent>
+      </Tooltip>
 
       <PopoverContent
         align="start"

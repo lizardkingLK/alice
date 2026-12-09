@@ -41,7 +41,6 @@ export type HomeLaunchpadBootstrap = {
   readonly email: string;
   readonly role: string;
   readonly avatarUrl: string | null;
-  readonly coverUrl: string | null;
   readonly projects: readonly HomeLaunchpadProject[];
   readonly wipItems: readonly HomeLaunchpadWorkItem[];
   readonly unreadNotifications: readonly HomeLaunchpadNotification[];

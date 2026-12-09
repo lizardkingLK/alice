@@ -107,9 +107,6 @@ active sprint directly from the backlog view:
 > **Read-only guarantee**: Sprint estimation is strictly advisory. Generating estimates
 > never modifies work-item story points, logged hours, statuses, or sprint records.
 
-For technical details, algorithmic calculations, and API contracts, see
-[AI Sprint Estimation](../../features/sprints/AI_SPRINT_ESTIMATION.md).
-
 ---
 
 ## Complete a sprint
@@ -122,5 +119,4 @@ ends (manager/admin workflows). Review open items before completing.
 ## Related
 
 - [Sprints](./sprints.md)
-- [AI Sprint Estimation](../../features/sprints/AI_SPRINT_ESTIMATION.md)
 - [Work items](../work-items/README.md)

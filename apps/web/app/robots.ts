@@ -15,7 +15,6 @@ export default function robots(): MetadataRoute.Robots {
         '/files',
         '/help',
         '/docs',
-        '/roadmap',
         '/profile',
         '/settings',
         '/integrations',

@@ -1,18 +1,26 @@
 'use client';
 
-import { useCallback, useRef } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { ScrollArea } from '@repo/ui/components/ui/scroll-area';
 import { useSidebar } from '@repo/ui/components/ui/sidebar';
 import { cn } from '@repo/ui/lib/utils';
 import { DocsNav } from '@/app/docs/_components/docs-nav';
 import { DocsSearchDialog } from '@/app/docs/_components/docs-search-dialog';
-import type { DocsIndexEntry, DocsSectionGroup } from '@/lib/docs/docs-shared';
+import type {
+  DocsBasePath,
+  DocsIndexEntry,
+  DocsSectionGroup,
+} from '@/lib/docs/docs-shared';
 
 type DocsShellProps = {
   readonly sections: ReadonlyArray<DocsSectionGroup>;
   readonly entries: readonly DocsIndexEntry[];
   readonly children: ReactNode;
+  readonly basePath?: DocsBasePath;
+  readonly searchLabel?: string;
+  readonly dialogTitle?: string;
+  readonly dialogDescription?: string;
+  readonly emptyLabel?: string;
 };
 
 /** Width of the docs index rail (matches Tailwind `w-64`). */
@@ -20,7 +28,16 @@ const DOCS_INDEX_WIDTH_REM = 16;
 /** Gap between index and article. */
 const DOCS_INDEX_GAP_REM = 2;
 
-export function DocsShell({ sections, entries, children }: DocsShellProps) {
+export function DocsShell({
+  sections,
+  entries,
+  children,
+  basePath = '/docs',
+  searchLabel,
+  dialogTitle,
+  dialogDescription,
+  emptyLabel,
+}: DocsShellProps) {
   const { state, isMobile } = useSidebar();
   const dashboardRailRem = state === 'collapsed' ? 3 : 16;
   // Content padding from DashboardShell (`p-4` / `sm:p-6`) ≈ 1.5rem on desktop.
@@ -53,13 +70,24 @@ export function DocsShell({ sections, entries, children }: DocsShellProps) {
         }
       >
         <div className="min-w-0 shrink-0">
-          <DocsSearchDialog entries={entries} />
+          <DocsSearchDialog
+            entries={entries}
+            basePath={basePath}
+            searchLabel={searchLabel}
+            dialogTitle={dialogTitle}
+            dialogDescription={dialogDescription}
+            emptyLabel={emptyLabel}
+          />
         </div>
         <ScrollArea
           ref={captureNavViewport}
           className="h-0 min-h-0 flex-1 pr-2"
         >
-          <DocsNav sections={sections} scrollViewportRef={navViewportRef} />
+          <DocsNav
+            sections={sections}
+            scrollViewportRef={navViewportRef}
+            basePath={basePath}
+          />
         </ScrollArea>
       </aside>
 

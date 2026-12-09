@@ -1,6 +1,9 @@
 /**
  * Copies repo-root docs/ into apps/web/content/docs and builds docs-index.json.
  * Run via: pnpm --filter web docs:sync
+ *
+ * Development: full docs/ tree (engineering Docs + Help sources).
+ * Production (`NODE_ENV=production`): only paths listed in docs-publish.json (Help).
  */
 import { createJiti } from 'jiti';
 import {
@@ -24,16 +27,14 @@ const publishManifestPath = path.join(sourceDocs, 'docs-publish.json');
 const contentRoot = path.join(webRoot, 'content');
 const targetDocs = path.join(contentRoot, 'docs');
 const indexPath = path.join(contentRoot, 'docs-index.json');
+const isProductionSync = process.env.NODE_ENV === 'production';
 
 const jiti = createJiti(import.meta.url);
 /** @type {typeof import('../lib/docs/docs-shared.js')} */
 const shared = jiti('./../lib/docs/docs-shared.ts');
 /** @type {typeof import('../lib/docs/docs-publish.js')} */
 const publish = jiti('./../lib/docs/docs-publish.ts');
-const {
-  buildDocsIndexEntry,
-  applyDocsPublishEnrichment,
-} = shared;
+const { buildDocsIndexEntry, applyDocsPublishEnrichment } = shared;
 const {
   flattenDocsPublishManifest,
   normalizePublishPath,
@@ -67,20 +68,46 @@ function listMarkdownFiles(dir, base = '') {
   return files.sort((a, b) => a.localeCompare(b));
 }
 
-function syncDocs() {
-  if (!existsSync(sourceDocs)) {
-    throw new Error(`Docs source not found: ${sourceDocs}`);
-  }
-
+function prepareTargetDocs() {
   mkdirSync(contentRoot, { recursive: true });
   if (existsSync(targetDocs)) {
     rmSync(targetDocs, { recursive: true, force: true });
   }
   mkdirSync(targetDocs, { recursive: true });
-  cpSync(sourceDocs, targetDocs, { recursive: true });
+}
+
+/**
+ * @param {Map<string, import('../lib/docs/docs-publish.ts').DocsPublishPageRef>} publishByPath
+ */
+function copyPublishedHelpOnly(publishByPath) {
+  for (const relativePath of publishByPath.keys()) {
+    const sourcePath = path.join(sourceDocs, relativePath);
+    if (!existsSync(sourcePath)) {
+      throw new Error(
+        `docs-publish.json references missing markdown file: ${relativePath}`
+      );
+    }
+    const destinationPath = path.join(targetDocs, relativePath);
+    mkdirSync(path.dirname(destinationPath), { recursive: true });
+    cpSync(sourcePath, destinationPath);
+  }
+}
+
+function syncDocs() {
+  if (!existsSync(sourceDocs)) {
+    throw new Error(`Docs source not found: ${sourceDocs}`);
+  }
+
+  const publishByPath = loadPublishManifest();
+  prepareTargetDocs();
+
+  if (isProductionSync) {
+    copyPublishedHelpOnly(publishByPath);
+  } else {
+    cpSync(sourceDocs, targetDocs, { recursive: true });
+  }
 
   const relativeFiles = listMarkdownFiles(targetDocs);
-  const publishByPath = loadPublishManifest();
 
   const index = relativeFiles.map((relativePath) => {
     const normalizedPath = normalizePublishPath(relativePath);
@@ -98,12 +125,17 @@ function syncDocs() {
     );
   });
 
-  validatePublishManifestPaths(publishByPath, relativeFiles);
+  if (!isProductionSync) {
+    validatePublishManifestPaths(publishByPath, relativeFiles);
+  }
 
   writeFileSync(indexPath, `${JSON.stringify(index, null, 2)}\n`, 'utf8');
 
+  const mode = isProductionSync
+    ? 'production (Help only)'
+    : 'development (full tree)';
   console.log(
-    `docs:sync copied ${relativeFiles.length} markdown files → content/docs and wrote docs-index.json`
+    `docs:sync [${mode}] copied ${relativeFiles.length} markdown files → content/docs and wrote docs-index.json`
   );
 }
 
@@ -122,12 +154,14 @@ function loadPublishManifest() {
  * @param {string[]} relativeFiles
  */
 function validatePublishManifestPaths(publishByPath, relativeFiles) {
-  const available = new Set(relativeFiles.map((path) => normalizePublishPath(path)));
+  const available = new Set(
+    relativeFiles.map((filePath) => normalizePublishPath(filePath))
+  );
 
-  for (const path of publishByPath.keys()) {
-    if (!available.has(path)) {
+  for (const filePath of publishByPath.keys()) {
+    if (!available.has(filePath)) {
       throw new Error(
-        `docs-publish.json references missing markdown file: ${path}`
+        `docs-publish.json references missing markdown file: ${filePath}`
       );
     }
   }

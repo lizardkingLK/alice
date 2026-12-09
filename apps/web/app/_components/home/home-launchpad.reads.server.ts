@@ -16,7 +16,6 @@ export async function getHomeLaunchpadBootstrap(options: {
   readonly name?: string | null;
   readonly role?: string | null;
   readonly avatarUrl?: string | null;
-  readonly coverUrl?: string | null;
 }): Promise<HomeLaunchpadBootstrap> {
   const [projects, wipItems, unreadNotifications, completion] =
     await Promise.all([
@@ -53,7 +52,6 @@ export async function getHomeLaunchpadBootstrap(options: {
     email: options.email,
     role: options.role?.trim() || 'member',
     avatarUrl: options.avatarUrl ?? null,
-    coverUrl: options.coverUrl ?? null,
     projects: active.map((project) => ({
       id: project.id,
       name: project.name,
