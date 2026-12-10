@@ -66,26 +66,26 @@ export function GenerateFieldsAliceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/10 text-primary rounded-md p-1.5">
+      <DialogContent className="gap-5 p-6 sm:max-w-lg">
+        <DialogHeader className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <div className="bg-primary/10 text-primary rounded-md p-2">
               <Sparkles className="size-4" />
             </div>
             <DialogTitle>Generate Fields with Alice</DialogTitle>
           </div>
-          <DialogDescription>
+          <DialogDescription className="leading-relaxed">
             Describe your team&apos;s custom fields in natural language. Alice
             will generate a validated JSON Schema compliant with project
             standards.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
+        <div className="space-y-5 py-1">
+          <div className="space-y-2.5">
             <label
               htmlFor="alice-fields-prompt"
-              className="text-foreground text-xs font-medium"
+              className="text-foreground block text-xs font-medium"
             >
               What custom fields does your project need?
             </label>
@@ -96,20 +96,20 @@ export function GenerateFieldsAliceDialog({
               onChange={(e) => setPrompt(e.target.value)}
               rows={4}
               disabled={isGenerating}
-              className="resize-none font-sans text-sm"
+              className="resize-none p-3.5 font-sans text-sm leading-relaxed"
             />
           </div>
 
-          <div className="space-y-2">
-            <span className="text-muted-foreground text-xs font-medium">
+          <div className="space-y-2.5">
+            <span className="text-muted-foreground block text-xs font-medium">
               Suggestions:
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {STARTER_PROMPTS.map((suggestion) => (
                 <Badge
                   key={suggestion}
                   variant="outline"
-                  className="hover:bg-accent hover:text-accent-foreground cursor-pointer text-xs font-normal transition-colors"
+                  className="hover:bg-accent hover:text-accent-foreground cursor-pointer px-3 py-1.5 text-xs font-normal transition-colors"
                   onClick={() =>
                     setPrompt((prev) =>
                       prev ? `${prev}, and ${suggestion}` : suggestion
@@ -123,7 +123,7 @@ export function GenerateFieldsAliceDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="gap-2.5 pt-2">
           <Button
             type="button"
             variant="outline"

@@ -10,6 +10,10 @@ import {
   WORKFLOW_DESIGNER_SETTINGS_COOKIE_NAME,
   parseWorkflowDesignerSettingsOpenCookie,
 } from '@/app/projects/_helpers/workflow-designer-settings-storage';
+import {
+  PROJECT_FIELDS_EDITOR_COOKIE_NAME,
+  parseProjectFieldsEditorOpenCookie,
+} from '@/app/projects/_helpers/project-fields-editor-storage';
 import type { Project } from '@/app/projects/_services/projects.reads.server';
 import { getProjectWorkspace } from '@/app/projects/_services/projects.reads.workspace.server';
 import { readWorkItemTableColumnVisibilityBootstrap } from '@/app/work-items/_helpers/work-item-table-columns-cookie.server';
@@ -22,11 +26,14 @@ type ProjectDetailsDataProps = {
   readonly searchParams: Promise<RawSearchParams>;
   /** Path-selected Project Details tab (`/projects/{KEY}/details/{tab}`). */
   readonly initialTab?: ProjectDetailsTab;
+  /** True when `details/layout.tsx` already renders the persistent sidebar. */
+  readonly hideSidebar?: boolean;
 };
 
 async function readProjectPanelDefaults(): Promise<{
   readonly sidebarOpen: boolean;
   readonly workflowSettingsOpen: boolean;
+  readonly fieldsEditorOpen: boolean;
 }> {
   const store = await cookies();
   return {
@@ -36,6 +43,9 @@ async function readProjectPanelDefaults(): Promise<{
     workflowSettingsOpen: parseWorkflowDesignerSettingsOpenCookie(
       store.get(WORKFLOW_DESIGNER_SETTINGS_COOKIE_NAME)?.value
     ),
+    fieldsEditorOpen: parseProjectFieldsEditorOpenCookie(
+      store.get(PROJECT_FIELDS_EDITOR_COOKIE_NAME)?.value
+    ),
   };
 }
 
@@ -44,6 +54,7 @@ export async function ProjectDetailsData({
   project,
   searchParams,
   initialTab,
+  hideSidebar = false,
 }: Readonly<ProjectDetailsDataProps>) {
   const resolvedSearchParams = await searchParams;
   const workspaceSearchParams: RawSearchParams = initialTab
@@ -58,6 +69,7 @@ export async function ProjectDetailsData({
   const {
     sidebarOpen: initialSidebarOpen,
     workflowSettingsOpen: initialWorkflowSettingsOpen,
+    fieldsEditorOpen: initialFieldsEditorOpen,
   } = panelDefaults;
 
   if (!workspace) {
@@ -93,7 +105,9 @@ export async function ProjectDetailsData({
         columnVisibilityHasCookie={columnVisibilityBootstrap.hasCookie}
         initialSidebarOpen={initialSidebarOpen}
         initialWorkflowSettingsOpen={initialWorkflowSettingsOpen}
+        initialFieldsEditorOpen={initialFieldsEditorOpen}
         initialTab={initialTab}
+        hideSidebar={hideSidebar}
       />
     </div>
   );

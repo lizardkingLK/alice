@@ -1,5 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
-import { renderProjectDetailsRouteView } from '@/app/projects/[id]/_components/project-details-route-view';
+import { renderProjectDetailsTabPanel } from '@/app/projects/[id]/_components/project-details-route-view';
 import {
   projectDetailHref,
   withProjectSearchParams,
@@ -50,7 +50,7 @@ export default async function ProjectDetailsTabPage({
     );
   }
 
-  return renderProjectDetailsRouteView({
+  return renderProjectDetailsTabPanel({
     rawParam,
     tab: parsedTab,
     searchParams,
