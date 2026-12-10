@@ -1125,13 +1125,10 @@ export function ProjectFieldsWorkspace({
                 </Button>
 
                 {editorActionStatus.kind === 'done' && !parseError && (
-                  <span
-                    role="status"
-                    className="text-foreground ml-auto inline-flex items-center gap-1 text-xs font-medium"
-                  >
+                  <output className="text-foreground ml-auto inline-flex items-center gap-1 text-xs font-medium">
                     <CheckCircle2 className="size-3.5 shrink-0" />
                     Done
-                  </span>
+                  </output>
                 )}
                 {(editorActionStatus.kind === 'error' || parseError) && (
                   <span
