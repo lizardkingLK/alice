@@ -162,7 +162,11 @@ function draftFromProperty(
     if (typeof property?.default === 'boolean') {
       defaultBool = property.default;
     }
-  } else if (property?.default !== undefined && property?.default !== null) {
+  } else if (
+    typeof property?.default === 'string' ||
+    typeof property?.default === 'number' ||
+    typeof property?.default === 'boolean'
+  ) {
     defaultValue = String(property.default);
   }
 
@@ -185,7 +189,7 @@ function draftFromProperty(
 
 function resolveDefaultForProperty(draft: FieldDraft): unknown {
   if (draft.kind === 'boolean') {
-    return draft.defaultBool === null ? undefined : draft.defaultBool;
+    return draft.defaultBool ?? undefined;
   }
 
   const trimmed = draft.defaultValue.trim();
