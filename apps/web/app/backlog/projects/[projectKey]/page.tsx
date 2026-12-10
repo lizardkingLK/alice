@@ -52,6 +52,7 @@ export default async function BacklogProjectFilterPage({
           url: globalBacklogHref({ projectKey }),
         },
       ]}
+      breadcrumbAsTrail
       projectId={projectId}
       unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >

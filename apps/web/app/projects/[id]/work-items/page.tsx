@@ -1,16 +1,18 @@
-import { redirect } from 'next/navigation';
-import {
-  projectDetailHref,
-  withProjectSearchParams,
-} from '@/app/projects/_helpers/project-links';
-import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
-import { UnauthorizedProjectRouteShell } from '@/app/projects/_components/unauthorized-project-route-shell';
+import { Metadata } from 'next';
+import { WorkItemsData } from '@/app/work-items/_components/work-items-data';
+import { RegistryPageSkeleton } from '@/components/registry-page-skeleton';
+import { REGISTRY_PAGES } from '@/components/registry-page-shell';
+import { renderProjectWorkspaceRoute } from '@/app/projects/[id]/_components/project-workspace-route-view';
 import type { RawSearchParams } from '@/lib/search-params';
 
-/**
- * List route kept for bookmarks / old links. Work Items stay inside the
- * project shell via `?tab=work-items` (nested detail slugs still use this tree).
- */
+export const metadata: Metadata = {
+  title: 'Work Items',
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export default async function ProjectWorkItemsPage({
   params,
   searchParams,
@@ -19,26 +21,18 @@ export default async function ProjectWorkItemsPage({
   searchParams: Promise<RawSearchParams>;
 }>) {
   const { id: rawParam } = await params;
-  const resolvedSearchParams = await searchParams;
-  const resolved = await resolveProjectPathParam({
+
+  return renderProjectWorkspaceRoute({
     rawParam,
     area: 'work-items',
-    searchParams: resolvedSearchParams,
+    areaLabel: 'Work Items',
+    description: REGISTRY_PAGES.workItems.description,
+    searchParams: await searchParams,
+    resolveSprintQuery: true,
+    fallback: <RegistryPageSkeleton {...REGISTRY_PAGES.workItems.skeleton} />,
+    renderAll: (injected) => <WorkItemsData searchParams={injected} />,
+    renderProject: ({ injectedSearchParams }) => (
+      <WorkItemsData searchParams={injectedSearchParams} />
+    ),
   });
-  if (!resolved.authorized) {
-    return (
-      <UnauthorizedProjectRouteShell
-        parentLabel="Projects"
-        parentHref="/projects"
-      />
-    );
-  }
-  const { projectKey } = resolved;
-
-  const rest: RawSearchParams = { ...resolvedSearchParams };
-  delete rest.tab;
-
-  redirect(
-    withProjectSearchParams(projectDetailHref(projectKey, 'work-items'), rest)
-  );
 }

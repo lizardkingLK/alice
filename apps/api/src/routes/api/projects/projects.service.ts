@@ -66,6 +66,7 @@ import type { ProjectsRepository } from './projects.repository';
 import type { UserRow, UsersRepository } from '../users/users.repository';
 import {
   buildProjectMemberAddedEmail,
+  buildProjectMemberInvitationEmail,
   type ProjectMemberEmailSender,
 } from './project-member-email';
 import type {
@@ -662,6 +663,11 @@ export class ProjectsService {
       email,
       actorId
     );
+    try {
+      await this.sendProjectMemberInvitationEmail(project, email);
+    } catch {
+      console.error('error. project member invitation email failed');
+    }
     return 'invitation';
   }
 
@@ -681,24 +687,46 @@ export class ProjectsService {
     }
   }
 
-  private async sendProjectMemberAddedEmail(
-    project: Pick<ProjectRow, 'key' | 'name' | 'logo_url'>,
-    user: Pick<UserRow, 'email' | 'name'>
+  private async sendProjectMemberEmail(
+    message: ReturnType<typeof buildProjectMemberAddedEmail>
   ): Promise<void> {
     if (!this.projectMemberEmailSender) {
       throw new Error('Project member notification is not configured.');
     }
+    await this.projectMemberEmailSender.send(message);
+  }
 
-    const email = buildProjectMemberAddedEmail({
-      recipientEmail: user.email,
-      recipientName: user.name,
-      projectKey: project.key,
-      projectName: project.name,
-      projectLogoUrl: project.logo_url,
-      frontendUrl: env.FRONTEND_URL,
-      notificationEventId: randomUUID(),
-    });
-    await this.projectMemberEmailSender.send(email);
+  private async sendProjectMemberAddedEmail(
+    project: Pick<ProjectRow, 'key' | 'name' | 'logo_url'>,
+    user: Pick<UserRow, 'email' | 'name'>
+  ): Promise<void> {
+    await this.sendProjectMemberEmail(
+      buildProjectMemberAddedEmail({
+        recipientEmail: user.email,
+        recipientName: user.name,
+        projectKey: project.key,
+        projectName: project.name,
+        projectLogoUrl: project.logo_url,
+        frontendUrl: env.FRONTEND_URL,
+        notificationEventId: randomUUID(),
+      })
+    );
+  }
+
+  private async sendProjectMemberInvitationEmail(
+    project: Pick<ProjectRow, 'key' | 'name' | 'logo_url'>,
+    recipientEmail: string
+  ): Promise<void> {
+    await this.sendProjectMemberEmail(
+      buildProjectMemberInvitationEmail({
+        recipientEmail,
+        projectKey: project.key,
+        projectName: project.name,
+        projectLogoUrl: project.logo_url,
+        frontendUrl: env.FRONTEND_URL,
+        notificationEventId: randomUUID(),
+      })
+    );
   }
 
   private async notifyInitialProjectMembers(
@@ -732,6 +760,17 @@ export class ProjectsService {
           await this.sendProjectMemberAddedEmail(project, user);
         } catch {
           console.error('error. project member email notification failed');
+        }
+      })
+    );
+
+    const inviteEmails = input.invite_emails ?? [];
+    await Promise.all(
+      inviteEmails.map(async (email) => {
+        try {
+          await this.sendProjectMemberInvitationEmail(project, email);
+        } catch {
+          console.error('error. project member invitation email failed');
         }
       })
     );
@@ -821,11 +860,18 @@ export class ProjectsService {
    * Validate + normalize create input (sync). Used before accepting async create
    * and by the synchronous create helper.
    */
+  private assertProjectKeyNotReserved(key: string): void {
+    if (key.trim().toUpperCase() === 'ALL') {
+      throw new Error('Project key "ALL" is reserved and cannot be used.');
+    }
+  }
+
   private async prepareCreateProjectInput(
     actorId: string,
     input: CreateProjectInput
   ): Promise<CreateProjectInput> {
     await requireAdmin(actorId);
+    this.assertProjectKeyNotReserved(input.key);
 
     const duplicate = await this.projectsRepository.findByKey(input.key);
     if (duplicate) {
@@ -1001,6 +1047,7 @@ export class ProjectsService {
     }
 
     if (input.key) {
+      this.assertProjectKeyNotReserved(input.key);
       const duplicate = await this.projectsRepository.findByKey(
         input.key,
         projectId

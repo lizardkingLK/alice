@@ -15,8 +15,8 @@ export function IntegrationFeedbackBanner({
     <div
       className={`rounded border p-3 text-sm font-medium ${
         isError
-          ? 'border-destructive/40 bg-destructive/10 text-zinc-950 dark:text-zinc-50'
-          : 'border-emerald-600/30 bg-emerald-500/10 text-zinc-950 dark:text-zinc-50'
+          ? 'border-destructive/40 bg-destructive/10 text-foreground'
+          : 'text-foreground border-emerald-600/30 bg-emerald-500/10'
       }`}
     >
       {message}

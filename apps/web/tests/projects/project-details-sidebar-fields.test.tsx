@@ -445,19 +445,19 @@ describe('ProjectDetailsWorkspace sidebar and banner isolation', () => {
     // Sidebar uses Next.js Links with tab hrefs (prefetchable, key-canonical).
     expect(screen.getByRole('link', { name: /fields/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=fields'
+      '/projects/MOB/details/fields'
     );
     expect(screen.getByRole('link', { name: /work items/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=work-items'
+      '/projects/MOB/details/work-items'
     );
     expect(screen.getByRole('link', { name: /^sprints$/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=sprints'
+      '/projects/MOB/details/sprints'
     );
     expect(screen.getByRole('link', { name: /members/i })).toHaveAttribute(
       'href',
-      '/projects/MOB?tab=members'
+      '/projects/MOB/details/members'
     );
     expect(screen.getByRole('link', { name: /details/i })).toHaveAttribute(
       'href',
@@ -552,20 +552,16 @@ describe('ProjectFieldsWorkspace component', () => {
     expect(
       screen.getByRole('heading', { name: /dynamic fields/i })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /load template/i })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^load$/i })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /beautify/i })
     ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /validate/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /save changes/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /generate with alice/i })
+      screen.getByRole('button', { name: /^generate$/i })
     ).toBeInTheDocument();
   });
 
@@ -686,7 +682,7 @@ describe('ProjectFieldsWorkspace component', () => {
     expect(JSON.parse(textarea.value).properties).toEqual({});
     expect(updateProjectFieldsConfig).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => {
       expect(updateProjectFieldsConfig).toHaveBeenCalledWith(
@@ -707,13 +703,9 @@ describe('ProjectFieldsWorkspace component', () => {
         /you have view-only access to this project's dynamic fields configuration/i
       )
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /save changes/i })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /beautify/i })).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: /load template/i })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^load$/i })).toBeDisabled();
     expect(
       screen.queryByRole('button', { name: 'Remove MoSCoW Rating' })
     ).not.toBeInTheDocument();
@@ -728,7 +720,7 @@ describe('ProjectFieldsWorkspace component', () => {
     );
 
     // Open Load Template dialog
-    fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^load$/i }));
     expect(screen.getByText('Load Field Templates')).toBeInTheDocument();
 
     // Initial zero-selection default rule: exactly 0 templates selected
@@ -752,7 +744,7 @@ describe('ProjectFieldsWorkspace component', () => {
     );
 
     // Click load template to open dialog
-    const loadBtn = screen.getByRole('button', { name: /load template/i });
+    const loadBtn = screen.getByRole('button', { name: /^load$/i });
     fireEvent.click(loadBtn);
 
     // Dialog title appears
@@ -770,9 +762,7 @@ describe('ProjectFieldsWorkspace component', () => {
     const validateBtn = screen.getByRole('button', { name: /validate/i });
     fireEvent.click(validateBtn);
 
-    expect(
-      screen.getByText(/schema is syntactically valid/i)
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^done$/i);
   });
 
   it('calls updateProjectFieldsConfig with expectedUpdatedAt on save', async () => {
@@ -782,7 +772,25 @@ describe('ProjectFieldsWorkspace component', () => {
       <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
     );
 
-    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    const saveBtn = screen.getByRole('button', { name: /^save$/i });
+    expect(saveBtn).toBeDisabled();
+
+    const textarea = screen.getByRole('textbox', {
+      name: /json schema specification/i,
+    }) as HTMLTextAreaElement;
+    fireEvent.change(textarea, {
+      target: {
+        value: JSON.stringify(
+          {
+            ...JSON.parse(textarea.value),
+            title: 'Updated Dynamic Fields',
+          },
+          null,
+          2
+        ),
+      },
+    });
+    expect(saveBtn).not.toBeDisabled();
     fireEvent.click(saveBtn);
 
     expect(updateProjectFieldsConfig).toHaveBeenCalledWith(
@@ -799,9 +807,6 @@ describe('ProjectFieldsWorkspace component', () => {
       <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
     );
 
-    // Verify line count text
-    expect(screen.getByText(/lines? • draft 2020-12/i)).toBeInTheDocument();
-
     // Verify line numbers gutter contains line 1
     expect(screen.getByText('1')).toBeInTheDocument();
   });
@@ -817,19 +822,15 @@ describe('ProjectFieldsWorkspace component', () => {
 
     // Beautify
     fireEvent.click(screen.getByRole('button', { name: /beautify/i }));
-    expect(
-      screen.getByText(/json formatted successfully/i)
-    ).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^done$/i);
 
     // Fast-forward 5000ms
     act(() => {
       vi.advanceTimersByTime(5000);
     });
 
-    // Banner has auto-dismissed
-    expect(
-      screen.queryByText(/json formatted successfully/i)
-    ).not.toBeInTheDocument();
+    // Inline status has auto-dismissed
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
     vi.useRealTimers();
   });
 
@@ -842,7 +843,7 @@ describe('ProjectFieldsWorkspace component', () => {
     expect(screen.getByText('MoSCoW Rating')).toBeInTheDocument();
 
     // Click Load Template
-    const loadBtn = screen.getByRole('button', { name: /load template/i });
+    const loadBtn = screen.getByRole('button', { name: /^load$/i });
     fireEvent.click(loadBtn);
 
     // Dialog opens; already added fields show "Added" badge
@@ -874,7 +875,7 @@ describe('ProjectFieldsWorkspace component', () => {
     expect(screen.getByText('MoSCoW Rating')).toBeInTheDocument();
 
     // Open Load Template dialog
-    fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^load$/i }));
     expect(screen.getByText('Load Field Templates')).toBeInTheDocument();
 
     // Click MoSCoW Rating card to unselect it
@@ -920,7 +921,7 @@ describe('ProjectFieldsWorkspace component', () => {
     );
 
     // Open Load Template dialog
-    fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^load$/i }));
     expect(screen.getByText('Load Field Templates')).toBeInTheDocument();
 
     // Wait for work-item fetch to settle into dialog state before unselecting
@@ -1006,7 +1007,7 @@ describe('ProjectFieldsWorkspace component', () => {
       <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^load$/i }));
 
     // Ensure fetched work items are applied before Clear Selection
     await act(async () => {
@@ -1057,28 +1058,23 @@ describe('ProjectFieldsWorkspace component', () => {
     fireEvent.change(textarea, { target: { value: malformedJson } });
 
     // Save Changes button is disabled due to syntax error
-    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    const saveBtn = screen.getByRole('button', { name: /^save$/i });
     expect(saveBtn).toBeDisabled();
 
-    // Clicking Validate catches the syntax error and displays JSON Syntax Error dialog
+    // Clicking Validate catches the syntax error and displays inline Syntax error + info button
     const validateBtn = screen.getByRole('button', { name: /validate/i });
     fireEvent.click(validateBtn);
 
-    expect(screen.getByText('JSON Syntax Error')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/syntax error/i);
     expect(
-      screen.getByText(/the schema contains invalid json syntax/i)
+      screen.getByRole('button', { name: /error details/i })
     ).toBeInTheDocument();
-
     expect(updateProjectFieldsConfig).not.toHaveBeenCalled();
 
-    // Close error dialog
-    const okBtn = screen.getByRole('button', { name: /ok/i });
-    fireEvent.click(okBtn);
-
-    // Clicking Beautify also catches syntax error and opens dialog
+    // Clicking Beautify also shows inline Syntax error + info button
     const beautifyBtn = screen.getByRole('button', { name: /beautify/i });
     fireEvent.click(beautifyBtn);
-    expect(screen.getByText('JSON Syntax Error')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/syntax error/i);
   });
 
   it('blocks save when schema violates ProjectFieldsConfigSchema specification', async () => {
@@ -1109,7 +1105,7 @@ describe('ProjectFieldsWorkspace component', () => {
     fireEvent.change(textarea, { target: { value: invalidSchema } });
 
     // Save button is enabled because JSON object is syntactically valid
-    const saveBtn = screen.getByRole('button', { name: /save changes/i });
+    const saveBtn = screen.getByRole('button', { name: /^save$/i });
     expect(saveBtn).not.toBeDisabled();
     fireEvent.click(saveBtn);
 
@@ -1139,7 +1135,7 @@ describe('ProjectFieldsWorkspace component', () => {
       <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /load template/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^load$/i }));
 
     const cancelBtn = screen.getByRole('button', { name: /cancel/i });
     const addBtn = screen.getByRole('button', { name: /add selected/i });
@@ -1155,5 +1151,48 @@ describe('ProjectFieldsWorkspace component', () => {
     expect(footer?.className).toContain('m-0');
     expect(footer?.className).toContain('px-6');
     expect(footer?.className).toContain('py-4');
+  });
+
+  it('creates a new field via the Field editor dialog with auto-camelCase key', () => {
+    render(
+      <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^new$/i }));
+
+    const labelInput = screen.getByLabelText(/^label$/i);
+    const keyInput = screen.getByLabelText<HTMLInputElement>(/^key$/i);
+    fireEvent.change(labelInput, { target: { value: 'Customer Tier' } });
+    expect(keyInput.value).toBe('customerTier');
+
+    // Non-enum Text type should not show Allowed options input
+    expect(
+      screen.queryByPlaceholderText(/add an option and press enter/i)
+    ).not.toBeInTheDocument();
+
+    const saveButtons = screen.getAllByRole('button', { name: /^save$/i });
+    fireEvent.click(saveButtons[saveButtons.length - 1]!);
+
+    expect(screen.getByText('Customer Tier')).toBeInTheDocument();
+    expect(screen.getByText('key: customerTier')).toBeInTheDocument();
+  });
+
+  it('edits an existing field via the Field editor dialog', () => {
+    render(
+      <ProjectFieldsWorkspace project={mockProject} isManagerOrAdmin={true} />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /edit moscow rating/i })
+    );
+
+    const labelInput = screen.getByLabelText<HTMLInputElement>(/^label$/i);
+    expect(labelInput.value).toBe('MoSCoW Rating');
+
+    fireEvent.change(labelInput, { target: { value: 'Priority Tier' } });
+    const saveButtons = screen.getAllByRole('button', { name: /^save$/i });
+    fireEvent.click(saveButtons[saveButtons.length - 1]!);
+
+    expect(screen.getByText('Priority Tier')).toBeInTheDocument();
   });
 });

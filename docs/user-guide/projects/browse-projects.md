@@ -44,15 +44,17 @@ Use search and pagination when the registry is large.
 
 In-project surfaces use the same key in the path, for example:
 
-| Area             | Path                                                    |
-| ---------------- | ------------------------------------------------------- |
-| Board            | `/projects/ABC/board` (Details card → new tab)          |
-| Backlog          | `/projects/ABC/backlog` (Details card → new tab)        |
-| My Work          | `/projects/ABC/member` (Details card → new tab)         |
-| Work items       | `/projects/ABC?tab=work-items` (stays in project shell) |
-| Work item detail | `/projects/ABC/work-items/{slug}`                       |
-| Sprints          | `/projects/ABC?tab=sprints` (stays in project shell)    |
-| Sprint summary   | `/projects/ABC/sprints/{slug}/summary-report`           |
+| Area                       | Path                                                       |
+| -------------------------- | ---------------------------------------------------------- |
+| Board                      | `/projects/ABC/board` (Details card → new tab)             |
+| Backlog                    | `/projects/ABC/backlog` (Details card → new tab)           |
+| My Work                    | `/projects/ABC/member` (Details card → new tab)            |
+| Work items (workspace)     | `/projects/ABC/work-items` (or `/projects/all/work-items`) |
+| Work items (project shell) | `/projects/ABC/details/work-items`                         |
+| Work item detail           | `/projects/ABC/work-items/{slug}`                          |
+| Sprints (workspace)        | `/projects/ABC/sprints` (or `/projects/all/sprints`)       |
+| Sprints (project shell)    | `/projects/ABC/details/sprints`                            |
+| Sprint summary             | `/projects/ABC/sprints/{slug}/summary-report`              |
 
 If you're not a member and not an admin, the workspace shows **No access to
 this project** — ask the owner to add you via

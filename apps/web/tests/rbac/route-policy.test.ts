@@ -48,6 +48,14 @@ describe('rbac route policy', () => {
     expect(canAccessPath('member', '/projects')).toBe(true);
     expect(canAccessPath('manager', '/sprints')).toBe(true);
     expect(canAccessPath('member', '/sprints')).toBe(false);
+    expect(canAccessPath('manager', '/projects/ALICE/sprints')).toBe(true);
+    expect(canAccessPath('member', '/projects/ALICE/sprints')).toBe(false);
+    expect(
+      canAccessPath(
+        'member',
+        '/projects/ALICE/sprints/sprint-1/work-items/WI-1'
+      )
+    ).toBe(true);
     expect(canAccessPath('member', '/manager')).toBe(false);
 
     expect(canAccessPath('member', '/dashboard')).toBe(true);

@@ -32,27 +32,27 @@ describe('ProjectSummaryMetrics', () => {
 
     expect(screen.getByRole('link', { name: /members/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=members'
+      '/projects/ABC/details/members'
     );
     expect(screen.getByRole('link', { name: /teams/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=teams'
+      '/projects/ABC/details/teams'
     );
     expect(screen.getByRole('link', { name: /work items/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=work-items'
+      '/projects/ABC/details/work-items'
     );
     expect(screen.getByRole('link', { name: /sprints/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=sprints'
+      '/projects/ABC/details/sprints'
     );
     expect(screen.getByRole('link', { name: /integrations/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=integrations'
+      '/projects/ABC/details/integrations'
     );
     expect(screen.getByRole('link', { name: /fields/i })).toHaveAttribute(
       'href',
-      '/projects/ABC?tab=fields'
+      '/projects/ABC/details/fields'
     );
 
     rerender(

@@ -21,7 +21,7 @@ describe('sanitizeProjectSwitchSearchParams', () => {
 });
 
 describe('resolveProjectSwitchNavigation', () => {
-  it('navigates board, backlog, work-items, and member to canonical project paths and clears incompatible filters', () => {
+  it('navigates board, backlog, work-items, member, and sprints to project-rooted paths and clears incompatible filters', () => {
     expect(
       resolveProjectSwitchNavigation({
         pathname: '/board/projects/ALPHA/sprints/sprint-1',
@@ -30,7 +30,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/board/projects/BETA?tab=calendar',
+      href: '/projects/BETA/board?tab=calendar',
     });
 
     expect(
@@ -41,7 +41,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/backlog/projects/BETA?search=login',
+      href: '/projects/BETA/backlog?search=login',
     });
 
     expect(
@@ -52,7 +52,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/work-items/projects/BETA?view=tree',
+      href: '/projects/BETA/work-items?view=tree',
     });
 
     expect(
@@ -63,51 +63,62 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/member/projects/BETA?search=api',
+      href: '/projects/BETA/member?search=api',
+    });
+
+    expect(
+      resolveProjectSwitchNavigation({
+        pathname: '/projects/ALPHA/sprints',
+        searchParams: 'tab=archived&page=2',
+        target: BETA,
+      })
+    ).toEqual({
+      action: 'navigate',
+      href: '/projects/BETA/sprints?tab=archived',
     });
   });
 
-  it('uses explicit ?project=all when switching workspace routes to All Projects', () => {
+  it('uses /projects/all/<area> when switching workspace routes to All Projects', () => {
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/board/projects/ALPHA',
+        pathname: '/projects/ALPHA/board',
         searchParams: 'tab=calendar&workflow=wf-1',
         target: null,
       })
     ).toEqual({
       action: 'navigate',
-      href: '/board?tab=calendar&project=all',
+      href: '/projects/all/board?tab=calendar',
     });
 
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/work-items/projects/ALPHA',
+        pathname: '/projects/ALPHA/work-items',
         searchParams: 'view=list',
         target: null,
       })
     ).toEqual({
       action: 'navigate',
-      href: '/work-items?view=list&project=all',
+      href: '/projects/all/work-items?view=list',
     });
 
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/backlog/projects/ALPHA',
+        pathname: '/projects/ALPHA/backlog',
         target: null,
       })
     ).toEqual({
       action: 'navigate',
-      href: '/backlog?project=all',
+      href: '/projects/all/backlog',
     });
 
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/member/projects/ALPHA',
+        pathname: '/projects/ALPHA/member',
         target: null,
       })
     ).toEqual({
       action: 'navigate',
-      href: '/member?project=all',
+      href: '/projects/all/member',
     });
   });
 
@@ -119,7 +130,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/work-items/projects/BETA',
+      href: '/projects/BETA/work-items',
     });
 
     expect(
@@ -129,7 +140,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/sprints?project=proj-beta',
+      href: '/projects/BETA/sprints',
     });
 
     expect(
@@ -140,20 +151,30 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/sprints?tab=archived',
+      href: '/projects/all/sprints?tab=archived',
     });
   });
 
-  it('handles /projects/[id]/* workspace routes safely for project switches and All Projects', () => {
+  it('handles /projects/[id]/* workspace and details tab routes safely for project switches and All Projects', () => {
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/projects/ALPHA',
-        searchParams: 'tab=work-items&assignee=u-1',
+        pathname: '/projects/ALPHA/details/work-items',
+        searchParams: 'assignee=u-1&search=bug',
         target: BETA,
       })
     ).toEqual({
       action: 'navigate',
-      href: '/projects/BETA?tab=work-items',
+      href: '/projects/BETA/details/work-items?search=bug',
+    });
+
+    expect(
+      resolveProjectSwitchNavigation({
+        pathname: '/projects/ALPHA/details/members',
+        target: null,
+      })
+    ).toEqual({
+      action: 'navigate',
+      href: '/projects',
     });
 
     expect(
@@ -184,7 +205,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/board?project=all',
+      href: '/projects/all/board',
     });
 
     expect(
@@ -194,7 +215,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/projects/BETA?tab=work-items',
+      href: '/projects/BETA/work-items',
     });
 
     expect(
@@ -204,7 +225,7 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/projects/BETA?tab=sprints',
+      href: '/projects/BETA/sprints',
     });
 
     expect(
@@ -214,14 +235,14 @@ describe('resolveProjectSwitchNavigation', () => {
       })
     ).toEqual({
       action: 'navigate',
-      href: '/sprints',
+      href: '/projects/all/sprints',
     });
   });
 
   it('avoids duplicate navigation when target URL matches current URL', () => {
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/board/projects/ALPHA',
+        pathname: '/projects/ALPHA/board',
         searchParams: 'tab=calendar',
         target: ALPHA,
       })
@@ -229,8 +250,8 @@ describe('resolveProjectSwitchNavigation', () => {
 
     expect(
       resolveProjectSwitchNavigation({
-        pathname: '/work-items',
-        searchParams: 'project=all&view=list',
+        pathname: '/projects/all/work-items',
+        searchParams: 'view=list',
         target: null,
       })
     ).toEqual({ action: 'none' });
@@ -256,7 +277,7 @@ describe('resolveProjectSwitchNavigation', () => {
 });
 
 describe('resolveGlobalSidebarNavHref', () => {
-  it('uses active project on authorized routes and ?project=all when All Projects is selected', () => {
+  it('routes directly to /projects/{KEY|all}/{area} on authorized routes', () => {
     const activeSelection = {
       activeProjectId: 'proj-alpha',
       activeProjectKey: 'ALPHA',
@@ -266,19 +287,19 @@ describe('resolveGlobalSidebarNavHref', () => {
     };
 
     expect(resolveGlobalSidebarNavHref('/board', activeSelection)).toBe(
-      '/board/projects/ALPHA'
+      '/projects/ALPHA/board'
     );
     expect(resolveGlobalSidebarNavHref('/backlog', activeSelection)).toBe(
-      '/backlog/projects/ALPHA'
+      '/projects/ALPHA/backlog'
     );
     expect(resolveGlobalSidebarNavHref('/work-items', activeSelection)).toBe(
-      '/work-items/projects/ALPHA'
+      '/projects/ALPHA/work-items'
     );
     expect(resolveGlobalSidebarNavHref('/member', activeSelection)).toBe(
-      '/member/projects/ALPHA'
+      '/projects/ALPHA/member'
     );
     expect(resolveGlobalSidebarNavHref('/sprints', activeSelection)).toBe(
-      '/sprints?project=proj-alpha'
+      '/projects/ALPHA/sprints'
     );
     expect(resolveGlobalSidebarNavHref('/dashboard', activeSelection)).toBe(
       '/dashboard'
@@ -292,10 +313,10 @@ describe('resolveGlobalSidebarNavHref', () => {
       isExplicitRouteUnauthorized: false,
     };
     expect(resolveGlobalSidebarNavHref('/board', allSelection)).toBe(
-      '/board?project=all'
+      '/projects/all/board'
     );
     expect(resolveGlobalSidebarNavHref('/sprints', allSelection)).toBe(
-      '/sprints'
+      '/projects/all/sprints'
     );
   });
 
@@ -309,10 +330,10 @@ describe('resolveGlobalSidebarNavHref', () => {
     };
 
     expect(resolveGlobalSidebarNavHref('/board', unauthorizedSelection)).toBe(
-      '/board/projects/BETA'
+      '/projects/BETA/board'
     );
     expect(resolveGlobalSidebarNavHref('/sprints', unauthorizedSelection)).toBe(
-      '/sprints?project=proj-beta'
+      '/projects/BETA/sprints'
     );
   });
 });

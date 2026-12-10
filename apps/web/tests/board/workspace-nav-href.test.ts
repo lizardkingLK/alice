@@ -40,13 +40,13 @@ describe('buildWorkspaceNavHref', () => {
     };
 
     expect(buildWorkspaceNavHref('/board', preference)).toBe(
-      '/board/projects/SCRUM/sprints/sprint-1'
+      '/projects/SCRUM/board?sprint=sprint-1'
     );
     expect(buildWorkspaceNavHref('/work-items', preference)).toBe(
-      '/work-items/projects/SCRUM/sprints/sprint-1'
+      '/projects/SCRUM/work-items?sprint=sprint-1'
     );
     expect(buildWorkspaceNavHref('/backlog', preference)).toBe(
-      '/backlog/projects/SCRUM'
+      '/projects/SCRUM/backlog'
     );
   });
 

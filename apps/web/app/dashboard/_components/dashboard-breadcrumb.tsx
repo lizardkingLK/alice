@@ -16,6 +16,10 @@ import { isUuidSegment, toShortId } from '@/app/_shared/utility';
 export type DashboardBreadcrumbOverride = {
   label: string;
   url: string;
+  /** Optional explicit hover tooltip (e.g. "All projects" for `*`). */
+  title?: string;
+  /** Optional visual emphasis for compact wildcard crumbs like `*`. */
+  emphasis?: 'bold';
 };
 
 type DashboardBreadcrumbProps = {
@@ -75,9 +79,24 @@ function truncateBreadcrumbLabel(label: string): {
   };
 }
 
-function BreadcrumbLabel({ label }: Readonly<{ label: string }>) {
+function BreadcrumbLabel({
+  label,
+  title: explicitTitle,
+  emphasis,
+}: Readonly<{
+  label: string;
+  title?: string;
+  emphasis?: 'bold';
+}>) {
   const { display, title } = truncateBreadcrumbLabel(label);
-  return <span title={title}>{display}</span>;
+  return (
+    <span
+      title={explicitTitle ?? title}
+      className={emphasis === 'bold' ? 'font-bold' : undefined}
+    >
+      {display}
+    </span>
+  );
 }
 
 function buildBreadcrumbItems(
@@ -106,6 +125,8 @@ function buildBreadcrumbItems(
     items.push({
       label: override?.label ?? labelForSegment(segment),
       url: override?.url ?? accumulated,
+      ...(override?.title ? { title: override.title } : {}),
+      ...(override?.emphasis ? { emphasis: override.emphasis } : {}),
     });
   }
 
@@ -159,12 +180,20 @@ export function DashboardBreadcrumb({
               <BreadcrumbItem className="shrink-0">
                 {isCurrent || item.url === '#' ? (
                   <BreadcrumbPage>
-                    <BreadcrumbLabel label={item.label} />
+                    <BreadcrumbLabel
+                      label={item.label}
+                      title={item.title}
+                      emphasis={item.emphasis}
+                    />
                   </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
                     <Link href={item.url}>
-                      <BreadcrumbLabel label={item.label} />
+                      <BreadcrumbLabel
+                        label={item.label}
+                        title={item.title}
+                        emphasis={item.emphasis}
+                      />
                     </Link>
                   </BreadcrumbLink>
                 )}

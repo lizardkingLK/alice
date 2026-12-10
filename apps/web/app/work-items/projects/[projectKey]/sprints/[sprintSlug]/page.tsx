@@ -58,6 +58,7 @@ export default async function WorkItemsProjectSprintFilterPage({
           url: globalWorkItemsHref({ projectKey, sprintSlug }),
         },
       ]}
+      breadcrumbAsTrail
       projectId={projectId}
       unauthorizedProjectFallback={{ projectName: projectKey, projectKey }}
     >

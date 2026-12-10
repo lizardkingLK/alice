@@ -54,6 +54,31 @@ function useSidebar() {
   return context;
 }
 
+function readClientSidebarOpen(fallback: boolean): boolean {
+  if (typeof document === 'undefined') {
+    return fallback;
+  }
+
+  const cookieEntry = document.cookie
+    .split('; ')
+    .find((entry) => entry.startsWith(`${SIDEBAR_COOKIE_NAME}=`));
+  if (cookieEntry) {
+    const cookieValue = cookieEntry.slice(SIDEBAR_COOKIE_NAME.length + 1);
+    if (cookieValue === 'true') return true;
+    if (cookieValue === 'false') return false;
+  }
+
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (stored === 'true') return true;
+    if (stored === 'false') return false;
+  } catch {
+    // Ignore storage access failures.
+  }
+
+  return fallback;
+}
+
 function SidebarProvider({
   defaultOpen = true,
   open: openProp,
@@ -72,7 +97,11 @@ function SidebarProvider({
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
+  // Read live client persistence on mount so stale prefetched `loading.tsx`
+  // shells don't briefly flash the sidebar open when it is collapsed.
+  const [_open, _setOpen] = React.useState(() =>
+    readClientSidebarOpen(defaultOpen)
+  );
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {

@@ -41,12 +41,18 @@ const ROUTE_MINIMUM_ROLE: ReadonlyArray<{
   { prefix: '/manager', minimum: 'manager' },
 ];
 
+const PROJECT_SPRINTS_LIST_RE = /^\/projects\/[^/]+\/sprints$/i;
+
 /** Returns the minimum role for a pathname, or null when any authenticated role may access. */
 export function minimumRoleForPath(pathname: string): AppRole | null {
   const normalized =
     pathname.length > 1 && pathname.endsWith('/')
       ? pathname.slice(0, -1)
       : pathname;
+
+  if (PROJECT_SPRINTS_LIST_RE.test(normalized)) {
+    return 'manager';
+  }
 
   const match = [...ROUTE_MINIMUM_ROLE]
     .sort((a, b) => b.prefix.length - a.prefix.length)

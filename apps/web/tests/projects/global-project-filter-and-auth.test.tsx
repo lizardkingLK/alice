@@ -122,7 +122,7 @@ vi.mock('@/app/board/_components/board-workspace', () => ({
 import ProjectDetailsPage from '@/app/projects/[id]/page';
 import { BoardData } from '@/app/board/_components/board-data';
 
-describe('Phase 7.3 Targeted Remediation', () => {
+describe('Global project filters, routing, and route auth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname = '/board';
@@ -173,14 +173,14 @@ describe('Phase 7.3 Targeted Remediation', () => {
       });
     });
     expect(pushMock).toHaveBeenCalledWith(
-      '/board?labels=%5B%22ui%22%5D&project=all'
+      '/projects/all/board?labels=%5B%22ui%22%5D'
     );
 
     pushMock.mockClear();
     act(() => {
       result.current.handleRemoveAppliedFilter(['labels:bug']);
     });
-    expect(pushMock).toHaveBeenCalledWith('/board?project=all');
+    expect(pushMock).toHaveBeenCalledWith('/projects/all/board');
 
     // WorkItemsFilterDialog filters out Project when isProjectLocked even if visibleFieldIds includes 'project'.
     const idleQuery = {
@@ -213,7 +213,7 @@ describe('Phase 7.3 Targeted Remediation', () => {
     ).toBeInTheDocument();
   });
 
-  it('Finding #2: Canonical buildGlobalFilterHref preserves calendar tab, project path, sprint slug, and explicit ?project=all', () => {
+  it('Finding #2: Canonical buildGlobalFilterHref preserves calendar tab, project path, sprint query, and /projects/all', () => {
     expect(
       buildGlobalFilterHref({
         area: 'board',
@@ -221,7 +221,7 @@ describe('Phase 7.3 Targeted Remediation', () => {
         sprintSlug: 'sprint-2',
         searchParams: new URLSearchParams('tab=calendar'),
       })
-    ).toBe('/board/projects/ALPHA/sprints/sprint-2?tab=calendar');
+    ).toBe('/projects/ALPHA/board?tab=calendar&sprint=sprint-2');
 
     expect(
       buildGlobalFilterHref({
@@ -230,7 +230,7 @@ describe('Phase 7.3 Targeted Remediation', () => {
         sprintSlug: null,
         searchParams: new URLSearchParams('tab=calendar'),
       })
-    ).toBe('/board/projects/ALPHA?tab=calendar');
+    ).toBe('/projects/ALPHA/board?tab=calendar');
 
     expect(
       buildGlobalFilterHref({
@@ -240,7 +240,7 @@ describe('Phase 7.3 Targeted Remediation', () => {
         searchParams: new URLSearchParams('tab=calendar'),
         preserveExplicitAll: true,
       })
-    ).toBe('/board?tab=calendar&project=all');
+    ).toBe('/projects/all/board?tab=calendar');
   });
 
   it('Finding #3: Project Details hub /projects/[id]/page.tsx enforces auth before UUID redirect or metadata retrieval', async () => {

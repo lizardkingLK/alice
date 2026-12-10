@@ -11,20 +11,35 @@ import {
 } from '@repo/ui/components/ui/card';
 import { Button } from '@repo/ui/components/ui/button';
 import { Badge } from '@repo/ui/components/ui/badge';
+import { Input } from '@repo/ui/components/ui/input';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@repo/ui/components/ui/tooltip';
+import { TruncatedText } from '@repo/ui/components/ui/truncated-text';
 import {
   AlertTriangle,
   CheckCircle2,
+  Code2,
   FileCode,
   Info,
   Layers,
   Lock,
+  PanelRightClose,
+  PencilIcon,
+  Plus,
   RotateCcw,
   Save,
+  Search,
   Sparkles,
   SlidersHorizontal,
   Trash2,
   X,
 } from '@repo/ui/lib/icons';
+import { cn } from '@repo/ui/lib/utils';
+import { persistProjectFieldsEditorOpen } from '@/app/projects/_helpers/project-fields-editor-storage';
 import {
   ProjectFieldsConfigSchema,
   DynamicFieldTypeEnum,
@@ -38,6 +53,7 @@ import {
 import { ProjectFieldsErrorDialog } from './project-fields-error-dialog';
 import { GenerateFieldsAliceDialog } from './generate-fields-alice-dialog';
 import { LoadTemplateDialog } from './load-template-dialog';
+import { ProjectFieldEditorDialog } from './project-field-editor-dialog';
 
 const DEFAULT_EMPTY_SCHEMA = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -51,6 +67,8 @@ const DEFAULT_EMPTY_SCHEMA = {
 interface ProjectFieldsWorkspaceProps {
   readonly project: Project;
   readonly isManagerOrAdmin: boolean;
+  readonly currentUserId?: string | null;
+  readonly initialEditorOpen?: boolean;
 }
 
 type ParsedProperty = {
@@ -118,6 +136,8 @@ function formatTemplateUpdateMessage(
 export function ProjectFieldsWorkspace({
   project,
   isManagerOrAdmin,
+  currentUserId = null,
+  initialEditorOpen = true,
 }: Readonly<ProjectFieldsWorkspaceProps>) {
   const router = useRouter();
   const initialConfigText = useMemo(() => {
@@ -132,9 +152,23 @@ export function ProjectFieldsWorkspace({
   }, [project.attributes_config]);
 
   const [schemaText, setSchemaText] = useState<string>(initialConfigText);
+  const [savedSchemaText, setSavedSchemaText] =
+    useState<string>(initialConfigText);
+  const hasUnsavedChanges = schemaText !== savedSchemaText;
   const [currentUpdatedAt, setCurrentUpdatedAt] = useState<string>(
     () => project.updated_at || new Date().toISOString()
   );
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // Chromium still requires returnValue for the dialog (deprecated but needed).
+      event.returnValue = ''; // NOSONAR
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     if (project.updated_at) {
@@ -143,7 +177,25 @@ export function ProjectFieldsWorkspace({
   }, [project.updated_at]);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [fieldSearch, setFieldSearch] = useState('');
+  const [editorOpen, setEditorOpen] = useState(initialEditorOpen);
+  const [editorActionStatus, setEditorActionStatus] = useState<
+    | { kind: 'idle' }
+    | { kind: 'done' }
+    | { kind: 'error'; label: string; detail: string }
+  >({ kind: 'idle' });
   const [isAliceDialogOpen, setIsAliceDialogOpen] = useState(false);
+  const [fieldEditorState, setFieldEditorState] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    key?: string;
+    property?: Record<string, unknown>;
+  }>({ open: false, mode: 'create' });
+
+  const handleEditorOpenChange = (open: boolean) => {
+    setEditorOpen(open);
+    persistProjectFieldsEditorOpen(currentUserId, open);
+  };
   const [isLoadTemplateDialogOpen, setIsLoadTemplateDialogOpen] =
     useState(false);
   const [validationResult, setValidationResult] = useState<{
@@ -160,6 +212,16 @@ export function ProjectFieldsWorkspace({
       return () => clearTimeout(timer);
     }
   }, [validationResult]);
+
+  useEffect(() => {
+    if (editorActionStatus.kind === 'done') {
+      const timer = setTimeout(
+        () => setEditorActionStatus({ kind: 'idle' }),
+        4000
+      );
+      return () => clearTimeout(timer);
+    }
+  }, [editorActionStatus]);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
@@ -256,6 +318,17 @@ export function ProjectFieldsWorkspace({
             prop && typeof prop === TypeofEnum.OBJECT
               ? (prop as Record<string, unknown>)
               : {};
+          const itemsRecord =
+            propertyRecord.items &&
+            typeof propertyRecord.items === TypeofEnum.OBJECT
+              ? (propertyRecord.items as Record<string, unknown>)
+              : undefined;
+          let enumOptions: string[] | undefined;
+          if (Array.isArray(propertyRecord.enum)) {
+            enumOptions = propertyRecord.enum.map(String);
+          } else if (Array.isArray(itemsRecord?.enum)) {
+            enumOptions = itemsRecord.enum.map(String);
+          }
           return {
             key,
             type:
@@ -270,9 +343,7 @@ export function ProjectFieldsWorkspace({
               typeof propertyRecord.description === TypeofEnum.STRING
                 ? (propertyRecord.description as string)
                 : undefined,
-            enum: Array.isArray(propertyRecord.enum)
-              ? propertyRecord.enum.map(String)
-              : undefined,
+            enum: enumOptions,
             format:
               typeof propertyRecord.format === TypeofEnum.STRING
                 ? (propertyRecord.format as string)
@@ -308,16 +379,14 @@ export function ProjectFieldsWorkspace({
     try {
       const parsed = JSON.parse(schemaText);
       setSchemaText(JSON.stringify(parsed, null, 2));
-      setValidationResult({
-        status: SchemaValidationStatusEnum.VALID,
-        message: 'JSON formatted successfully.',
-      });
+      setEditorActionStatus({ kind: 'done' });
     } catch (err) {
-      const detail = err instanceof Error ? `: ${err.message}` : '';
-      showErrorDialog(
-        `Cannot format invalid JSON${detail}. Please fix syntax errors first.`,
-        'JSON Syntax Error'
-      );
+      const detail = err instanceof Error ? err.message : 'Invalid JSON syntax';
+      setEditorActionStatus({
+        kind: 'error',
+        label: 'Syntax error',
+        detail,
+      });
     }
   };
 
@@ -398,6 +467,54 @@ export function ProjectFieldsWorkspace({
     handleApplyTemplates(newFields, []);
   };
 
+  const handleSaveSingleField = (
+    key: string,
+    property: Record<string, unknown>,
+    previousKey?: string
+  ) => {
+    const currentSchema = parseCurrentSchemaObject(schemaText);
+    const existingProps =
+      currentSchema.properties &&
+      typeof currentSchema.properties === TypeofEnum.OBJECT &&
+      !Array.isArray(currentSchema.properties)
+        ? { ...(currentSchema.properties as Record<string, unknown>) }
+        : {};
+
+    const updatedProps: Record<string, unknown> = {};
+    if (previousKey && previousKey !== key) {
+      for (const [existingKey, existingVal] of Object.entries(existingProps)) {
+        if (existingKey === previousKey) {
+          updatedProps[key] = property;
+        } else {
+          updatedProps[existingKey] = existingVal;
+        }
+      }
+      if (!(key in updatedProps)) {
+        updatedProps[key] = property;
+      }
+    } else {
+      Object.assign(updatedProps, existingProps, { [key]: property });
+    }
+
+    const updatedSchema = {
+      $schema:
+        currentSchema.$schema || 'https://json-schema.org/draft/2020-12/schema',
+      type: DynamicFieldTypeEnum.OBJECT,
+      title: currentSchema.title || 'Project Dynamic Work-Item Fields',
+      description:
+        currentSchema.description ||
+        'Custom metadata fields configured for project work items',
+      ...currentSchema,
+      properties: updatedProps,
+      additionalProperties: currentSchema.additionalProperties ?? true,
+    };
+
+    setSchemaText(JSON.stringify(updatedSchema, null, 2));
+    setValidationResult({
+      status: SchemaValidationStatusEnum.UNVALIDATED,
+    });
+  };
+
   const handleConfirmFieldRemoval = () => {
     if (!fieldToRemove) return;
 
@@ -441,35 +558,22 @@ export function ProjectFieldsWorkspace({
         const issues = validation.error.issues
           .map((i) => `• ${i.path.join('.') || 'root'}: ${i.message}`)
           .join('\n');
-        setValidationResult({
-          status: SchemaValidationStatusEnum.INVALID,
-          message: 'Schema failed validation rules.',
+        setEditorActionStatus({
+          kind: 'error',
+          label: 'Failed',
+          detail: issues,
         });
-        showErrorDialog(
-          `The schema failed validation with the following issues:\n\n${issues}`,
-          'Schema Validation Error',
-          'The dynamic fields configuration must adhere to the Project Fields JSON Schema standard.'
-        );
         return;
       }
 
-      setValidationResult({
-        status: SchemaValidationStatusEnum.VALID,
-        message: `Schema is syntactically valid (${parsedProperties.length} dynamic ${
-          parsedProperties.length === 1 ? 'field' : 'fields'
-        } defined). Ready to save.`,
-      });
+      setEditorActionStatus({ kind: 'done' });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Invalid JSON';
-      setValidationResult({
-        status: SchemaValidationStatusEnum.INVALID,
-        message: `JSON Syntax Error: ${msg}`,
+      const msg = err instanceof Error ? err.message : 'Invalid JSON syntax';
+      setEditorActionStatus({
+        kind: 'error',
+        label: 'Syntax error',
+        detail: msg,
       });
-      showErrorDialog(
-        `JSON Syntax Error: ${msg}`,
-        'JSON Syntax Error',
-        'The schema contains invalid JSON syntax. Please correct the syntax before proceeding.'
-      );
     }
   };
 
@@ -519,6 +623,7 @@ export function ProjectFieldsWorkspace({
       if (updated?.updated_at) {
         setCurrentUpdatedAt(updated.updated_at);
       }
+      setSavedSchemaText(schemaText);
       setValidationResult({
         status: SchemaValidationStatusEnum.VALID,
         message: 'Changes saved to project.',
@@ -539,86 +644,249 @@ export function ProjectFieldsWorkspace({
     }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="text-primary size-5" />
-            <h2 className="text-foreground text-xl font-semibold tracking-tight">
-              Dynamic Fields
-            </h2>
-          </div>
-          <p className="text-muted-foreground mt-1 max-w-3xl text-sm leading-relaxed">
-            Configure custom metadata fields for work items in this project
-            using standard JSON Schema. Dynamic fields adapt to agile workflows
-            (Scrum, Kanban, SAFe) and appear on work-item details without
-            blocking core workflows.
+  const normalizedFieldSearch = fieldSearch.trim().toLowerCase();
+  const filteredProperties = useMemo(() => {
+    if (!normalizedFieldSearch) {
+      return parsedProperties;
+    }
+    const tokens = normalizedFieldSearch.split(/\s+/).filter(Boolean);
+    return parsedProperties.filter((prop) => {
+      const searchable = [
+        prop.title,
+        prop.key,
+        prop.type,
+        prop.format ?? '',
+        prop.description ?? '',
+        ...(prop.enum ?? []),
+        prop.default === undefined ? '' : String(prop.default),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return tokens.every((token) => searchable.includes(token));
+    });
+  }, [parsedProperties, normalizedFieldSearch]);
+
+  const totalFieldLabel =
+    parsedProperties.length === 1
+      ? '1 field'
+      : `${parsedProperties.length} fields`;
+  const fieldCountBadgeLabel = normalizedFieldSearch
+    ? `${filteredProperties.length} / ${parsedProperties.length} fields`
+    : totalFieldLabel;
+
+  const renderFieldsList = () => {
+    if (parseError) {
+      return (
+        <Card className="border-border/80 bg-card/40 border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+            <AlertTriangle className="text-muted-foreground/70 mb-2 size-8 stroke-1" />
+            <p className="text-foreground text-sm font-medium">
+              Unable to preview fields
+            </p>
+            <p className="text-muted-foreground mt-1 max-w-xs text-xs">
+              Fix the JSON syntax error in the schema editor to preview
+              configured fields.
+            </p>
+            {!editorOpen && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                className="mt-3"
+                onClick={() => handleEditorOpenChange(true)}
+              >
+                <Code2 className="mr-1.5 size-3.5" />
+                Open JSON editor
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (parsedProperties.length === 0) {
+      return (
+        <Card className="border-border/80 bg-card/40 border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-10 text-center">
+            <SlidersHorizontal className="text-muted-foreground/60 mb-2 size-8 stroke-1" />
+            <p className="text-foreground text-sm font-medium">
+              No dynamic fields configured yet
+            </p>
+            <p className="text-muted-foreground mt-1 max-w-xs text-xs">
+              Define field properties in the JSON Schema editor, or click
+              &quot;Load&quot; to populate common fields.
+            </p>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    if (filteredProperties.length === 0) {
+      return (
+        <div className="flex h-full flex-col items-center justify-center py-10 text-center">
+          <Search className="text-muted-foreground/50 mb-2 size-7 stroke-1" />
+          <p className="text-foreground text-sm font-medium">
+            No matching fields
           </p>
-        </div>
-
-        {/* Action Controls */}
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <p className="text-muted-foreground mt-1 text-xs">
+            No fields matched &quot;{fieldSearch.trim()}&quot;.
+          </p>
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            onClick={handleOpenLoadTemplate}
-            disabled={!isManagerOrAdmin || isSaving}
-            title="Select and load standard templates"
+            size="xs"
+            className="mt-3"
+            onClick={() => setFieldSearch('')}
           >
-            <RotateCcw className="mr-1.5 size-3.5" />
-            Load Template
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleBeautify}
-            disabled={!isManagerOrAdmin || isSaving}
-            title="Format JSON with indentation"
-          >
-            <FileCode className="mr-1.5 size-3.5" />
-            Beautify
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleValidate}
-            disabled={isSaving}
-            title="Validate JSON Schema syntax"
-          >
-            <CheckCircle2 className="mr-1.5 size-3.5" />
-            Validate
-          </Button>
-
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => setIsAliceDialogOpen(true)}
-            disabled={!isManagerOrAdmin || isSaving}
-            title="Generate Schema with Alice AI"
-          >
-            <Sparkles className="mr-1.5 size-3.5 text-amber-500" />
-            Generate with Alice
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleSave}
-            disabled={!isManagerOrAdmin || isSaving || Boolean(parseError)}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 min-w-24"
-          >
-            <Save className="mr-1.5 size-3.5" />
-            {isSaving ? 'Saving…' : 'Save Changes'}
+            Clear filter
           </Button>
         </div>
+      );
+    }
+
+    return filteredProperties.map((prop) => (
+      <Card
+        key={prop.key}
+        className="border-border/60 bg-card/70 hover:border-border transition-colors"
+      >
+        <CardHeader className="space-y-1 p-5 pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <CardTitle className="text-foreground min-w-0 flex-1 text-sm font-semibold">
+              <TruncatedText>{prop.title}</TruncatedText>
+            </CardTitle>
+            <div className="flex shrink-0 items-center gap-2">
+              <Badge
+                variant="secondary"
+                className="px-2 py-0.5 font-mono text-[11px]"
+              >
+                {prop.format ? `${prop.type}:${prop.format}` : prop.type}
+              </Badge>
+              {isManagerOrAdmin && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={isSaving}
+                    aria-label={`Edit ${prop.title}`}
+                    title={`Edit ${prop.title}`}
+                    className="text-muted-foreground hover:text-foreground size-7"
+                    onClick={() =>
+                      setFieldEditorState({
+                        open: true,
+                        mode: 'edit',
+                        key: prop.key,
+                        property: existingPropertiesMap[prop.key] as
+                          Record<string, unknown> | undefined,
+                      })
+                    }
+                  >
+                    <PencilIcon className="size-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    disabled={isSaving}
+                    aria-label={`Remove ${prop.title}`}
+                    title={`Remove ${prop.title}`}
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 size-7"
+                    onClick={() =>
+                      setFieldToRemove({
+                        key: prop.key,
+                        title: prop.title,
+                      })
+                    }
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+          <CardDescription className="text-muted-foreground font-mono text-xs">
+            <TruncatedText>{`key: ${prop.key}`}</TruncatedText>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 p-5 pt-2 text-xs">
+          {prop.description && (
+            <p className="text-muted-foreground line-clamp-2 leading-relaxed">
+              {prop.description}
+            </p>
+          )}
+          {prop.enum && prop.enum.length > 0 && (
+            <div className="space-y-2">
+              <span className="text-muted-foreground block text-[11px] font-medium">
+                Allowed options:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {prop.enum.map((opt) => (
+                  <Badge
+                    key={opt}
+                    variant="outline"
+                    className="bg-muted/40 px-2.5 py-0.5 text-[11px]"
+                  >
+                    {opt}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+          {prop.default !== undefined && (
+            <p className="text-muted-foreground text-[11px]">
+              Default: <code className="font-mono">{String(prop.default)}</code>
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    ));
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="text-primary size-5 shrink-0" />
+          <h2 className="text-foreground text-xl font-semibold tracking-tight">
+            Dynamic Fields
+          </h2>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="About Dynamic Fields"
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-6 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <Info className="size-4" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="max-w-sm leading-relaxed">
+                Configure custom metadata fields for work items in this project
+                using standard JSON Schema. Dynamic fields adapt to agile
+                workflows (Scrum, Kanban, SAFe) and appear on work-item details
+                without blocking core workflows.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleSave}
+          disabled={
+            !isManagerOrAdmin ||
+            isSaving ||
+            !hasUnsavedChanges ||
+            Boolean(parseError)
+          }
+          className="bg-primary text-primary-foreground hover:bg-primary/90 min-w-20"
+        >
+          <Save className="mr-1.5 size-3.5" />
+          {isSaving ? 'Saving…' : 'Save'}
+        </Button>
       </div>
 
       {/* Access Warning if not Manager/Admin */}
@@ -655,201 +923,307 @@ export function ProjectFieldsWorkspace({
         </div>
       )}
 
-      {(validationResult.status === SchemaValidationStatusEnum.INVALID ||
-        parseError) && (
+      {validationResult.status === SchemaValidationStatusEnum.INVALID && (
         <div className="border-destructive/20 bg-destructive/10 text-destructive flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm">
           <AlertTriangle className="size-4 shrink-0" />
-          <span className="font-medium">
-            {validationResult.status === SchemaValidationStatusEnum.INVALID
-              ? validationResult.message
-              : `JSON Parse Error: ${parseError}`}
-          </span>
+          <span className="font-medium">{validationResult.message}</span>
         </div>
       )}
 
-      {/* Visual Fields Summary */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Layers className="text-muted-foreground size-4" />
-            <h3 className="text-foreground text-sm font-semibold tracking-tight">
-              Configured Fields ({parsedProperties.length})
-            </h3>
-          </div>
-          <span className="text-muted-foreground text-xs">
-            Rendered preview of fields defined in the schema below
-          </span>
-        </div>
+      {/* Two-Pane Fixed-Height Split: Left Cards + Collapsible Right JSON Schema */}
+      <div className="flex h-[calc(100vh-14.5rem)] max-h-[760px] min-h-[460px] flex-col gap-4 lg:flex-row">
+        {/* Left Pane: Configured Fields */}
+        <section
+          aria-label="Configured fields"
+          className={cn(
+            'border-border bg-card/40 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border',
+            editorOpen && 'lg:basis-5/12'
+          )}
+        >
+          <div className="border-border/60 bg-muted/20 shrink-0 space-y-2.5 border-b p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Layers className="text-muted-foreground size-4 shrink-0" />
+                <h3 className="text-foreground text-sm font-semibold tracking-tight">
+                  Configured Fields
+                </h3>
+              </div>
+              <Badge variant="secondary" className="font-mono text-xs">
+                {fieldCountBadgeLabel}
+              </Badge>
+            </div>
 
-        {parsedProperties.length === 0 ? (
-          <Card className="border-border/80 bg-card/40 border-dashed">
-            <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-              <SlidersHorizontal className="text-muted-foreground/60 mb-2 size-8 stroke-1" />
-              <p className="text-foreground text-sm font-medium">
-                No dynamic fields configured yet
-              </p>
-              <p className="text-muted-foreground mt-1 max-w-sm text-xs">
-                Define field properties in the JSON Schema editor below, or
-                click &quot;Load Template&quot; to populate common fields.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {parsedProperties.map((prop) => (
-              <Card
-                key={prop.key}
-                className="border-border/60 bg-card/60 hover:border-border transition-colors"
-              >
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle className="text-foreground min-w-0 flex-1 truncate text-sm font-semibold">
-                      {prop.title}
-                    </CardTitle>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <Badge
-                        variant="secondary"
-                        className="font-mono text-[10px]"
-                      >
-                        {prop.format
-                          ? `${prop.type}:${prop.format}`
-                          : prop.type}
-                      </Badge>
-                      {isManagerOrAdmin && (
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="xs"
-                          disabled={isSaving}
-                          aria-label={`Remove ${prop.title}`}
-                          onClick={() =>
-                            setFieldToRemove({
-                              key: prop.key,
-                              title: prop.title,
-                            })
-                          }
-                        >
-                          <Trash2 data-icon="inline-start" />
-                          Remove
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                  <CardDescription className="text-muted-foreground truncate font-mono text-xs">
-                    key: {prop.key}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2 p-4 pt-1 text-xs">
-                  {prop.description && (
-                    <p className="text-muted-foreground line-clamp-2">
-                      {prop.description}
-                    </p>
-                  )}
-                  {prop.enum && prop.enum.length > 0 && (
-                    <div className="space-y-1">
-                      <span className="text-muted-foreground text-[11px] font-medium">
-                        Allowed options:
-                      </span>
-                      <div className="flex flex-wrap gap-1">
-                        {prop.enum.map((opt) => (
-                          <Badge
-                            key={opt}
-                            variant="outline"
-                            className="bg-muted/40 text-[10px]"
-                          >
-                            {opt}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {prop.default !== undefined && (
-                    <p className="text-muted-foreground text-[11px]">
-                      Default:{' '}
-                      <code className="font-mono">{String(prop.default)}</code>
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="relative w-full sm:w-80">
+                <Search
+                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={fieldSearch}
+                  onChange={(e) => setFieldSearch(e.target.value)}
+                  placeholder="Filter by name, key, type, or option…"
+                  aria-label="Filter configured fields"
+                  className="h-8 pr-8 pl-8 text-xs"
+                />
+                {fieldSearch ? (
+                  <button
+                    type="button"
+                    onClick={() => setFieldSearch('')}
+                    aria-label="Clear field filter"
+                    className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                ) : null}
+              </div>
 
-      {/* JSON Schema Editor */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="json-schema-editor"
-            className="text-foreground text-sm font-semibold tracking-tight"
-          >
-            JSON Schema Specification
-          </label>
-          <span className="text-muted-foreground font-mono text-xs">
-            {lineCount} {lineCount === 1 ? 'line' : 'lines'} • Draft 2020-12 /
-            Draft-07 Compatible
-          </span>
-        </div>
-
-        <div className="border-border bg-muted/20 focus-within:border-ring focus-within:ring-ring relative flex overflow-hidden rounded-lg border font-mono text-xs focus-within:ring-1 md:text-sm">
-          {/* Line Numbers Gutter */}
-          <div
-            ref={lineNumbersRef}
-            aria-hidden="true"
-            className="border-border/60 bg-muted/35 text-muted-foreground/45 shrink-0 overflow-hidden border-r py-4 pr-2 pl-3 text-right font-mono text-xs leading-6 select-none md:text-sm"
-            style={{ minWidth: '3.25rem' }}
-          >
-            {Array.from({ length: lineCount }, (_, i) => {
-              const lineNum = i + 1;
-              const isError = highlightedErrorLine === lineNum;
-              return (
-                <div
-                  key={lineNum}
-                  className={`h-6 leading-6 transition-colors ${
-                    isError
-                      ? 'bg-destructive/20 text-destructive rounded-sm px-0.5 font-bold'
-                      : ''
-                  }`}
-                  title={isError ? `Error near line ${lineNum}` : undefined}
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setFieldEditorState({ open: true, mode: 'create' })
+                  }
+                  disabled={!isManagerOrAdmin || isSaving}
+                  title="Create a new custom field"
                 >
-                  {lineNum}
-                </div>
-              );
-            })}
+                  <Plus className="mr-1.5 size-3.5" />
+                  New
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenLoadTemplate}
+                  disabled={!isManagerOrAdmin || isSaving}
+                  title="Select and load standard templates"
+                >
+                  <RotateCcw className="mr-1.5 size-3.5" />
+                  Load
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsAliceDialogOpen(true)}
+                  disabled={!isManagerOrAdmin || isSaving}
+                  title="Generate Schema with Alice AI"
+                >
+                  <Sparkles className="mr-1.5 size-3.5 text-amber-500" />
+                  Generate
+                </Button>
+              </div>
+            </div>
           </div>
 
-          {/* Textarea Code Editor */}
-          <textarea
-            ref={textareaRef}
-            id="json-schema-editor"
-            rows={18}
-            value={schemaText}
-            onChange={(e) => {
-              setSchemaText(e.target.value);
-              if (
-                validationResult.status !==
-                SchemaValidationStatusEnum.UNVALIDATED
-              ) {
-                setValidationResult({
-                  status: SchemaValidationStatusEnum.UNVALIDATED,
-                });
-              }
-            }}
-            onScroll={handleEditorScroll}
-            onKeyDown={handleKeyDown}
-            disabled={!isManagerOrAdmin || isSaving}
-            wrap="off"
-            className="placeholder:text-muted-foreground w-full resize-y overflow-x-auto bg-transparent px-4 py-4 font-mono text-xs leading-6 whitespace-pre outline-none disabled:cursor-not-allowed disabled:opacity-75 md:text-sm"
-            placeholder="Enter JSON Schema..."
-            spellCheck={false}
-          />
-        </div>
+          <div
+            className={cn(
+              'min-h-0 flex-1 overflow-y-auto p-3.5',
+              !editorOpen && filteredProperties.length > 0
+                ? 'grid grid-cols-1 content-start gap-3 sm:grid-cols-2 xl:grid-cols-3'
+                : 'space-y-3'
+            )}
+          >
+            {renderFieldsList()}
+          </div>
+        </section>
 
-        <p className="text-muted-foreground flex items-center gap-1.5 pt-1 text-xs">
-          <Info className="size-3.5 shrink-0" />
-          Dynamic field definitions support standard types: string, number,
-          boolean, array, and select options (enum).
-        </p>
+        {/* Right Pane: JSON Schema Specification (collapsible vertical rail) */}
+        {!editorOpen ? (
+          <Button
+            type="button"
+            variant="outline"
+            data-testid="project-fields-editor-expand"
+            aria-expanded={false}
+            aria-controls="project-fields-json-editor-panel"
+            aria-label="Expand JSON schema editor"
+            title="Expand JSON schema editor"
+            onClick={() => handleEditorOpenChange(true)}
+            className={cn(
+              'border-border bg-muted/20 text-muted-foreground hover:text-foreground',
+              'hover:bg-muted/40 h-10 w-full shrink-0 rounded-xl px-0 shadow-none lg:h-full lg:min-h-0 lg:w-10'
+            )}
+          >
+            <Code2 className="size-4 shrink-0" />
+          </Button>
+        ) : (
+          <section
+            id="project-fields-json-editor-panel"
+            className="border-border bg-card/40 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border lg:basis-7/12"
+          >
+            <div className="border-border/60 bg-muted/20 shrink-0 space-y-2.5 border-b p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <label
+                    htmlFor="json-schema-editor"
+                    className="text-foreground text-sm font-semibold tracking-tight"
+                  >
+                    JSON Schema Specification
+                  </label>
+                  <TooltipProvider delayDuration={200}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Supported field types"
+                          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-5 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          <Info className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-xs">
+                        Supports standard types: string, number, boolean, array,
+                        and select options (enum).
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  data-testid="project-fields-editor-collapse"
+                  aria-expanded
+                  aria-controls="project-fields-json-editor-panel"
+                  aria-label="Collapse JSON schema editor"
+                  title="Collapse JSON schema editor"
+                  onClick={() => handleEditorOpenChange(false)}
+                  className="text-muted-foreground hover:text-foreground border-border/60 size-7 bg-transparent shadow-none"
+                >
+                  <PanelRightClose className="size-3.5" />
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBeautify}
+                  disabled={!isManagerOrAdmin || isSaving}
+                  title="Format JSON with indentation"
+                >
+                  <FileCode className="mr-1.5 size-3.5" />
+                  Beautify
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleValidate}
+                  disabled={isSaving}
+                  title="Validate JSON Schema syntax"
+                >
+                  <CheckCircle2 className="mr-1.5 size-3.5" />
+                  Validate
+                </Button>
+
+                {editorActionStatus.kind === 'done' && !parseError && (
+                  <output className="text-foreground ml-auto inline-flex items-center gap-1 text-xs font-medium">
+                    <CheckCircle2 className="size-3.5 shrink-0" />
+                    Done
+                  </output>
+                )}
+                {(editorActionStatus.kind === 'error' || parseError) && (
+                  <span
+                    role="alert"
+                    className="text-destructive ml-auto inline-flex items-center gap-1 text-xs font-medium"
+                  >
+                    <AlertTriangle className="size-3.5 shrink-0" />
+                    <span>
+                      {editorActionStatus.kind === 'error'
+                        ? editorActionStatus.label
+                        : 'Syntax error'}
+                    </span>
+                    <TooltipProvider delayDuration={150}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label="Error details"
+                            className="text-destructive/80 hover:text-destructive focus-visible:ring-ring inline-flex size-4 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                          >
+                            <Info className="size-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent
+                          side="left"
+                          className="max-w-sm whitespace-pre-line"
+                        >
+                          {editorActionStatus.kind === 'error'
+                            ? editorActionStatus.detail
+                            : parseError}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-muted/20 focus-within:ring-ring relative flex min-h-0 flex-1 overflow-hidden font-mono text-xs focus-within:ring-1 md:text-sm">
+              {/* Line Numbers Gutter */}
+              <div
+                ref={lineNumbersRef}
+                aria-hidden="true"
+                className="border-border/60 bg-muted/35 text-muted-foreground/45 shrink-0 overflow-hidden border-r py-4 pr-2 pl-3 text-right font-mono text-xs leading-6 select-none md:text-sm"
+                style={{ minWidth: '3.25rem' }}
+              >
+                {Array.from({ length: lineCount }, (_, i) => {
+                  const lineNum = i + 1;
+                  const isError = highlightedErrorLine === lineNum;
+                  return (
+                    <div
+                      key={lineNum}
+                      className={`h-6 leading-6 transition-colors ${
+                        isError
+                          ? 'bg-destructive/20 text-destructive rounded-sm px-0.5 font-bold'
+                          : ''
+                      }`}
+                      title={isError ? `Error near line ${lineNum}` : undefined}
+                    >
+                      {lineNum}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Textarea Code Editor */}
+              <textarea
+                ref={textareaRef}
+                id="json-schema-editor"
+                value={schemaText}
+                onChange={(e) => {
+                  setSchemaText(e.target.value);
+                  if (editorActionStatus.kind !== 'idle') {
+                    setEditorActionStatus({ kind: 'idle' });
+                  }
+                  if (
+                    validationResult.status !==
+                    SchemaValidationStatusEnum.UNVALIDATED
+                  ) {
+                    setValidationResult({
+                      status: SchemaValidationStatusEnum.UNVALIDATED,
+                    });
+                  }
+                }}
+                onScroll={handleEditorScroll}
+                onKeyDown={handleKeyDown}
+                disabled={!isManagerOrAdmin || isSaving}
+                wrap="off"
+                className="placeholder:text-muted-foreground h-full w-full resize-none overflow-auto bg-transparent px-4 py-4 font-mono text-xs leading-6 whitespace-pre outline-none disabled:cursor-not-allowed disabled:opacity-75 md:text-sm"
+                placeholder="Enter JSON Schema..."
+                spellCheck={false}
+              />
+            </div>
+          </section>
+        )}
       </div>
 
       {/* Generate with Alice Modal Dialog */}
@@ -905,6 +1279,20 @@ export function ProjectFieldsWorkspace({
             'Alice Assistant could not generate a valid schema for this request.'
           );
         }}
+      />
+
+      {/* Single Field Create/Edit Dialog */}
+      <ProjectFieldEditorDialog
+        open={fieldEditorState.open}
+        onOpenChange={(open) =>
+          setFieldEditorState((prev) => ({ ...prev, open }))
+        }
+        mode={fieldEditorState.mode}
+        initialKey={fieldEditorState.key}
+        initialProperty={fieldEditorState.property}
+        existingKeys={Object.keys(existingPropertiesMap)}
+        canEdit={isManagerOrAdmin && !isSaving}
+        onSave={handleSaveSingleField}
       />
 
       {/* Load Template Selection Dialog */}

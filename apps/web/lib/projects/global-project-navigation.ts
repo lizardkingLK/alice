@@ -7,11 +7,11 @@ import {
   globalBacklogHref,
   globalBoardHref,
   globalMemberHref,
+  globalSprintsHref,
   globalWorkItemsHref,
-  projectScopedHref,
 } from '@/app/projects/_helpers/project-tree-links';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
-import { GLOBAL_PROJECT_ALL } from '@/lib/projects/global-project-cookie';
+import { parseProjectDetailsTab } from '@/lib/search-params';
 
 /**
  * Feature flag gating the visible sidebar project switcher and global nav hrefs.
@@ -110,30 +110,14 @@ function canonicalizeHrefForComparison(href: string): string {
   return serialized ? `${path}?${serialized}` : path;
 }
 
-function withExplicitAllQuery(params: URLSearchParams): URLSearchParams {
-  const next = new URLSearchParams(params.toString());
-  next.set('project', GLOBAL_PROJECT_ALL);
-  return next;
-}
-
 function buildAreaSwitchHref(
   area: GlobalFilterArea,
   target: ProjectSwitchTarget,
   sanitized: URLSearchParams
 ): string {
-  if (!target) {
-    return buildGlobalFilterHref({
-      area,
-      projectKey: null,
-      searchParams: sanitized,
-    })
-      .split('?')[0]!
-      .concat(`?${withExplicitAllQuery(sanitized).toString()}`);
-  }
-
   return buildGlobalFilterHref({
     area,
-    projectKey: target.key,
+    projectKey: target?.key ?? null,
     searchParams: sanitized,
   });
 }
@@ -146,24 +130,13 @@ function resolveProjectWorkspaceHref(
   // segments[0] === 'projects', segments[1] === [id]
   const subArea = segments[2] ?? null;
 
-  if (subArea === 'board' || subArea === 'backlog' || subArea === 'member') {
-    if (!target) {
-      return buildAreaSwitchHref(subArea, null, sanitized);
-    }
-    return appendSearchParams(
-      projectScopedHref({ projectKeyOrId: target.key, area: subArea }),
-      sanitized
-    );
-  }
-
-  // `/projects/[id]/work-items` or `/projects/[id]/work-items/[slug]`
-  if (subArea === 'work-items') {
-    if (!target) {
-      return buildAreaSwitchHref('work-items', null, sanitized);
-    }
-    const nextParams = new URLSearchParams(sanitized.toString());
-    nextParams.set('tab', 'work-items');
-    return appendSearchParams(projectDetailHref(target.key), nextParams);
+  if (
+    subArea === 'board' ||
+    subArea === 'backlog' ||
+    subArea === 'member' ||
+    subArea === 'work-items'
+  ) {
+    return buildAreaSwitchHref(subArea, target, sanitized);
   }
 
   // `/projects/[id]/sprints`, `/projects/[id]/sprints/[slug]/summary-report`,
@@ -171,20 +144,18 @@ function resolveProjectWorkspaceHref(
   if (subArea === 'sprints') {
     const isWorkItemDetail = segments[4] === 'work-items';
     if (isWorkItemDetail) {
-      if (!target) {
-        return buildAreaSwitchHref('work-items', null, sanitized);
-      }
-      const nextParams = new URLSearchParams(sanitized.toString());
-      nextParams.set('tab', 'work-items');
-      return appendSearchParams(projectDetailHref(target.key), nextParams);
+      return buildAreaSwitchHref('work-items', target, sanitized);
     }
+    return buildAreaSwitchHref('sprints', target, sanitized);
+  }
 
+  // `/projects/[id]/details` or `/projects/[id]/details/[tab]`
+  if (subArea === 'details') {
     if (!target) {
-      return appendSearchParams('/sprints', sanitized);
+      return '/projects';
     }
-    const nextParams = new URLSearchParams(sanitized.toString());
-    nextParams.set('tab', 'sprints');
-    return appendSearchParams(projectDetailHref(target.key), nextParams);
+    const tab = segments[3] ? parseProjectDetailsTab(segments[3]) : undefined;
+    return appendSearchParams(projectDetailHref(target.key, tab), sanitized);
   }
 
   // `/projects/[id]` hub
@@ -230,11 +201,7 @@ export function resolveProjectSwitchNavigation(options: {
     // Both list routes and `/work-items/[id]` detail routes land on canonical list.
     nextHref = buildAreaSwitchHref('work-items', target, sanitized);
   } else if (pathname === '/sprints' || pathname.startsWith('/sprints/')) {
-    const nextParams = new URLSearchParams(sanitized.toString());
-    if (target) {
-      nextParams.set('project', target.id);
-    }
-    nextHref = appendSearchParams('/sprints', nextParams);
+    nextHref = buildAreaSwitchHref('sprints', target, sanitized);
   } else if (pathname.startsWith('/projects/')) {
     const segments = pathname.split('/').filter(Boolean);
     nextHref = resolveProjectWorkspaceHref(segments, target, sanitized);
@@ -263,13 +230,14 @@ const GLOBAL_NAV_AREA_BUILDERS: Readonly<
   Record<
     string,
     // eslint-disable-next-line no-unused-vars -- builder callback signature
-    (key: string) => string
+    (key: string | null) => string
   >
 > = {
   '/board': (projectKey) => globalBoardHref({ projectKey }),
   '/backlog': (projectKey) => globalBacklogHref({ projectKey }),
   '/work-items': (projectKey) => globalWorkItemsHref({ projectKey }),
   '/member': (projectKey) => globalMemberHref({ projectKey }),
+  '/sprints': (projectKey) => globalSprintsHref({ projectKey }),
 };
 
 /**
@@ -277,29 +245,19 @@ const GLOBAL_NAV_AREA_BUILDERS: Readonly<
  *
  * - Uses effective selection on authorized routes so deep links stay consistent.
  * - Falls back to validated saved preference when on an unauthorized route.
- * - Attaches `?project=all` on workspace routes when All Projects is selected
- *   so legacy client defaults do not restore an old project.
+ * - Routes workspace surfaces directly to `/projects/{KEY|all}/{area}`.
  */
 export function resolveGlobalSidebarNavHref(
   basePath: string,
   selection: GlobalSidebarSelection
 ): string {
-  const projectId = selection.isExplicitRouteUnauthorized
-    ? selection.savedProjectId
-    : selection.activeProjectId;
   const projectKey = selection.isExplicitRouteUnauthorized
     ? selection.savedProjectKey
     : selection.activeProjectKey;
 
   const areaBuilder = GLOBAL_NAV_AREA_BUILDERS[basePath];
   if (areaBuilder) {
-    return projectKey
-      ? areaBuilder(projectKey)
-      : `${basePath}?project=${GLOBAL_PROJECT_ALL}`;
-  }
-
-  if (basePath === '/sprints') {
-    return projectId ? `/sprints?project=${projectId}` : '/sprints';
+    return areaBuilder(projectKey);
   }
 
   return basePath;

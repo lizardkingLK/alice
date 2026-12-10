@@ -874,34 +874,42 @@ export class WorkItemRepository {
     const audit = prismaAuditUpdate(actorId);
     const unlinkFromParent = Boolean(options?.unlinkFromParent);
 
-    const { count } = await prisma.$transaction(async (tx) => {
-      const rootUpdate = await tx.work_items.updateMany({
-        where: {
-          id: rootId,
-          updated_at: prismaLockTimestampRange(expectedUpdatedAt),
-        },
-        data: {
-          record_status: recordStatus,
-          ...(unlinkFromParent ? { parent_id: null } : {}),
-          ...audit,
-        },
-      });
+    const { count } = await prisma.$transaction(
+      async (tx) => {
+        const rootUpdate = await tx.work_items.updateMany({
+          where: {
+            id: rootId,
+            updated_at: prismaLockTimestampRange(expectedUpdatedAt),
+          },
+          data: {
+            record_status: recordStatus,
+            ...(unlinkFromParent ? { parent_id: null } : {}),
+            ...audit,
+          },
+        });
 
-      if (rootUpdate.count > 0) {
-        const childIds = ids.filter((id) => id !== rootId);
-        if (childIds.length > 0) {
-          await tx.work_items.updateMany({
-            where: { id: { in: childIds } },
-            data: {
-              record_status: recordStatus,
-              ...audit,
-            },
-          });
+        if (rootUpdate.count > 0) {
+          const childIds = ids.filter((id) => id !== rootId);
+          if (childIds.length > 0) {
+            await tx.work_items.updateMany({
+              where: { id: { in: childIds } },
+              data: {
+                record_status: recordStatus,
+                ...audit,
+              },
+            });
+          }
         }
-      }
 
-      return rootUpdate;
-    });
+        return rootUpdate;
+      },
+      {
+        // Prisma default timeout (5s) / maxWait (2s) can expire under
+        // adapter-pg load when archiving or restoring a work-item subtree.
+        maxWait: 10_000,
+        timeout: 15_000,
+      }
+    );
 
     return resolveOptimisticPrismaUpdate({
       count,

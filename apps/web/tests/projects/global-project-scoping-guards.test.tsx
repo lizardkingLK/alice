@@ -82,7 +82,7 @@ vi.mock('@/lib/supabase/client', () => ({
 import { resolveGlobalFilterPath } from '@/app/board/_helpers/resolve-global-filter-path';
 import { resolveProjectPathParam } from '@/app/projects/_helpers/resolve-project-path';
 
-describe('Phase 7.1 Audit Remediation', () => {
+describe('Global project scoping, archived projects, and realtime guards', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPathname = '/board/projects/ALPHA';
@@ -121,7 +121,7 @@ describe('Phase 7.1 Audit Remediation', () => {
     act(() => {
       result.current.handleClearFilters();
     });
-    expect(pushMock).toHaveBeenCalledWith('/board/projects/ALPHA');
+    expect(pushMock).toHaveBeenCalledWith('/projects/ALPHA/board');
 
     // Explicit All Projects is preserved on Clear all.
     pushMock.mockClear();
@@ -154,7 +154,7 @@ describe('Phase 7.1 Audit Remediation', () => {
     act(() => {
       allHook.result.current.handleClearFilters();
     });
-    expect(pushMock).toHaveBeenCalledWith('/board?project=all');
+    expect(pushMock).toHaveBeenCalledWith('/projects/all/board');
   });
 
   it('Finding #2: Authorized archived project renders archived state in switcher without false No access, while excluded from active list and cookies', () => {
