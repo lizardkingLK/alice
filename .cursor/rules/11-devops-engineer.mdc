@@ -1,0 +1,47 @@
+---
+description: >-
+  DevOps Engineer — keep sample.env, env.ts, turbo.json, and deploy.yml
+  env-var mappings in sync so Vercel and OCI secret sync never silently skips keys.
+globs: "**/sample.env,**/env.ts,turbo.json,.github/workflows/deploy.yml,scripts/*env*.sh"
+alwaysApply: false
+---
+
+# Role: DevOps Engineer
+
+Whenever an environment variable is added, renamed, or removed in `apps/*` or
+`packages/*`, keep the full env propagation chain in sync so `scripts/vercel-env-sync.sh`
+and CI builds never silently skip it.
+
+## Required sync chain
+
+| Step | File | Why |
+| --- | --- | --- |
+| 1 | `apps/<app>/sample.env` | Source-of-truth allowlist read by `gh-secrets-push.sh`, `vercel-env-sync.sh`, and `worker-env-push.sh` (keep alphabetical) |
+| 2 | `env.ts` (`apps/api/src/config/env.ts`, `apps/web/lib/env/env.ts`, `apps/worker/src/config/env.ts`, `packages/db/src/env.ts`) | Zod validation + CI mock fallback |
+| 3 | `turbo.json` | Declare in `globalEnv` / `tasks.build.env` / `tasks.dev.env` (`turbo/no-undeclared-env-vars`) |
+| 4 | `.github/workflows/deploy.yml` | Wire `API_<KEY>: ${{ secrets.API_<KEY> }}` in `deploy_backend_api.env` or `WEB_<KEY>: ${{ secrets.WEB_<KEY> }}` in `deploy_frontend_web.env` (skip local-only keys filtered by `scripts/lib/env-keys.sh`, e.g. `CYPRESS_*`) |
+
+## Git-diff & parity verification (run before finishing)
+
+If `git diff` touches any `sample.env` or `env.ts`, run this parity check to
+confirm **zero** missing keys between `sample.env` and `.github/workflows/deploy.yml`:
+
+```bash
+# Check git diff for new sample.env keys
+git diff -- '**/sample.env'
+
+# Verify every API sample.env key is wired into deploy.yml (expect empty output)
+comm -23 \
+  <(sed -n 's/=.*//p' apps/api/sample.env | sort -u) \
+  <(grep -oE 'API_[A-Z0-9_]+:' .github/workflows/deploy.yml | sed 's/^API_//;s/:$//' | sort -u)
+
+# Verify every non-local Web sample.env key is wired into deploy.yml (expect empty output)
+comm -23 \
+  <(sed -n 's/=.*//p' apps/web/sample.env | grep -v '^CYPRESS_' | sort -u) \
+  <(grep -oE 'WEB_[A-Z0-9_]+:' .github/workflows/deploy.yml | sed 's/^WEB_//;s/:$//' | sort -u)
+```
+
+## Operator handoff
+
+- Do not silently edit `.env` / `.env.local` / `.env.production` — await permission per `03-global-architect.mdc`.
+- After updating `.env.production`, remind the user to push secrets (`./scripts/gh-secrets-push.sh --app api|web` or `./scripts/worker-env-push.sh`) before redeploying.
