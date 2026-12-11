@@ -29,11 +29,11 @@ mapping to catalog keys.
 
 1. Navigate to **Projects** (`/projects`) and open **+ New Project** / **Add Project**.
 2. Complete **Details**, then open the **Types** step:
-   - Verify defaults are present (Epic, Feature, Story, Task, Issue) with name,
+   - Verify defaults are present (Epic, Feature, Story, Task, Bug) with name,
      icon picker, color picker, description, and drag-to-reorder cards.
    - Clear all types (or remove until empty) and advance:
      - Expect validation: at least one type required.
-3. Keep Epic, Story, Task, Issue; remove or omit Feature (or leave Feature out of
+3. Keep Epic, Story, Task, Bug; remove or omit Feature (or leave Feature out of
    the active set).
 4. Optionally **add** a custom type (e.g. name `Spike`, drag it to an unused
    level). Confirm name/icon/color updates reflect on the card immediately.

@@ -40,9 +40,9 @@ describe('collectWorkItemTypeFilterOptions', () => {
   it('falls back to seed keys when no catalog is available', () => {
     const options = collectWorkItemTypeFilterOptions({ projects: [] });
     expect(options.map((option) => option.value)).toEqual([
+      'Bug',
       'Epic',
       'Feature',
-      'Issue',
       'Story',
       'Task',
     ]);

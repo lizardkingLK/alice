@@ -2,12 +2,13 @@
 
 Project administration registry: list, create, edit, soft delete, restore, and hard delete.
 
-| Document                                                                         | Description                                                                                                                   | Status |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------ |
-| [PROJECT_DETAILS_AND_DYNAMIC_FIELDS.md](./PROJECT_DETAILS_AND_DYNAMIC_FIELDS.md) | Sidebar navigation, banner isolation, JSON Schema dynamic fields, and AI bot                                                  | Living |
-| [JIRA_INTEGRATION.md](./JIRA_INTEGRATION.md)                                     | Manager OAuth (3LO) → persisted Jira link → import                                                                            | Living |
-| [GITHUB_INTEGRATION.md](./GITHUB_INTEGRATION.md)                                 | OAuth App shipped (connect + repo bind + manual PR links); GitHub App → sync → orchestrator → agents **planned** (Phases 0–5) | Living |
-| —                                                                                | See [ARD](../../product/ARD.md) (PROJ-1) and [TRD](../../architecture/TRD.md)                                                 | Living |
+| Document                                                                         | Description                                                                                                                           | Status  |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| [PROJECT_DETAILS_AND_DYNAMIC_FIELDS.md](./PROJECT_DETAILS_AND_DYNAMIC_FIELDS.md) | Sidebar navigation, banner isolation, JSON Schema dynamic fields, and AI bot                                                          | Living  |
+| [JIRA_INTEGRATION.md](./JIRA_INTEGRATION.md)                                     | Manager OAuth (3LO) → persisted Jira link → import                                                                                    | Living  |
+| [GITHUB_INTEGRATION.md](./GITHUB_INTEGRATION.md)                                 | OAuth App shipped (connect + repo bind + manual PR links); GitHub App → sync → orchestrator → agents **planned** (Phases 0–5)         | Living  |
+| [GITHUB_ISSUES_SYNC.md](./GITHUB_ISSUES_SYNC.md)                                 | Default `Bug` work-item seed + two-way GitHub Issues sync (`version_control_issues`) & dedicated Issues tab (**planned**, Phases 1–6) | Planned |
+| —                                                                                | See [ARD](../../product/ARD.md) (PROJ-1) and [TRD](../../architecture/TRD.md)                                                         | Living  |
 
 Quick links:
 

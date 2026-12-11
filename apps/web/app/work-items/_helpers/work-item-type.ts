@@ -7,7 +7,7 @@ import {
 } from '@repo/types';
 import {
   Bookmark,
-  CircleAlert,
+  Bug as BugIcon,
   Layers,
   SquareCheck,
   Trophy,
@@ -19,13 +19,16 @@ type SeedStyleMap = Record<SeedWorkItemTypeKey, string>;
 type SeedIconMap = Record<SeedWorkItemTypeKey, LucideIcon>;
 type SeedColorMap = Record<SeedWorkItemTypeKey, string>;
 
+/** Legacy catalog key still present on older projects until renamed manually. */
+const LEGACY_ISSUE_TYPE_KEY = 'Issue';
+
 export const WORK_ITEM_TYPE_BADGE_STYLES: SeedStyleMap = {
   Epic: 'border-work-item-epic/20 bg-work-item-epic/10 text-work-item-epic',
   Feature:
     'border-work-item-feature/20 bg-work-item-feature/10 text-work-item-feature',
   Story: 'border-work-item-story/20 bg-work-item-story/10 text-work-item-story',
   Task: 'border-work-item-task/20 bg-work-item-task/10 text-work-item-task',
-  Issue: 'border-work-item-issue/20 bg-work-item-issue/10 text-work-item-issue',
+  Bug: 'border-work-item-bug/20 bg-work-item-bug/10 text-work-item-bug',
 };
 
 /** Soft gradient start for the details summary banner (type color mode). */
@@ -34,7 +37,7 @@ export const WORK_ITEM_TYPE_TINT: SeedStyleMap = {
   Feature: 'from-work-item-feature/5',
   Story: 'from-work-item-story/5',
   Task: 'from-work-item-task/5',
-  Issue: 'from-work-item-issue/5',
+  Bug: 'from-work-item-bug/5',
 };
 
 export const WORK_ITEM_TYPE_BORDER: SeedStyleMap = {
@@ -42,7 +45,7 @@ export const WORK_ITEM_TYPE_BORDER: SeedStyleMap = {
   Feature: 'border-work-item-feature/20',
   Story: 'border-work-item-story/20',
   Task: 'border-work-item-task/20',
-  Issue: 'border-work-item-issue/20',
+  Bug: 'border-work-item-bug/20',
 };
 
 export const WORK_ITEM_TYPE_TEXT: SeedStyleMap = {
@@ -50,7 +53,7 @@ export const WORK_ITEM_TYPE_TEXT: SeedStyleMap = {
   Feature: 'text-work-item-feature',
   Story: 'text-work-item-story',
   Task: 'text-work-item-task',
-  Issue: 'text-work-item-issue',
+  Bug: 'text-work-item-bug',
 };
 
 export const WORK_ITEM_TYPE_ICONS: SeedIconMap = {
@@ -58,7 +61,7 @@ export const WORK_ITEM_TYPE_ICONS: SeedIconMap = {
   Feature: Trophy,
   Story: Bookmark,
   Task: SquareCheck,
-  Issue: CircleAlert,
+  Bug: BugIcon,
 };
 
 const FALLBACK_SEED_COLOR = '#64748B';
@@ -75,6 +78,10 @@ const DEFAULT_SEED = WorkItemTypeEnum.Task;
 const HEX_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
 
 function asSeedKey(type: WorkItemType): SeedWorkItemTypeKey {
+  // Existing projects may still use the legacy `Issue` seed key until renamed.
+  if (type === LEGACY_ISSUE_TYPE_KEY) {
+    return WorkItemTypeEnum.Bug;
+  }
   if (type in WORK_ITEM_TYPE_ICONS) {
     return type as SeedWorkItemTypeKey;
   }

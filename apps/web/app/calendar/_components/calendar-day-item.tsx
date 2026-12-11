@@ -62,7 +62,7 @@ export function CalendarDayItem({
   onOpen,
 }: Readonly<CalendarDayItemProps>) {
   const { isUserOnline } = useRealtime();
-  const isIssue = item.type === WorkItemTypeEnum.Issue;
+  const isIssue = item.type === WorkItemTypeEnum.Bug || item.type === 'Issue';
   const isStory = item.type === WorkItemTypeEnum.Story;
 
   if (compact) {

@@ -234,7 +234,7 @@ from `apps/api/sample.env` and `apps/api` `env.ts`. OAuth start/callback return
 **Still open in Phase 5:**
 
 - Expand App permissions for checks / PR comments as workflows need.
-- Optional GitHub Issues policy (link vs import).
+- Two-way GitHub Issues sync & dedicated Issues tab: see [GITHUB_ISSUES_SYNC.md](./GITHUB_ISSUES_SYNC.md).
 
 ### Phase 6 — Worker host (ops last)
 

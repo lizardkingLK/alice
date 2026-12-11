@@ -1132,7 +1132,7 @@ describe('ChatService batch_import_work_items', () => {
       {
         temporaryIdentifier: 'item-bug-1',
         title: 'Fix Profile Bug',
-        type: WorkItemTypeEnum.Issue,
+        type: WorkItemTypeEnum.Bug,
         children: [
           {
             temporaryIdentifier: 'item-task-1',
@@ -1165,7 +1165,7 @@ describe('ChatService batch_import_work_items', () => {
       error?: string;
     };
     expect(result.error).toBeDefined();
-    expect(result.error).toContain('Parent of type Issue cannot have subtasks');
+    expect(result.error).toContain('Parent of type Bug cannot have subtasks');
     expect(result.error).toContain('no work items were created');
     expect(createWorkItemMock).not.toHaveBeenCalled();
     expect(toolActionsPerformed).toHaveLength(0);
@@ -1200,7 +1200,7 @@ describe('ChatService batch_import_work_items', () => {
       {
         temporaryIdentifier: 'bug-1',
         title: 'Fix Login Crash',
-        type: WorkItemTypeEnum.Issue,
+        type: WorkItemTypeEnum.Bug,
         children: [
           {
             temporaryIdentifier: 'task-1',
@@ -1239,7 +1239,7 @@ describe('ChatService batch_import_work_items', () => {
     expect(result.skippedCount).toBe(1);
     expect(result.skippedItems[0]?.title).toBe('Subtask under bug');
     expect(result.skippedItems[0]?.reason).toContain(
-      'Parent of type Issue cannot have subtasks'
+      'Parent of type Bug cannot have subtasks'
     );
     expect(toolActionsPerformed).toHaveLength(2);
     expect(

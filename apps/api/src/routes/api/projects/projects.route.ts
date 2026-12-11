@@ -484,7 +484,7 @@ export function createProjectsRouter(deps: ProjectsRouterDeps) {
   }): Promise<number> {
     const typeMappings = params.config?.typeMappings || {};
     const fallbackKey = mapToProjectWorkItemTypeKey(
-      WorkItemTypeEnum.Issue,
+      WorkItemTypeEnum.Bug,
       params.typeDefs
     );
 
@@ -508,7 +508,7 @@ export function createProjectsRouter(deps: ProjectsRouterDeps) {
       );
       if (mapping?.action === JiraImportActionEnum.Drop) {
         resolvedType = mapToProjectWorkItemTypeKey(
-          mapping.targetType ?? WorkItemTypeEnum.Issue,
+          mapping.targetType ?? WorkItemTypeEnum.Bug,
           params.typeDefs,
           fallbackKey
         );

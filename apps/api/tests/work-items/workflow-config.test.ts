@@ -253,7 +253,7 @@ describe('resolveWorkflowConfig', () => {
     const seeded = createSeededDefaultWorkflowConfig();
     const merged = {
       ...seeded,
-      work_item_types: ['Epic', 'Story', 'Task', 'Issue'],
+      work_item_types: ['Epic', 'Story', 'Task', 'Bug'],
     };
     const resolved = resolveWorkflowConfig(merged);
     expect(resolved.usedFallback).toBe(false);

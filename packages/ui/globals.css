@@ -36,7 +36,9 @@
   /* Story = indigo-blue; Task = emerald — keep them far apart on the hue wheel. */
   --work-item-type-story: oklch(0.5 0.14 255);
   --work-item-type-task: oklch(0.48 0.13 145);
-  --work-item-type-issue: oklch(0.62 0.14 45);
+  --work-item-type-bug: oklch(0.62 0.14 45);
+  /* Legacy alias for projects that still use the Issue seed key. */
+  --work-item-type-issue: var(--work-item-type-bug);
   --work-item-type-feature: oklch(0.55 0.12 310);
 }
 
@@ -72,7 +74,9 @@
   /* Story = indigo-blue; Task = emerald — keep them far apart on the hue wheel. */
   --work-item-type-story: oklch(0.68 0.14 255);
   --work-item-type-task: oklch(0.68 0.13 145);
-  --work-item-type-issue: oklch(0.7 0.12 45);
+  --work-item-type-bug: oklch(0.7 0.12 45);
+  /* Legacy alias for projects that still use the Issue seed key. */
+  --work-item-type-issue: var(--work-item-type-bug);
   --work-item-type-feature: oklch(0.65 0.12 310);
 }
 
@@ -99,6 +103,7 @@
   --color-work-item-feature: var(--work-item-type-feature);
   --color-work-item-story: var(--work-item-type-story);
   --color-work-item-task: var(--work-item-type-task);
+  --color-work-item-bug: var(--work-item-type-bug);
   --color-work-item-issue: var(--work-item-type-issue);
   --color-work-item-feature: var(--work-item-type-feature);
   --radius-lg: var(--radius);

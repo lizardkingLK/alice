@@ -53,7 +53,7 @@ const mockProject: Project = {
       'Epic',
       'Story',
       'Task',
-      'Issue',
+      'Bug',
     ]),
   } as unknown as Project['workflow_config'],
   jira_connection_id: 'conn-1',
@@ -82,7 +82,7 @@ describe('ProjectSettingsTab Component', () => {
     expect(screen.getByDisplayValue('Epic')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Story')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Task')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('Issue')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Bug')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Add type/i })
     ).toBeInTheDocument();
@@ -139,7 +139,7 @@ describe('ProjectSettingsTab Component', () => {
       'Epic',
       'Story',
       'Task',
-      'Issue',
+      'Bug',
     ]);
     vi.mocked(updateProject).mockResolvedValue({
       ...mockProject,
@@ -198,7 +198,7 @@ describe('WorkItemForm Type Scoping', () => {
       ...mockProject,
       id: 'proj-single',
       workflow_config: {
-        work_item_types: buildDefaultProjectTypeDefs(['Issue']),
+        work_item_types: buildDefaultProjectTypeDefs(['Bug']),
       } as unknown as Project['workflow_config'],
     };
 
@@ -211,7 +211,7 @@ describe('WorkItemForm Type Scoping', () => {
       />
     );
 
-    expect(screen.getAllByText('Issue').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bug').length).toBeGreaterThan(0);
   });
 });
 
@@ -264,15 +264,10 @@ describe('JiraImportDialog Component', () => {
 
 describe('resolveProjectHierarchy with catalog defs', () => {
   it('derives parent-child from levels', () => {
-    const defs = buildDefaultProjectTypeDefs([
-      'Epic',
-      'Story',
-      'Task',
-      'Issue',
-    ]);
+    const defs = buildDefaultProjectTypeDefs(['Epic', 'Story', 'Task', 'Bug']);
     const { parentToChild } = resolveProjectHierarchy(null, null, defs);
     expect(parentToChild.Epic).toBe('Story');
     expect(parentToChild.Story).toBe('Task');
-    expect(parentToChild.Task).toBe('Issue');
+    expect(parentToChild.Task).toBe('Bug');
   });
 });
