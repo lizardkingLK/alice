@@ -358,9 +358,11 @@ function createGithubConfig() {
   };
 }
 
-function createIssuesConfig() {
+function createIssuesConfig(
+  githubService: Pick<GithubService, 'getValidAccessToken'>
+) {
   const issuesRepository = new IssuesRepository(supabase);
-  const issuesService = new IssuesService(issuesRepository);
+  const issuesService = new IssuesService(issuesRepository, githubService);
   const router = createIssuesRouter({ issuesService });
 
   return {
@@ -589,7 +591,7 @@ export const notifications = createNotificationsConfig(
 );
 export const activities = createActivitiesConfig();
 export const github = createGithubConfig();
-export const issues = createIssuesConfig();
+export const issues = createIssuesConfig(github.githubService);
 export const figma = createFigmaConfig(sharedProjectsRepository);
 export const workItems = createWorkItemsConfig(
   notifications.notificationsService,

@@ -1,11 +1,19 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
-import { listIssuesQuerySchema } from '@repo/types';
+import {
+  listIssuesQuerySchema,
+  syncProjectIssuesBodySchema,
+} from '@repo/types';
 import {
   requireApiAuth,
   type AuthenticatedRequest,
 } from '../../../middlewares/auth';
-import { IssueAccessError, IssueNotFoundError } from './issues.errors';
+import { UserRoleDeniedError } from '../../../lib/auth-helpers';
+import {
+  IssueAccessError,
+  IssueGithubNotConfiguredError,
+  IssueNotFoundError,
+} from './issues.errors';
 import type { IssuesService } from './issues.service';
 
 function firstQueryValue(value: unknown): string | undefined {
@@ -31,12 +39,19 @@ function listIssuesQueryFromRequest(query: Record<string, unknown>) {
 }
 
 function sendIssueError(res: Response, error: unknown, fallback: string): void {
-  if (error instanceof IssueAccessError) {
+  if (
+    error instanceof IssueAccessError ||
+    error instanceof UserRoleDeniedError
+  ) {
     res.status(403).json({ data: null, error: error.message });
     return;
   }
   if (error instanceof IssueNotFoundError) {
     res.status(404).json({ data: null, error: error.message });
+    return;
+  }
+  if (error instanceof IssueGithubNotConfiguredError) {
+    res.status(400).json({ data: null, error: error.message });
     return;
   }
   const message = error instanceof Error ? error.message : fallback;
@@ -70,6 +85,27 @@ export function createIssuesRouter(deps: IssuesRouterDeps) {
         res.json(result);
       } catch (error) {
         sendIssueError(res, error, 'Failed to list issues');
+      }
+    }
+  );
+
+  issuesRouter.post(
+    '/sync',
+    requireApiAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = syncProjectIssuesBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) });
+      }
+
+      try {
+        const result = await issuesService.syncProjectIssuesFromGithub(
+          req.userId!,
+          parsed.data.projectId
+        );
+        res.json({ data: result });
+      } catch (error) {
+        sendIssueError(res, error, 'Failed to sync GitHub issues');
       }
     }
   );

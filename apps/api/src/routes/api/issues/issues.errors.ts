@@ -11,3 +11,12 @@ export class IssueNotFoundError extends Error {
     this.name = 'IssueNotFoundError';
   }
 }
+
+export class IssueGithubNotConfiguredError extends Error {
+  constructor(
+    message = 'This project has no GitHub App connection or repository bound.'
+  ) {
+    super(message);
+    this.name = 'IssueGithubNotConfiguredError';
+  }
+}

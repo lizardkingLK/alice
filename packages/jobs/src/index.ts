@@ -35,7 +35,17 @@ export {
 export { enqueueGithubSyncPullRequest } from './enqueue-github-sync-pull-request.js';
 export { enqueueGithubSyncPush } from './enqueue-github-sync-push.js';
 export { enqueueGithubSyncBranch } from './enqueue-github-sync-branch.js';
+export { enqueueGithubSyncIssue } from './enqueue-github-sync-issue.js';
 export { enqueueWorkflowRun } from './enqueue-workflow-run.js';
+export {
+  githubIssueAssigneeSchema,
+  githubIssueLabelSchema,
+  githubIssueStateSchema,
+  githubSyncIssueJobId,
+  githubSyncIssuePayloadSchema,
+  isStaleGithubIssueUpdate,
+  type GithubSyncIssuePayload,
+} from './payloads/github-sync-issue.js';
 export {
   workflowRunJobId,
   workflowRunPayloadSchema,

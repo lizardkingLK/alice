@@ -1,12 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { listAccessibleProjectIdsMock, findManyMock, countMock, findFirstMock } =
-  vi.hoisted(() => ({
-    listAccessibleProjectIdsMock: vi.fn(),
-    findManyMock: vi.fn(),
-    countMock: vi.fn(),
-    findFirstMock: vi.fn(),
-  }));
+const {
+  listAccessibleProjectIdsMock,
+  findManyMock,
+  countMock,
+  findFirstMock,
+  findUniqueMock,
+  upsertMock,
+} = vi.hoisted(() => ({
+  listAccessibleProjectIdsMock: vi.fn(),
+  findManyMock: vi.fn(),
+  countMock: vi.fn(),
+  findFirstMock: vi.fn(),
+  findUniqueMock: vi.fn(),
+  upsertMock: vi.fn(),
+}));
 
 vi.mock('../../src/lib/project-access', () => ({
   listAccessibleProjectIds: listAccessibleProjectIdsMock,
@@ -18,6 +26,8 @@ vi.mock('../../src/lib/prisma', () => ({
       findMany: findManyMock,
       count: countMock,
       findFirst: findFirstMock,
+      findUnique: findUniqueMock,
+      upsert: upsertMock,
     },
   },
 }));
@@ -37,6 +47,8 @@ describe('IssuesRepository', () => {
     findManyMock.mockResolvedValue([]);
     countMock.mockResolvedValue(0);
     findFirstMock.mockResolvedValue(null);
+    findUniqueMock.mockResolvedValue(null);
+    upsertMock.mockResolvedValue({ id: ISSUE_ID });
   });
 
   it('returns empty pages when the actor has no accessible projects', async () => {
@@ -102,5 +114,47 @@ describe('IssuesRepository', () => {
   it('delegates accessible project listing', async () => {
     await repository.listAccessibleProjectIds(ACTOR_ID);
     expect(listAccessibleProjectIdsMock).toHaveBeenCalledWith({}, ACTOR_ID);
+  });
+
+  it('upserts from GitHub and skips stale updates', async () => {
+    const input = {
+      projectId: PROJECT_ID,
+      repoOwner: 'acme',
+      repoName: 'app',
+      issueNumber: 12,
+      externalId: '501',
+      title: 'Login broken',
+      body: 'Steps',
+      state: 'open' as const,
+      stateReason: null,
+      labels: [{ name: 'bug' }],
+      assignees: [{ login: 'octocat' }],
+      authorLogin: 'octocat',
+      htmlUrl: 'https://github.com/acme/app/issues/12',
+      githubCreatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      githubUpdatedAt: new Date('2026-01-02T00:00:00.000Z'),
+    };
+
+    const created = await repository.upsertFromGithub(input);
+    expect(created).toEqual({
+      id: ISSUE_ID,
+      created: true,
+      skippedStale: false,
+    });
+    expect(upsertMock).toHaveBeenCalled();
+
+    findUniqueMock.mockResolvedValue({
+      id: ISSUE_ID,
+      github_updated_at: new Date('2026-01-03T00:00:00.000Z'),
+    });
+    upsertMock.mockClear();
+
+    const stale = await repository.upsertFromGithub(input);
+    expect(stale).toEqual({
+      id: ISSUE_ID,
+      created: false,
+      skippedStale: true,
+    });
+    expect(upsertMock).not.toHaveBeenCalled();
   });
 });

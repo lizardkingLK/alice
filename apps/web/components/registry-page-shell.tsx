@@ -33,6 +33,10 @@ export const REGISTRY_PAGES = {
     description: 'Plan and track team sprints.',
     skeleton: { columnCount: 5, rowCount: 6, showTabs: true },
   },
+  issues: {
+    description: 'Browse GitHub issues synced from project-bound repositories.',
+    skeleton: { columnCount: 6, rowCount: 8, showTabs: true },
+  },
   manager: {
     description: 'Manage teams workload and engineering resources.',
     skeleton: { columnCount: 6, rowCount: 8, showTabs: true },

@@ -61,8 +61,8 @@ flowchart LR
 | ----- | ---------------------------------------------------------------------------------------------------- | ---------- | ---------- |
 | **1** | Default work-item seed `Issue` → `Bug` for new projects                                              | —          | **Landed** |
 | **2** | `version_control_issues` Prisma schema, migration, `@repo/types` DTOs, read API                      | —          | **Landed** |
-| **3** | Inbound webhook sync (`github.sync.issue`) + initial repo backfill                                   | Phase 2    | Planned    |
-| **4** | Dedicated **Issues** tab in `apps/web` (list, filter, detail, manual sync)                           | Phases 2–3 | Planned    |
+| **3** | Inbound webhook sync (`github.sync.issue`) + initial repo backfill                                   | Phase 2    | **Landed** |
+| **4** | Dedicated **Issues** tab in `apps/web` (list, filter, detail, manual sync)                           | Phases 2–3 | **Landed** |
 | **5** | Outbound writes (Alice → GitHub create/edit/open/close) + echo/loop protection + UI actions          | Phases 3–4 | Planned    |
 | **6** | GitHub App configuration (`Issues: Read & write` + `issues` webhook event) & end-to-end verification | Phases 1–5 | Planned    |
 
@@ -156,7 +156,10 @@ Constraints & indexes:
 
 ---
 
-### Phase 3 — Inbound webhook sync & initial backfill (GitHub → Alice)
+### Phase 3 — Inbound webhook sync & initial backfill (GitHub → Alice) ✅
+
+**Status:** Landed (code path ready; live GitHub App still needs **Issues**
+permission + `issues` webhook subscription in Phase 6).
 
 **Goal:** Automatically and idempotently ingest GitHub `issues` events for any
 project whose GitHub connection and repo are preconfigured, plus backfill
@@ -192,10 +195,9 @@ issue_number)`.
 Webhooks only deliver events after subscription. To populate existing issues for
 a preconfigured repo:
 
-- Add `POST /api/projects/:id/github/issues/sync` (manager+, or triggered
-  automatically on repo bind) that fetches paginated
-  `GET /repos/{owner}/{repo}/issues?state=all&per_page=100` using
-  `createInstallationAccessToken(installationId)`.
+- Add `POST /api/issues/sync` with `{ projectId }` (manager+) that fetches
+  paginated `GET /repos/{owner}/{repo}/issues?state=all&per_page=100` using
+  the project's GitHub App installation token.
 - **Important GitHub API quirk:** Exclude items that contain a `pull_request`
   property (GitHub's `/issues` endpoint returns both issues and PRs).
 - Upsert each issue through the same idempotent upsert helper and respect
@@ -203,7 +205,10 @@ a preconfigured repo:
 
 ---
 
-### Phase 4 — Dedicated Issues tab in `apps/web`
+### Phase 4 — Dedicated Issues tab in `apps/web` ✅
+
+**Status:** Landed (read-only list/detail + manager Sync; live GitHub App Issues
+permission still Phase 6).
 
 **Goal:** Expose GitHub-synced issues in their own dashboard/workspace surface,
 visually and structurally distinct from Work Items.

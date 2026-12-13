@@ -363,6 +363,8 @@ export {
   issueListSelect,
   issueProjectSelect,
   listIssuesQuerySchema,
+  syncProjectIssuesBodySchema,
+  syncProjectIssuesResultSchema,
   type IssueAssignee,
   type IssueDetailRow,
   type IssueLabel,
@@ -370,6 +372,8 @@ export {
   type IssueState,
   type IssueSyncStatus,
   type ListIssuesQuery,
+  type SyncProjectIssuesBody,
+  type SyncProjectIssuesResult,
 } from './issues.js';
 
 export {

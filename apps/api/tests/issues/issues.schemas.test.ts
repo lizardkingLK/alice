@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { listIssuesQuerySchema } from '@repo/types';
+import {
+  listIssuesQuerySchema,
+  syncProjectIssuesBodySchema,
+  syncProjectIssuesResultSchema,
+} from '@repo/types';
 
 describe('listIssuesQuerySchema', () => {
   it('applies defaults and accepts filters', () => {
@@ -41,5 +45,26 @@ describe('listIssuesQuerySchema', () => {
     expect(parsed.search).toBeUndefined();
     expect(parsed.label).toBeUndefined();
     expect(parsed.assignee).toBeUndefined();
+  });
+});
+
+describe('syncProjectIssues schemas', () => {
+  it('accepts a projectId body', () => {
+    const parsed = syncProjectIssuesBodySchema.parse({
+      projectId: '22222222-2222-4222-8222-222222222222',
+    });
+    expect(parsed.projectId).toBe('22222222-2222-4222-8222-222222222222');
+  });
+
+  it('parses a sync result payload', () => {
+    const parsed = syncProjectIssuesResultSchema.parse({
+      projectId: '22222222-2222-4222-8222-222222222222',
+      repo: 'acme/app',
+      fetched: 2,
+      upserted: 1,
+      skippedStale: 0,
+      skippedPullRequests: 1,
+    });
+    expect(parsed.upserted).toBe(1);
   });
 });

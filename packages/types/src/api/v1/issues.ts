@@ -95,3 +95,22 @@ export const listIssuesQuerySchema = z
   }));
 
 export type ListIssuesQuery = z.infer<typeof listIssuesQuerySchema>;
+
+export const syncProjectIssuesBodySchema = z.object({
+  projectId: z.uuid(),
+});
+
+export type SyncProjectIssuesBody = z.infer<typeof syncProjectIssuesBodySchema>;
+
+export const syncProjectIssuesResultSchema = z.object({
+  projectId: z.uuid(),
+  repo: z.string().min(1),
+  fetched: z.number().int().nonnegative(),
+  upserted: z.number().int().nonnegative(),
+  skippedStale: z.number().int().nonnegative(),
+  skippedPullRequests: z.number().int().nonnegative(),
+});
+
+export type SyncProjectIssuesResult = z.infer<
+  typeof syncProjectIssuesResultSchema
+>;

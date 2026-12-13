@@ -1,4 +1,5 @@
 import {
+  githubRepoFromVcExternal,
   issueDetailSelect,
   issueListSelect,
   paginationMeta,
@@ -7,10 +8,43 @@ import {
   type IssueListRow,
   type ListIssuesQuery,
 } from '@repo/types';
+import { isStaleGithubIssueUpdate } from '@repo/jobs';
 import { Prisma } from '@repo/types/prisma';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { listAccessibleProjectIds } from '../../../lib/project-access';
 import { prisma } from '../../../lib/prisma';
+
+export type ProjectGithubBinding = {
+  projectId: string;
+  connectionId: string;
+  repoOwner: string;
+  repoName: string;
+  repo: string;
+};
+
+export type GithubIssueUpsertInput = {
+  projectId: string;
+  repoOwner: string;
+  repoName: string;
+  issueNumber: number;
+  externalId: string | null;
+  title: string;
+  body: string | null;
+  state: 'open' | 'closed';
+  stateReason: string | null;
+  labels: Array<{ name: string; color?: string; description?: string }>;
+  assignees: Array<{ login: string; avatarUrl?: string }>;
+  authorLogin: string | null;
+  htmlUrl: string;
+  githubCreatedAt: Date | null;
+  githubUpdatedAt: Date | null;
+};
+
+export type GithubIssueUpsertResult = {
+  id: string;
+  created: boolean;
+  skippedStale: boolean;
+};
 
 export type ListIssuesPaginatedResult = {
   data: IssueListRow[];
@@ -120,5 +154,123 @@ export class IssuesRepository {
       },
       select: issueDetailSelect,
     });
+  }
+
+  async findProjectGithubBinding(
+    projectId: string
+  ): Promise<ProjectGithubBinding | null> {
+    const project = await prisma.projects.findFirst({
+      where: { id: projectId, deleted_at: null },
+      select: {
+        id: true,
+        vc_connection_id: true,
+        vc_external: true,
+      },
+    });
+
+    if (!project?.vc_connection_id) {
+      return null;
+    }
+
+    const repo = githubRepoFromVcExternal(project.vc_external);
+    if (!repo?.includes('/')) {
+      return null;
+    }
+
+    const [repoOwner, repoName] = repo.split('/');
+    if (!repoOwner || !repoName) {
+      return null;
+    }
+
+    return {
+      projectId: project.id,
+      connectionId: project.vc_connection_id,
+      repoOwner,
+      repoName,
+      repo,
+    };
+  }
+
+  async upsertFromGithub(
+    input: GithubIssueUpsertInput
+  ): Promise<GithubIssueUpsertResult> {
+    const uniqueWhere = {
+      project_id_vendor_repo_owner_repo_name_issue_number: {
+        project_id: input.projectId,
+        vendor: 'github' as const,
+        repo_owner: input.repoOwner,
+        repo_name: input.repoName,
+        issue_number: input.issueNumber,
+      },
+    };
+
+    const existing = await prisma.version_control_issues.findUnique({
+      where: uniqueWhere,
+      select: { id: true, github_updated_at: true },
+    });
+
+    if (
+      existing &&
+      isStaleGithubIssueUpdate({
+        existingUpdatedAt: existing.github_updated_at,
+        incomingUpdatedAt: input.githubUpdatedAt,
+      })
+    ) {
+      return {
+        id: existing.id,
+        created: false,
+        skippedStale: true,
+      };
+    }
+
+    const now = new Date();
+    const row = await prisma.version_control_issues.upsert({
+      where: uniqueWhere,
+      create: {
+        project_id: input.projectId,
+        vendor: 'github',
+        repo_owner: input.repoOwner,
+        repo_name: input.repoName,
+        issue_number: input.issueNumber,
+        external_id: input.externalId,
+        title: input.title,
+        body: input.body,
+        state: input.state,
+        state_reason: input.stateReason,
+        labels: input.labels,
+        assignees: input.assignees,
+        author_login: input.authorLogin,
+        html_url: input.htmlUrl,
+        github_created_at: input.githubCreatedAt,
+        github_updated_at: input.githubUpdatedAt,
+        last_synced_at: now,
+        sync_status: 'synced',
+        sync_error: null,
+      },
+      update: {
+        external_id: input.externalId,
+        title: input.title,
+        body: input.body,
+        state: input.state,
+        state_reason: input.stateReason,
+        labels: input.labels,
+        assignees: input.assignees,
+        author_login: input.authorLogin,
+        html_url: input.htmlUrl,
+        github_created_at: input.githubCreatedAt ?? undefined,
+        github_updated_at: input.githubUpdatedAt,
+        last_synced_at: now,
+        sync_status: 'synced',
+        sync_error: null,
+        updated_at: now,
+      },
+      select: { id: true },
+    });
+
+    return {
+      id: row.id,
+      created: existing == null,
+      skippedStale: false,
+    };
   }
 }

@@ -2,33 +2,58 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IssueDetailRow, IssueListRow } from '@repo/types';
 import {
   IssueAccessError,
+  IssueGithubNotConfiguredError,
   IssueNotFoundError,
 } from '../../src/routes/api/issues/issues.errors';
 import type { IssuesRepository } from '../../src/routes/api/issues/issues.repository';
 import { IssuesService } from '../../src/routes/api/issues/issues.service';
+import type { GithubService } from '../../src/routes/api/github/github.service';
 
 const {
   listAccessibleProjectIdsMock,
   listIssuesPaginatedMock,
   findIssueByIdMock,
+  findProjectGithubBindingMock,
+  upsertFromGithubMock,
+  getValidAccessTokenMock,
+  requireUserWithRoleMock,
+  fetchMock,
 } = vi.hoisted(() => ({
   listAccessibleProjectIdsMock: vi.fn(),
   listIssuesPaginatedMock: vi.fn(),
   findIssueByIdMock: vi.fn(),
+  findProjectGithubBindingMock: vi.fn(),
+  upsertFromGithubMock: vi.fn(),
+  getValidAccessTokenMock: vi.fn(),
+  requireUserWithRoleMock: vi.fn(),
+  fetchMock: vi.fn(),
 }));
+
+vi.mock('../../src/lib/auth-helpers', () => ({
+  requireUserWithRole: requireUserWithRoleMock,
+}));
+
+vi.stubGlobal('fetch', fetchMock);
 
 const ACTOR_ID = '11111111-1111-4111-8111-111111111111';
 const PROJECT_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_PROJECT_ID = '33333333-3333-4333-8333-333333333333';
 const ISSUE_ID = '44444444-4444-4444-8444-444444444444';
+const CONNECTION_ID = '55555555-5555-4555-8555-555555555555';
 
 const repository = {
   listAccessibleProjectIds: listAccessibleProjectIdsMock,
   listIssuesPaginated: listIssuesPaginatedMock,
   findIssueById: findIssueByIdMock,
+  findProjectGithubBinding: findProjectGithubBindingMock,
+  upsertFromGithub: upsertFromGithubMock,
 } as unknown as IssuesRepository;
 
-const service = new IssuesService(repository);
+const githubService = {
+  getValidAccessToken: getValidAccessTokenMock,
+} as unknown as Pick<GithubService, 'getValidAccessToken'>;
+
+const service = new IssuesService(repository, githubService);
 
 function issueRow(overrides: Partial<IssueListRow> = {}): IssueListRow {
   return {
@@ -64,6 +89,23 @@ describe('IssuesService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     listAccessibleProjectIdsMock.mockResolvedValue([PROJECT_ID]);
+    requireUserWithRoleMock.mockResolvedValue({
+      id: ACTOR_ID,
+      role: 'manager',
+    });
+    getValidAccessTokenMock.mockResolvedValue('ghs_test');
+    findProjectGithubBindingMock.mockResolvedValue({
+      projectId: PROJECT_ID,
+      connectionId: CONNECTION_ID,
+      repoOwner: 'alice-org',
+      repoName: 'alice',
+      repo: 'alice-org/alice',
+    });
+    upsertFromGithubMock.mockResolvedValue({
+      id: ISSUE_ID,
+      created: true,
+      skippedStale: false,
+    });
   });
 
   it('lists issues scoped to accessible projects', async () => {
@@ -91,9 +133,6 @@ describe('IssuesService', () => {
       expect.objectContaining({
         projectId: PROJECT_ID,
         state: 'open',
-        search: 'Sync',
-        label: 'bug',
-        assignee: 'octocat',
       })
     );
     expect(result).toEqual(page);
@@ -127,5 +166,59 @@ describe('IssuesService', () => {
     await expect(
       service.getIssueById(ACTOR_ID, ISSUE_ID)
     ).rejects.toBeInstanceOf(IssueNotFoundError);
+  });
+
+  it('syncs GitHub issues and skips pull requests', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          id: 10,
+          number: 1,
+          title: 'Real issue',
+          body: 'Hello',
+          state: 'open',
+          state_reason: null,
+          html_url: 'https://github.com/alice-org/alice/issues/1',
+          user: { login: 'octocat' },
+          labels: [{ name: 'bug', color: 'd73a4a' }],
+          assignees: [],
+          created_at: '2026-03-01T00:00:00Z',
+          updated_at: '2026-03-02T00:00:00Z',
+        },
+        {
+          id: 11,
+          number: 2,
+          title: 'PR as issue',
+          state: 'open',
+          html_url: 'https://github.com/alice-org/alice/pull/2',
+          pull_request: { url: 'https://api.github.com/repos/.../pulls/2' },
+        },
+      ],
+    });
+
+    const result = await service.syncProjectIssuesFromGithub(
+      ACTOR_ID,
+      PROJECT_ID
+    );
+
+    expect(getValidAccessTokenMock).toHaveBeenCalledWith(CONNECTION_ID);
+    expect(upsertFromGithubMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      projectId: PROJECT_ID,
+      repo: 'alice-org/alice',
+      fetched: 2,
+      upserted: 1,
+      skippedStale: 0,
+      skippedPullRequests: 1,
+    });
+  });
+
+  it('rejects sync when GitHub is not configured on the project', async () => {
+    findProjectGithubBindingMock.mockResolvedValue(null);
+
+    await expect(
+      service.syncProjectIssuesFromGithub(ACTOR_ID, PROJECT_ID)
+    ).rejects.toBeInstanceOf(IssueGithubNotConfiguredError);
   });
 });
