@@ -94,7 +94,20 @@ export const listIssuesQuerySchema = z
     assignee: query.assignee,
   }));
 
-export type ListIssuesQuery = z.infer<typeof listIssuesQuerySchema>;
+/**
+ * Explicit optional filters — `z.infer` of the transform above would make
+ * every filter key required as `T | undefined`, which forces call sites to
+ * pass `undefined` for unused filters.
+ */
+export type ListIssuesQuery = {
+  page: number;
+  limit: number;
+  projectId?: string;
+  state?: IssueState;
+  search?: string;
+  label?: string;
+  assignee?: string;
+};
 
 export const syncProjectIssuesBodySchema = z.object({
   projectId: z.uuid(),
