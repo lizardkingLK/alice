@@ -1,4 +1,3 @@
-import type { IssueState } from '@repo/types';
 import { apiFetch } from '@/lib/api/api-fetch.reads.use.server';
 import { asIso } from '@/lib/api/wire-date';
 import type {
@@ -6,6 +5,14 @@ import type {
   ListIssuesFilters,
   PaginatedIssues,
 } from '@/app/issues/_types/issues.types';
+
+function asNullableString(value: unknown): string | null {
+  return typeof value === 'string' ? value : null;
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
 
 function asNullableIso(value: unknown): string | null {
   if (value == null || value === '') {
@@ -71,35 +78,34 @@ export function mapIssueApiRow(row: Record<string, unknown>): IssueListItem {
     : [];
 
   return {
-    id: String(row.id),
-    project_id: String(row.project_id),
-    work_item_id: row.work_item_id == null ? null : String(row.work_item_id),
-    vendor: typeof row.vendor === 'string' ? row.vendor : 'github',
-    repo_owner: String(row.repo_owner ?? ''),
-    repo_name: String(row.repo_name ?? ''),
+    id: asString(row.id),
+    project_id: asString(row.project_id),
+    work_item_id: asNullableString(row.work_item_id),
+    vendor: asString(row.vendor, 'github'),
+    repo_owner: asString(row.repo_owner),
+    repo_name: asString(row.repo_name),
     issue_number: typeof row.issue_number === 'number' ? row.issue_number : 0,
-    external_id: row.external_id == null ? null : String(row.external_id),
-    title: String(row.title ?? ''),
-    body: row.body == null ? null : String(row.body),
+    external_id: asNullableString(row.external_id),
+    title: asString(row.title),
+    body: asNullableString(row.body),
     state: row.state === 'closed' ? 'closed' : 'open',
-    state_reason: row.state_reason == null ? null : String(row.state_reason),
+    state_reason: asNullableString(row.state_reason),
     labels,
     assignees,
-    author_login: row.author_login == null ? null : String(row.author_login),
-    html_url: String(row.html_url ?? ''),
+    author_login: asNullableString(row.author_login),
+    html_url: asString(row.html_url),
     github_created_at: asNullableIso(row.github_created_at),
     github_updated_at: asNullableIso(row.github_updated_at),
     last_synced_at: asNullableIso(row.last_synced_at),
-    sync_status:
-      typeof row.sync_status === 'string' ? row.sync_status : 'synced',
-    sync_error: row.sync_error == null ? null : String(row.sync_error),
+    sync_status: asString(row.sync_status, 'synced'),
+    sync_error: asNullableString(row.sync_error),
     created_at: asIso(row.created_at),
     updated_at: asIso(row.updated_at),
     project: project
       ? {
-          id: String(project.id ?? ''),
-          name: String(project.name ?? ''),
-          key: String(project.key ?? ''),
+          id: asString(project.id),
+          name: asString(project.name),
+          key: asString(project.key),
         }
       : null,
   };
@@ -183,5 +189,3 @@ export async function getIssueByIdFromApi(
     return null;
   }
 }
-
-export type { IssueState };

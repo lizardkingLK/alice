@@ -3,11 +3,10 @@ import type {
   IssueLabel,
   IssueState,
   IssueSyncStatus,
-  SyncProjectIssuesResult,
 } from '@repo/types';
 
 export type { IssueAssignee, IssueLabel, IssueState, IssueSyncStatus };
-export type { SyncProjectIssuesResult };
+export type { SyncProjectIssuesResult } from '@repo/types';
 
 export type IssueProjectSummary = {
   readonly id: string;

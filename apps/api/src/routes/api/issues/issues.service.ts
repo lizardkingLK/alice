@@ -192,6 +192,8 @@ export class IssuesService {
     batch: GithubApiIssue[],
     counters: SyncCounters
   ): Promise<void> {
+    const toUpsert: GithubIssueUpsertInput[] = [];
+
     for (const issue of batch) {
       counters.fetched += 1;
       if (issue.pull_request != null) {
@@ -205,11 +207,16 @@ export class IssuesService {
         binding.repoName,
         issue
       );
-      if (!mapped) {
-        continue;
+      if (mapped) {
+        toUpsert.push(mapped);
       }
+    }
 
-      const result = await this.issuesRepository.upsertFromGithub(mapped);
+    const results = await Promise.all(
+      toUpsert.map((mapped) => this.issuesRepository.upsertFromGithub(mapped))
+    );
+
+    for (const result of results) {
       if (result.skippedStale) {
         counters.skippedStale += 1;
       } else {

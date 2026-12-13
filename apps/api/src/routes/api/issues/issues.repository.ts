@@ -139,12 +139,12 @@ export class IssuesRepository {
     };
   }
 
-  async findIssueById(
+  findIssueById(
     id: string,
     accessibleProjectIds: readonly string[]
   ): Promise<IssueDetailRow | null> {
     if (accessibleProjectIds.length === 0) {
-      return null;
+      return Promise.resolve(null);
     }
 
     return prisma.version_control_issues.findFirst({

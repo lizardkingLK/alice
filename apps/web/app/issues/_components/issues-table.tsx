@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
 import {
+  type CellContext,
   type ColumnDef,
   getCoreRowModel,
   useReactTable,
@@ -39,6 +39,107 @@ type IssuesTableProps = {
   /* eslint-enable no-unused-vars */
 };
 
+function renderIssueNumberCell({ row }: CellContext<IssueListItem, unknown>) {
+  return (
+    <span className="text-muted-foreground font-mono text-sm">
+      #{row.original.issue_number}
+    </span>
+  );
+}
+
+function renderIssueStateCell({ row }: CellContext<IssueListItem, unknown>) {
+  return <IssueStateBadge state={row.original.state} />;
+}
+
+function renderIssueTitleCell({ row }: CellContext<IssueListItem, unknown>) {
+  return (
+    <TruncatedText className="max-w-md text-sm font-medium">
+      {row.original.title}
+    </TruncatedText>
+  );
+}
+
+function renderIssueLabelsCell({ row }: CellContext<IssueListItem, unknown>) {
+  return <IssueLabelChips labels={row.original.labels} />;
+}
+
+function renderIssueAssigneesCell({
+  row,
+}: CellContext<IssueListItem, unknown>) {
+  return <IssueAssigneeChips assignees={row.original.assignees} />;
+}
+
+function renderIssueUpdatedCell({ row }: CellContext<IssueListItem, unknown>) {
+  return (
+    <span className="text-muted-foreground text-sm whitespace-nowrap">
+      {formatRelativeTime(row.original.github_updated_at) || '—'}
+    </span>
+  );
+}
+
+function renderIssueSyncCell({ row }: CellContext<IssueListItem, unknown>) {
+  return <IssueSyncBadge status={row.original.sync_status} />;
+}
+
+function renderIssueGithubCell({ row }: CellContext<IssueListItem, unknown>) {
+  return (
+    <Button asChild size="icon-sm" variant="ghost">
+      <a
+        href={row.original.html_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open issue #${row.original.issue_number} on GitHub`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <ExternalLink />
+      </a>
+    </Button>
+  );
+}
+
+const ISSUE_COLUMNS: ColumnDef<IssueListItem>[] = [
+  {
+    id: 'number',
+    header: '#',
+    cell: renderIssueNumberCell,
+  },
+  {
+    id: 'state',
+    header: 'State',
+    cell: renderIssueStateCell,
+  },
+  {
+    id: 'title',
+    header: 'Title',
+    cell: renderIssueTitleCell,
+  },
+  {
+    id: 'labels',
+    header: 'Labels',
+    cell: renderIssueLabelsCell,
+  },
+  {
+    id: 'assignees',
+    header: 'Assignees',
+    cell: renderIssueAssigneesCell,
+  },
+  {
+    id: 'updated',
+    header: 'Updated',
+    cell: renderIssueUpdatedCell,
+  },
+  {
+    id: 'sync',
+    header: 'Sync',
+    cell: renderIssueSyncCell,
+  },
+  {
+    id: 'github',
+    header: '',
+    cell: renderIssueGithubCell,
+  },
+];
+
 export function IssuesTable({
   issues,
   pagination,
@@ -49,81 +150,9 @@ export function IssuesTable({
   onLimitChange,
   onSelectIssue,
 }: Readonly<IssuesTableProps>) {
-  const columns = useMemo<ColumnDef<IssueListItem>[]>(
-    () => [
-      {
-        id: 'number',
-        header: '#',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground font-mono text-sm">
-            #{row.original.issue_number}
-          </span>
-        ),
-      },
-      {
-        id: 'state',
-        header: 'State',
-        cell: ({ row }) => <IssueStateBadge state={row.original.state} />,
-      },
-      {
-        id: 'title',
-        header: 'Title',
-        cell: ({ row }) => (
-          <TruncatedText className="max-w-md text-sm font-medium">
-            {row.original.title}
-          </TruncatedText>
-        ),
-      },
-      {
-        id: 'labels',
-        header: 'Labels',
-        cell: ({ row }) => <IssueLabelChips labels={row.original.labels} />,
-      },
-      {
-        id: 'assignees',
-        header: 'Assignees',
-        cell: ({ row }) => (
-          <IssueAssigneeChips assignees={row.original.assignees} />
-        ),
-      },
-      {
-        id: 'updated',
-        header: 'Updated',
-        cell: ({ row }) => (
-          <span className="text-muted-foreground text-sm whitespace-nowrap">
-            {formatRelativeTime(row.original.github_updated_at) || '—'}
-          </span>
-        ),
-      },
-      {
-        id: 'sync',
-        header: 'Sync',
-        cell: ({ row }) => <IssueSyncBadge status={row.original.sync_status} />,
-      },
-      {
-        id: 'github',
-        header: '',
-        cell: ({ row }) => (
-          <Button asChild size="icon-sm" variant="ghost">
-            <a
-              href={row.original.html_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Open issue #${row.original.issue_number} on GitHub`}
-              onClick={(event) => event.stopPropagation()}
-            >
-              <ExternalLink />
-            </a>
-          </Button>
-        ),
-      },
-    ],
-    []
-  );
-
   const table = useReactTable({
     data: [...issues],
-    columns,
+    columns: ISSUE_COLUMNS,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
   });
@@ -149,7 +178,7 @@ export function IssuesTable({
     <div className="space-y-4">
       <DataTable
         table={table}
-        columnCount={columns.length}
+        columnCount={ISSUE_COLUMNS.length}
         emptyState={emptyState}
         rowClassName="cursor-pointer"
         getRowProps={(row) => ({

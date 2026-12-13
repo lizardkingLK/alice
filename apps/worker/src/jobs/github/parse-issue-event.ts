@@ -131,8 +131,8 @@ export function parseIssueSyncPayload(
     return null;
   }
 
-  const externalId =
-    issue.id == null ? null : String(asPositiveInt(issue.id) ?? issue.id);
+  const parsedExternalId = asPositiveInt(issue.id);
+  const externalId = parsedExternalId == null ? null : String(parsedExternalId);
 
   return {
     deliveryId: ingest.deliveryId,
