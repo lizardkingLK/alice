@@ -1,6 +1,11 @@
 export { QUEUE_NAMES, type QueueName } from './queues.js';
 export { JOB_KINDS, type JobKind } from './job-kinds.js';
 export {
+  DEFAULT_JOB_REMOVE_ON_COMPLETE,
+  DEFAULT_JOB_REMOVE_ON_FAIL,
+  DEFAULT_WORKER_OPTIONS,
+} from './bullmq-defaults.js';
+export {
   githubDeliveryJobId,
   githubWebhookIngestPayloadSchema,
   type GithubWebhookIngestPayload,

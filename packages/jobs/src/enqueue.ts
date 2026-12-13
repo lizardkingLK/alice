@@ -1,4 +1,8 @@
 import { Queue } from 'bullmq';
+import {
+  DEFAULT_JOB_REMOVE_ON_COMPLETE,
+  DEFAULT_JOB_REMOVE_ON_FAIL,
+} from './bullmq-defaults.js';
 import { QUEUE_NAMES, type QueueName } from './queues.js';
 import { createRedisConnection } from './redis.js';
 
@@ -21,6 +25,9 @@ function isDuplicateJobError(error: unknown): boolean {
 /**
  * Add a job to a BullMQ queue, then close the short-lived producer connection.
  * Duplicate `jobId` → `{ duplicate: true }` (idempotent callers).
+ *
+ * Retention stays small for Upstash Free storage/bandwidth (see
+ * {@link DEFAULT_JOB_REMOVE_ON_COMPLETE}).
  */
 export async function enqueueJob(
   redisUrl: string,
@@ -38,8 +45,8 @@ export async function enqueueJob(
   try {
     const job = await queue.add(options.name, options.data, {
       jobId: options.jobId,
-      removeOnComplete: 1_000,
-      removeOnFail: 5_000,
+      removeOnComplete: DEFAULT_JOB_REMOVE_ON_COMPLETE,
+      removeOnFail: DEFAULT_JOB_REMOVE_ON_FAIL,
     });
     return { jobId: job.id ?? options.jobId, duplicate: false };
   } catch (error) {

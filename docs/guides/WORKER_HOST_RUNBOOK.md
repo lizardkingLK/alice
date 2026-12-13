@@ -249,6 +249,32 @@ sudo journalctl -u alice-worker -f
 
 Expect BullMQ start logs when `REDIS_URL` is set; without it the process still
 boots HTTP but skips consumers (`REDIS_URL unset — BullMQ workers not started`).
+On start you should see `bullmq.worker.started` with free-tier-leaned opts
+(`stalledIntervalMs`, `drainDelaySec`, `concurrency`) from
+`@repo/jobs` `DEFAULT_WORKER_OPTIONS`.
+
+### Upstash Free tier (command / bandwidth)
+
+BullMQ **polls Redis even when the queue is idle**, so an always-on worker is
+the main driver of Upstash Free monthly command/bandwidth usage. Alice already
+slows idle polling via `DEFAULT_WORKER_OPTIONS` (longer `stalledInterval` /
+`drainDelay`, smaller job retention).
+
+Still near the Free limit?
+
+1. **Stop the worker when you do not need GitHub sync** (biggest immediate cut):
+
+   ```bash
+   sudo systemctl stop alice-worker
+   # later:
+   sudo systemctl start alice-worker
+   ```
+
+2. Check Upstash console → which meter is high (**commands** vs **bandwidth**).
+3. If you need 24/7 sync, plan a **Fixed** Upstash tier (Upstash recommends Fixed
+   for BullMQ) — Free/PAYG per-command billing fights always-on workers.
+4. Optional one-time cleanup of old completed/failed job keys in Redis if storage
+   is high (BullMQ queue keys under the `default` queue name).
 
 ### Troubleshoot `inactive` / crash loop
 
