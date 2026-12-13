@@ -354,6 +354,23 @@ export {
   listCommentsQuerySchema,
   type ListCommentsQuery,
 } from './comments.js';
+export {
+  ISSUE_STATES,
+  ISSUE_SYNC_STATUSES,
+  issueAssigneeSchema,
+  issueDetailSelect,
+  issueLabelSchema,
+  issueListSelect,
+  issueProjectSelect,
+  listIssuesQuerySchema,
+  type IssueAssignee,
+  type IssueDetailRow,
+  type IssueLabel,
+  type IssueListRow,
+  type IssueState,
+  type IssueSyncStatus,
+  type ListIssuesQuery,
+} from './issues.js';
 
 export {
   PROFILE_USER_POSTGREST_SELECT,

@@ -442,6 +442,7 @@ export const ModelName = {
   version_control_pull_requests: 'version_control_pull_requests',
   version_control_branches: 'version_control_branches',
   version_control_commits: 'version_control_commits',
+  version_control_issues: 'version_control_issues',
   job_runs: 'job_runs',
   integrations: 'integrations',
   member_chat_model_preferences: 'member_chat_model_preferences',
@@ -461,7 +462,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "users" | "projects" | "project_members" | "project_member_invitations" | "teams" | "team_members" | "sprints" | "work_items" | "work_item_links" | "activities" | "sprint_burndown_rollups" | "sprint_contribution_rollups" | "work_item_chart_rollups" | "work_item_chart_hierarchy_rollups" | "work_item_worklogs" | "comments" | "attachments" | "notifications" | "notification_email_events" | "notification_email_preferences" | "email_outbox" | "weekly_project_report_subscriptions" | "weekly_project_reports" | "access_allowlist" | "access_requests" | "project_management_connections" | "version_control_connections" | "figma_oauth_credentials" | "figma_connections" | "figma_oauth_attempts" | "figma_oauth_operations" | "chat_conversations" | "chat_attachments" | "chat_tools" | "chat_skills" | "chat_agents" | "chat_agent_tools" | "chat_agent_skills" | "saved_views" | "saved_view_shares" | "charts" | "chart_shares" | "version_control_pull_requests" | "version_control_branches" | "version_control_commits" | "job_runs" | "integrations" | "member_chat_model_preferences" | "project_integration_bindings"
+    modelProps: "users" | "projects" | "project_members" | "project_member_invitations" | "teams" | "team_members" | "sprints" | "work_items" | "work_item_links" | "activities" | "sprint_burndown_rollups" | "sprint_contribution_rollups" | "work_item_chart_rollups" | "work_item_chart_hierarchy_rollups" | "work_item_worklogs" | "comments" | "attachments" | "notifications" | "notification_email_events" | "notification_email_preferences" | "email_outbox" | "weekly_project_report_subscriptions" | "weekly_project_reports" | "access_allowlist" | "access_requests" | "project_management_connections" | "version_control_connections" | "figma_oauth_credentials" | "figma_connections" | "figma_oauth_attempts" | "figma_oauth_operations" | "chat_conversations" | "chat_attachments" | "chat_tools" | "chat_skills" | "chat_agents" | "chat_agent_tools" | "chat_agent_skills" | "saved_views" | "saved_view_shares" | "charts" | "chart_shares" | "version_control_pull_requests" | "version_control_branches" | "version_control_commits" | "version_control_issues" | "job_runs" | "integrations" | "member_chat_model_preferences" | "project_integration_bindings"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3795,6 +3796,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    version_control_issues: {
+      payload: Prisma.$version_control_issuesPayload<ExtArgs>
+      fields: Prisma.version_control_issuesFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.version_control_issuesFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.version_control_issuesFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        findFirst: {
+          args: Prisma.version_control_issuesFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.version_control_issuesFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        findMany: {
+          args: Prisma.version_control_issuesFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>[]
+        }
+        create: {
+          args: Prisma.version_control_issuesCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        createMany: {
+          args: Prisma.version_control_issuesCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.version_control_issuesCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>[]
+        }
+        delete: {
+          args: Prisma.version_control_issuesDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        update: {
+          args: Prisma.version_control_issuesUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        deleteMany: {
+          args: Prisma.version_control_issuesDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.version_control_issuesUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.version_control_issuesUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>[]
+        }
+        upsert: {
+          args: Prisma.version_control_issuesUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$version_control_issuesPayload>
+        }
+        aggregate: {
+          args: Prisma.Version_control_issuesAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVersion_control_issues>
+        }
+        groupBy: {
+          args: Prisma.version_control_issuesGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Version_control_issuesGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.version_control_issuesCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Version_control_issuesCountAggregateOutputType> | number
+        }
+      }
+    }
     job_runs: {
       payload: Prisma.$job_runsPayload<ExtArgs>
       fields: Prisma.job_runsFieldRefs
@@ -4950,6 +5025,35 @@ export const Version_control_commitsScalarFieldEnum = {
 export type Version_control_commitsScalarFieldEnum = (typeof Version_control_commitsScalarFieldEnum)[keyof typeof Version_control_commitsScalarFieldEnum]
 
 
+export const Version_control_issuesScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  work_item_id: 'work_item_id',
+  vendor: 'vendor',
+  repo_owner: 'repo_owner',
+  repo_name: 'repo_name',
+  issue_number: 'issue_number',
+  external_id: 'external_id',
+  title: 'title',
+  body: 'body',
+  state: 'state',
+  state_reason: 'state_reason',
+  labels: 'labels',
+  assignees: 'assignees',
+  author_login: 'author_login',
+  html_url: 'html_url',
+  github_created_at: 'github_created_at',
+  github_updated_at: 'github_updated_at',
+  last_synced_at: 'last_synced_at',
+  sync_status: 'sync_status',
+  sync_error: 'sync_error',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Version_control_issuesScalarFieldEnum = (typeof Version_control_issuesScalarFieldEnum)[keyof typeof Version_control_issuesScalarFieldEnum]
+
+
 export const Job_runsScalarFieldEnum = {
   id: 'id',
   parent_id: 'parent_id',
@@ -5790,6 +5894,7 @@ export type GlobalOmitConfig = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsOmit
   version_control_branches?: Prisma.version_control_branchesOmit
   version_control_commits?: Prisma.version_control_commitsOmit
+  version_control_issues?: Prisma.version_control_issuesOmit
   job_runs?: Prisma.job_runsOmit
   integrations?: Prisma.integrationsOmit
   member_chat_model_preferences?: Prisma.member_chat_model_preferencesOmit

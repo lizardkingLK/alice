@@ -60,7 +60,7 @@ flowchart LR
 | Phase | Deliverable                                                                                          | Depends on | Status     |
 | ----- | ---------------------------------------------------------------------------------------------------- | ---------- | ---------- |
 | **1** | Default work-item seed `Issue` → `Bug` for new projects                                              | —          | **Landed** |
-| **2** | `version_control_issues` Prisma schema, migration, `@repo/types` DTOs, read API                      | —          | Planned    |
+| **2** | `version_control_issues` Prisma schema, migration, `@repo/types` DTOs, read API                      | —          | **Landed** |
 | **3** | Inbound webhook sync (`github.sync.issue`) + initial repo backfill                                   | Phase 2    | Planned    |
 | **4** | Dedicated **Issues** tab in `apps/web` (list, filter, detail, manual sync)                           | Phases 2–3 | Planned    |
 | **5** | Outbound writes (Alice → GitHub create/edit/open/close) + echo/loop protection + UI actions          | Phases 3–4 | Planned    |
@@ -97,7 +97,11 @@ projects remain unaffected until manually updated.
 
 ---
 
-### Phase 2 — `version_control_issues` schema, types & read API
+### Phase 2 — `version_control_issues` schema, types & read API ✅
+
+**Status:** Landed (migration SQL ready; apply with `pnpm db migrate:deploy` when
+the database is reachable). Prisma Client regenerated; Supabase Data API types
+can regenerate on the next successful `pnpm db generate`.
 
 **Goal:** Establish the persistence layer and read contract for GitHub-synced
 issues, mirroring `version_control_branches` and `version_control_commits`.

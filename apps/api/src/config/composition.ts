@@ -73,6 +73,9 @@ import { createJiraRouter } from '../routes/api/jira/jira.route';
 import { GithubRepository } from '../routes/api/github/github.repository';
 import { GithubService } from '../routes/api/github/github.service';
 import { createGithubRouter } from '../routes/api/github/github.route';
+import { IssuesRepository } from '../routes/api/issues/issues.repository';
+import { IssuesService } from '../routes/api/issues/issues.service';
+import { createIssuesRouter } from '../routes/api/issues/issues.route';
 import { FigmaRepository } from '../routes/api/figma/figma.repository';
 import { FigmaService } from '../routes/api/figma/figma.service';
 import { createFigmaRouter } from '../routes/api/figma/figma.route';
@@ -355,6 +358,18 @@ function createGithubConfig() {
   };
 }
 
+function createIssuesConfig() {
+  const issuesRepository = new IssuesRepository(supabase);
+  const issuesService = new IssuesService(issuesRepository);
+  const router = createIssuesRouter({ issuesService });
+
+  return {
+    issuesRepository,
+    issuesService,
+    router,
+  };
+}
+
 function createFigmaConfig(
   projectsRepository: Pick<ProjectsRepository, 'listAccessibleProjectIds'>
 ) {
@@ -574,6 +589,7 @@ export const notifications = createNotificationsConfig(
 );
 export const activities = createActivitiesConfig();
 export const github = createGithubConfig();
+export const issues = createIssuesConfig();
 export const figma = createFigmaConfig(sharedProjectsRepository);
 export const workItems = createWorkItemsConfig(
   notifications.notificationsService,

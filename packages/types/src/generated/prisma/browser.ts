@@ -257,6 +257,13 @@ export type version_control_branches = Prisma.version_control_branchesModel
  */
 export type version_control_commits = Prisma.version_control_commitsModel
 /**
+ * Model version_control_issues
+ * Synced GitHub Issues for a project-bound repo (two-way sync; Phase 2+).
+ * Distinct from work_items — external SC issues, not the project type catalog.
+ * `work_item_id` is optional (reserved for future link/promotion).
+ */
+export type version_control_issues = Prisma.version_control_issuesModel
+/**
  * Model job_runs
  * Product tracking for BullMQ jobs (operational queue ≠ product SoT).
  * Phase 3–4: SC domain events enqueue `workflow.run` rows here.

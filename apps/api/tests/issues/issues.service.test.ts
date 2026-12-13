@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { IssueDetailRow, IssueListRow } from '@repo/types';
+import {
+  IssueAccessError,
+  IssueNotFoundError,
+} from '../../src/routes/api/issues/issues.errors';
+import type { IssuesRepository } from '../../src/routes/api/issues/issues.repository';
+import { IssuesService } from '../../src/routes/api/issues/issues.service';
+
+const {
+  listAccessibleProjectIdsMock,
+  listIssuesPaginatedMock,
+  findIssueByIdMock,
+} = vi.hoisted(() => ({
+  listAccessibleProjectIdsMock: vi.fn(),
+  listIssuesPaginatedMock: vi.fn(),
+  findIssueByIdMock: vi.fn(),
+}));
+
+const ACTOR_ID = '11111111-1111-4111-8111-111111111111';
+const PROJECT_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_PROJECT_ID = '33333333-3333-4333-8333-333333333333';
+const ISSUE_ID = '44444444-4444-4444-8444-444444444444';
+
+const repository = {
+  listAccessibleProjectIds: listAccessibleProjectIdsMock,
+  listIssuesPaginated: listIssuesPaginatedMock,
+  findIssueById: findIssueByIdMock,
+} as unknown as IssuesRepository;
+
+const service = new IssuesService(repository);
+
+function issueRow(overrides: Partial<IssueListRow> = {}): IssueListRow {
+  return {
+    id: ISSUE_ID,
+    project_id: PROJECT_ID,
+    work_item_id: null,
+    vendor: 'github',
+    repo_owner: 'alice-org',
+    repo_name: 'alice',
+    issue_number: 42,
+    external_id: '1001',
+    title: 'Sync fails on closed issues',
+    body: 'Body',
+    state: 'open',
+    state_reason: null,
+    labels: [{ name: 'bug', color: 'd73a4a' }],
+    assignees: [{ login: 'octocat' }],
+    author_login: 'octocat',
+    html_url: 'https://github.com/alice-org/alice/issues/42',
+    github_created_at: new Date('2026-03-01T00:00:00.000Z'),
+    github_updated_at: new Date('2026-03-02T00:00:00.000Z'),
+    last_synced_at: new Date('2026-03-02T00:00:00.000Z'),
+    sync_status: 'synced',
+    sync_error: null,
+    created_at: new Date('2026-03-01T00:00:00.000Z'),
+    updated_at: new Date('2026-03-02T00:00:00.000Z'),
+    project: { id: PROJECT_ID, name: 'Alice', key: 'ALICE' },
+    ...overrides,
+  } as IssueListRow;
+}
+
+describe('IssuesService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listAccessibleProjectIdsMock.mockResolvedValue([PROJECT_ID]);
+  });
+
+  it('lists issues scoped to accessible projects', async () => {
+    const page = {
+      data: [issueRow()],
+      totalCount: 1,
+      page: 1,
+      limit: 20,
+      totalPages: 1,
+    };
+    listIssuesPaginatedMock.mockResolvedValue(page);
+
+    const result = await service.listIssuesPaginated(ACTOR_ID, {
+      page: 1,
+      limit: 20,
+      projectId: PROJECT_ID,
+      state: 'open',
+      search: 'Sync',
+      label: 'bug',
+      assignee: 'octocat',
+    });
+
+    expect(listIssuesPaginatedMock).toHaveBeenCalledWith(
+      [PROJECT_ID],
+      expect.objectContaining({
+        projectId: PROJECT_ID,
+        state: 'open',
+        search: 'Sync',
+        label: 'bug',
+        assignee: 'octocat',
+      })
+    );
+    expect(result).toEqual(page);
+  });
+
+  it('rejects list when projectId is not accessible', async () => {
+    await expect(
+      service.listIssuesPaginated(ACTOR_ID, {
+        page: 1,
+        limit: 20,
+        projectId: OTHER_PROJECT_ID,
+      })
+    ).rejects.toBeInstanceOf(IssueAccessError);
+
+    expect(listIssuesPaginatedMock).not.toHaveBeenCalled();
+  });
+
+  it('returns an issue detail when accessible', async () => {
+    const detail = issueRow() as IssueDetailRow;
+    findIssueByIdMock.mockResolvedValue(detail);
+
+    const result = await service.getIssueById(ACTOR_ID, ISSUE_ID);
+
+    expect(findIssueByIdMock).toHaveBeenCalledWith(ISSUE_ID, [PROJECT_ID]);
+    expect(result).toEqual(detail);
+  });
+
+  it('throws not found when issue is missing or inaccessible', async () => {
+    findIssueByIdMock.mockResolvedValue(null);
+
+    await expect(
+      service.getIssueById(ACTOR_ID, ISSUE_ID)
+    ).rejects.toBeInstanceOf(IssueNotFoundError);
+  });
+});

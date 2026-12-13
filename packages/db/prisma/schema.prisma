@@ -382,6 +382,7 @@ model projects {
   weekly_project_reports      weekly_project_reports[]
   version_control_branches    version_control_branches[]
   version_control_commits     version_control_commits[]
+  version_control_issues      version_control_issues[]
 }
 
 model project_members {
@@ -548,6 +549,7 @@ model work_items {
   version_control_pull_requests version_control_pull_requests[]
   version_control_branches      version_control_branches[]
   version_control_commits       version_control_commits[]
+  version_control_issues        version_control_issues[]
   chart_hierarchy_rollup work_item_chart_hierarchy_rollups?
   links_as_source      work_item_links[] @relation("WorkItemLinkSource")
   links_as_target      work_item_links[] @relation("WorkItemLinkTarget")
@@ -1426,6 +1428,43 @@ model version_control_commits {
   @@index([project_id])
   @@index([work_item_id])
   @@index([branch_name])
+}
+
+/// Synced GitHub Issues for a project-bound repo (two-way sync; Phase 2+).
+/// Distinct from work_items — external SC issues, not the project type catalog.
+/// `work_item_id` is optional (reserved for future link/promotion).
+model version_control_issues {
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  project_id        String               @db.Uuid
+  work_item_id      String?              @db.Uuid
+  vendor            VersionControlVendor @default(github)
+  repo_owner        String
+  repo_name         String
+  issue_number      Int
+  external_id       String?
+  title             String
+  body              String?
+  state             String
+  state_reason      String?
+  labels            Json                 @default("[]")
+  assignees         Json                 @default("[]")
+  author_login      String?
+  html_url          String
+  github_created_at DateTime?            @db.Timestamptz(6)
+  github_updated_at DateTime?            @db.Timestamptz(6)
+  last_synced_at    DateTime             @db.Timestamptz(6)
+  sync_status       String               @default("synced")
+  sync_error        String?
+  created_at        DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime             @updatedAt @db.Timestamptz(6)
+
+  project   projects    @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  work_item work_items? @relation(fields: [work_item_id], references: [id], onDelete: SetNull)
+
+  @@unique([project_id, vendor, repo_owner, repo_name, issue_number])
+  @@index([project_id, state])
+  @@index([project_id, github_updated_at])
+  @@index([work_item_id])
 }
 
 /// Product tracking for BullMQ jobs (operational queue ≠ product SoT).
