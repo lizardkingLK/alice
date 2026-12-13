@@ -1,5 +1,6 @@
 import { Worker, type Job } from 'bullmq';
 import {
+  DEFAULT_WORKER_OPTIONS,
   JOB_KINDS,
   QUEUE_NAMES,
   createRedisConnection,
@@ -69,9 +70,10 @@ export function startWorkers(): void {
 
   const connection = createRedisConnection(env.REDIS_URL, 'worker');
 
+  // Free-tier Upstash: slower idle polls + smaller retention (DEFAULT_WORKER_OPTIONS).
   defaultWorker = new Worker(QUEUE_NAMES.default, processDefaultJob, {
     connection,
-    concurrency: 5,
+    ...DEFAULT_WORKER_OPTIONS,
   });
 
   defaultWorker.on('failed', (job, error) => {
@@ -90,6 +92,9 @@ export function startWorkers(): void {
     JSON.stringify({
       msg: 'bullmq.worker.started',
       queue: QUEUE_NAMES.default,
+      concurrency: DEFAULT_WORKER_OPTIONS.concurrency,
+      stalledIntervalMs: DEFAULT_WORKER_OPTIONS.stalledInterval,
+      drainDelaySec: DEFAULT_WORKER_OPTIONS.drainDelay,
     })
   );
 }
