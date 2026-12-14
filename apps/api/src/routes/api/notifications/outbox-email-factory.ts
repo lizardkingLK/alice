@@ -12,7 +12,10 @@ import {
   buildWorkItemStatusChangeEmail,
   buildWeeklyProjectReportEmail,
 } from './work-item-email-templates';
-import { buildHostedNotificationEmail } from './hosted-notification-email-templates';
+import {
+  buildHostedNotificationEmail,
+  validateHostedNotificationTemplateContractV2,
+} from './hosted-notification-email-templates';
 import {
   buildNotificationProviderIdempotencyKey,
   NOTIFICATION_EMAIL_DELIVERY_PROFILES,
@@ -73,6 +76,30 @@ function parseStoredPayload(item: ClaimedEmailOutboxItem): ParsedStoredPayload {
   return { recipientName, event, delivery };
 }
 
+function buildPersistedHostedV2Message(
+  item: ClaimedEmailOutboxItem,
+  delivery: Extract<NotificationEmailDeliveryMetadata, { version: 2 }>
+): EmailMessage {
+  try {
+    validateHostedNotificationTemplateContractV2(
+      item.template as EmailTemplate,
+      delivery
+    );
+  } catch {
+    throw new PermanentEmailPayloadError(
+      'invalid_hosted_template_variables',
+      'Hosted V2 template contract is invalid.'
+    );
+  }
+  return {
+    kind: 'resend-template',
+    to: item.recipientEmail,
+    templateAlias: delivery.templateAlias,
+    templateVariables: delivery.templateVariables,
+    idempotencyKey: item.idempotencyKey,
+  };
+}
+
 export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
   constructor(private readonly frontendUrl: string) {}
 
@@ -91,6 +118,16 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
       frontendUrl,
       notificationId: item.notificationId,
     };
+
+    if (
+      stored.delivery?.profile === NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2
+    ) {
+      return this.withPersistedDelivery(
+        buildPersistedHostedV2Message(item, stored.delivery),
+        item,
+        stored.delivery
+      );
+    }
 
     if (
       stored.delivery?.profile === NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted
@@ -163,7 +200,8 @@ export class StoredEventOutboxEmailFactory implements OutboxEmailFactory {
   ): EmailMessage {
     const expectedKey = buildNotificationProviderIdempotencyKey(
       item.template as EmailTemplate,
-      item.notificationId!
+      item.notificationId!,
+      delivery.profile
     );
     if (item.idempotencyKey !== expectedKey) {
       throw new PermanentEmailPayloadError(

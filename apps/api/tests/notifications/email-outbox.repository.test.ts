@@ -167,6 +167,81 @@ describe('PrismaEmailOutboxRepository', () => {
     );
   });
 
+  it('persists the complete hosted V2 request contract at enqueue time', async () => {
+    const v2Repository = new PrismaEmailOutboxRepository(client as never, {
+      ...legacyDeliveryConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2,
+    });
+
+    await v2Repository.createForNotification({
+      notificationId,
+      template: EmailTemplate.work_item_assignment,
+      payload: {
+        actorName: 'Alex & José',
+        workItemId: 'work/item id',
+        workItemTitle: 'Use List<T>',
+      },
+    });
+
+    expect(outboxUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: {},
+        create: expect.objectContaining({
+          idempotency_key: `work-item-assignment-v2:${notificationId}`,
+          payload: expect.objectContaining({
+            _delivery: {
+              version: 2,
+              profile: 'resend_hosted_v2',
+              frontendUrl: 'https://alice.example/',
+              sender: 'Alice <notifications@example.com>',
+              templateAlias: 'work-item-assignment-v2',
+              templateVariables: {
+                RECIPIENT_NAME: 'Taylor',
+                RECIPIENT_NAME_HTML: 'Taylor',
+                WORK_ITEM_TITLE: 'Use List<T>',
+                WORK_ITEM_TITLE_HTML: 'Use List&lt;T&gt;',
+                ACTOR_NAME: 'Alex & José',
+                ACTOR_NAME_HTML: 'Alex &amp; José',
+                ACTION_URL: 'https://alice.example/work-items/work%2Fitem%20id',
+                ACTION_URL_HTML:
+                  'https://alice.example/work-items/work%2Fitem%20id',
+              },
+            },
+          }),
+        }),
+      })
+    );
+  });
+
+  it('reconciles the same event to an identical V2 request contract', async () => {
+    const v2Repository = new PrismaEmailOutboxRepository(client as never, {
+      ...legacyDeliveryConfig,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2,
+    });
+    const input = {
+      notificationId,
+      template: EmailTemplate.work_item_assignment,
+      payload: {
+        actorName: 'Alex',
+        workItemId: 'work-item-1',
+        workItemTitle: 'Use List<T>',
+      },
+    } as const;
+
+    await v2Repository.createForNotification(input);
+    await v2Repository.createForNotification(input);
+
+    const firstCreate = outboxUpsert.mock.calls[0]![0].create;
+    const secondCreate = outboxUpsert.mock.calls[1]![0].create;
+    expect(secondCreate).toEqual(firstCreate);
+    expect(outboxUpsert.mock.calls).toHaveLength(2);
+    expect(
+      outboxUpsert.mock.calls.every(
+        ([upsert]) => Object.keys(upsert.update).length === 0
+      )
+    ).toBe(true);
+  });
+
   it('does not overwrite the first profile during concurrent upserts', async () => {
     let persistedCreate: Record<string, unknown> | undefined;
     outboxUpsert.mockImplementation(

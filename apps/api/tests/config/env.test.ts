@@ -46,7 +46,7 @@ describe('API environment configuration', () => {
       NOTIFICATION_EMAIL_DELIVERY_PROFILES.legacy
     );
     expect(selectNotificationEmailDeliveryProfile(true)).toBe(
-      NOTIFICATION_EMAIL_DELIVERY_PROFILES.hosted
+      NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2
     );
   });
 });

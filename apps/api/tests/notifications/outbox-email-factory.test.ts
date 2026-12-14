@@ -134,6 +134,103 @@ describe('StoredEventOutboxEmailFactory', () => {
     );
   });
 
+  it('uses the persisted hosted V2 request without rebuilding it', () => {
+    const persistedVariables = {
+      RECIPIENT_NAME: 'Taylor',
+      RECIPIENT_NAME_HTML: 'Taylor',
+      WORK_ITEM_TITLE: 'Use List<T>',
+      WORK_ITEM_TITLE_HTML: 'Use List&lt;T&gt;',
+      ACTOR_NAME: 'Snapshot actor',
+      ACTOR_NAME_HTML: 'Snapshot actor',
+      ACTION_URL: 'https://persisted.example/work-items/work-item-1',
+      ACTION_URL_HTML: 'https://persisted.example/work-items/work-item-1',
+      PREVIOUS_STATUS: 'To Do',
+      PREVIOUS_STATUS_HTML: 'To Do',
+      NEXT_STATUS: 'Done',
+      NEXT_STATUS_HTML: 'Done',
+    };
+    const claimed = {
+      ...item,
+      idempotencyKey: `work-item-status-change-v2:${item.notificationId}`,
+      payload: {
+        ...(item.payload as object),
+        _delivery: {
+          version: 2,
+          profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2,
+          frontendUrl: 'https://persisted.example',
+          sender: 'Persisted <notifications@example.com>',
+          templateAlias: 'work-item-status-change-v2',
+          templateVariables: persistedVariables,
+        },
+      },
+    };
+
+    const first = new StoredEventOutboxEmailFactory(
+      'https://first.example'
+    ).build(claimed);
+    const second = new StoredEventOutboxEmailFactory(
+      'https://second.example'
+    ).build(claimed);
+
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({
+      kind: 'resend-template',
+      templateAlias: 'work-item-status-change-v2',
+      templateVariables: persistedVariables,
+      from: 'Persisted <notifications@example.com>',
+      idempotencyKey: `work-item-status-change-v2:${item.notificationId}`,
+    });
+  });
+
+  it('rejects missing or mismatched hosted V2 request metadata', () => {
+    const factory = new StoredEventOutboxEmailFactory('https://alice.example');
+    const baseDelivery = {
+      version: 2,
+      profile: NOTIFICATION_EMAIL_DELIVERY_PROFILES.hostedV2,
+      frontendUrl: 'https://alice.example',
+      sender: 'Alice <notifications@example.com>',
+      templateVariables: { WORK_ITEM_TITLE: 'Snapshot title' },
+    } as const;
+    const claimed = {
+      ...item,
+      idempotencyKey: `work-item-status-change-v2:${item.notificationId}`,
+    };
+
+    expect(() =>
+      factory.build({
+        ...claimed,
+        payload: {
+          ...(item.payload as object),
+          _delivery: baseDelivery,
+        },
+      })
+    ).toThrow('Notification email delivery metadata is invalid.');
+    expect(() =>
+      factory.build({
+        ...claimed,
+        payload: {
+          ...(item.payload as object),
+          _delivery: {
+            ...baseDelivery,
+            templateAlias: 'work-item-assignment-v2',
+          },
+        },
+      })
+    ).toThrow('Hosted V2 template contract is invalid.');
+    expect(() =>
+      factory.build({
+        ...claimed,
+        payload: {
+          ...(item.payload as object),
+          _delivery: {
+            ...baseDelivery,
+            templateAlias: 'work-item-status-change-v2',
+          },
+        },
+      })
+    ).toThrow('Hosted V2 template contract is invalid.');
+  });
+
   it.each([
     null,
     {},
