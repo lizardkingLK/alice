@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const enqueueGithubSyncPullRequest = vi.fn();
 const enqueueGithubSyncPush = vi.fn();
 const enqueueGithubSyncBranch = vi.fn();
+const enqueueGithubSyncIssue = vi.fn();
 
 vi.mock('@repo/jobs', async () => {
   const actual =
@@ -15,6 +16,8 @@ vi.mock('@repo/jobs', async () => {
       enqueueGithubSyncPush(...args),
     enqueueGithubSyncBranch: (...args: unknown[]) =>
       enqueueGithubSyncBranch(...args),
+    enqueueGithubSyncIssue: (...args: unknown[]) =>
+      enqueueGithubSyncIssue(...args),
   };
 });
 
@@ -38,6 +41,10 @@ describe('handleGithubWebhookIngest', () => {
     });
     enqueueGithubSyncBranch.mockReset().mockResolvedValue({
       jobId: 'github-sync-branch-d1',
+      duplicate: false,
+    });
+    enqueueGithubSyncIssue.mockReset().mockResolvedValue({
+      jobId: 'github-sync-issue-d1',
       duplicate: false,
     });
   });
@@ -133,6 +140,48 @@ describe('handleGithubWebhookIngest', () => {
     expect(enqueueGithubSyncBranch).toHaveBeenCalledWith(
       'redis://localhost:6379',
       expect.objectContaining({ action: 'create', branchName: 'feature/x' })
+    );
+    log.mockRestore();
+  });
+
+  it('fans out issues events', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    await handleGithubWebhookIngest({
+      deliveryId: 'd-issue',
+      event: 'issues',
+      action: 'opened',
+      installationId: 7,
+      receivedAt: '2026-01-01T00:00:00.000Z',
+      payload: {
+        action: 'opened',
+        issue: {
+          id: 501,
+          number: 12,
+          title: 'Login broken',
+          body: 'Steps',
+          state: 'open',
+          state_reason: null,
+          html_url: 'https://github.com/acme/app/issues/12',
+          user: { login: 'octocat' },
+          labels: [],
+          assignees: [],
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T01:00:00Z',
+        },
+        repository: { name: 'app', owner: { login: 'acme' } },
+        installation: { id: 7 },
+      },
+    });
+
+    expect(enqueueGithubSyncIssue).toHaveBeenCalledWith(
+      'redis://localhost:6379',
+      expect.objectContaining({
+        issueNumber: 12,
+        title: 'Login broken',
+        repoOwner: 'acme',
+        repoName: 'app',
+      })
     );
     log.mockRestore();
   });

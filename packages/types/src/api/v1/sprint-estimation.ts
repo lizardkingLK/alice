@@ -236,7 +236,7 @@ const ROUGH_HOURS_BY_TYPE: Readonly<Record<SeedWorkItemTypeKey, number>> = {
   Feature: 24,
   Story: 8,
   Task: 4,
-  Issue: 4,
+  Bug: 4,
 };
 
 function roughHoursForType(type: string): number {

@@ -34,7 +34,7 @@ export const SEED_WORK_ITEM_TYPE_KEYS = [
   'Feature',
   'Story',
   'Task',
-  'Issue',
+  'Bug',
 ] as const;
 
 export type SeedWorkItemTypeKey = (typeof SEED_WORK_ITEM_TYPE_KEYS)[number];
@@ -42,13 +42,14 @@ export type SeedWorkItemTypeKey = (typeof SEED_WORK_ITEM_TYPE_KEYS)[number];
 /**
  * Seed key constants (names match historical enum members).
  * Prefer catalog lookups at runtime; keep for defaults and gradual migration.
+ * Legacy projects may still store `Issue` on `work_items.type` until renamed.
  */
 export const WorkItemTypeEnum = {
   Epic: 'Epic',
   Feature: 'Feature',
   Story: 'Story',
   Task: 'Task',
-  Issue: 'Issue',
+  Bug: 'Bug',
 } as const satisfies Record<SeedWorkItemTypeKey, SeedWorkItemTypeKey>;
 
 /** @deprecated Prefer {@link SEED_WORK_ITEM_TYPE_KEYS} / project catalog defs. */
@@ -62,13 +63,13 @@ export const CANONICAL_HIERARCHY_ORDER = ALL_WORK_ITEM_TYPES;
 
 /**
  * Default create subset (Feature optional — omitted from default chain).
- * Epic → Story → Task → Issue
+ * Epic → Story → Task → Bug
  */
 export const DEFAULT_SYSTEM_HIERARCHY: readonly SeedWorkItemTypeKey[] = [
   WorkItemTypeEnum.Epic,
   WorkItemTypeEnum.Story,
   WorkItemTypeEnum.Task,
-  WorkItemTypeEnum.Issue,
+  WorkItemTypeEnum.Bug,
 ] as const;
 
 export type ProjectWorkItemTypeDef = {
@@ -129,10 +130,10 @@ const SEED_TYPE_META: Record<
     icon: 'square-check',
     color: '#2F9E6B',
   },
-  Issue: {
-    name: 'Issue',
-    description: 'Bug or leaf work item',
-    icon: 'circle-alert',
+  Bug: {
+    name: 'Bug',
+    description: 'Bug or defect work item',
+    icon: 'bug',
     color: '#D97706',
   },
 };
@@ -289,7 +290,7 @@ export const WORK_ITEM_CHILD_TYPE: Partial<Record<string, string>> = {
   [WorkItemTypeEnum.Epic]: WorkItemTypeEnum.Story,
   [WorkItemTypeEnum.Feature]: WorkItemTypeEnum.Story,
   [WorkItemTypeEnum.Story]: WorkItemTypeEnum.Task,
-  [WorkItemTypeEnum.Task]: WorkItemTypeEnum.Issue,
+  [WorkItemTypeEnum.Task]: WorkItemTypeEnum.Bug,
 };
 
 export type ResolvedProjectHierarchy = {
@@ -439,9 +440,9 @@ export const WORK_ITEM_TYPE_MAPPINGS: Record<string, SeedWorkItemTypeKey> = {
   task: WorkItemTypeEnum.Task,
   'sub-task': WorkItemTypeEnum.Task,
   subtask: WorkItemTypeEnum.Task,
-  bug: WorkItemTypeEnum.Issue,
-  defect: WorkItemTypeEnum.Issue,
-  issue: WorkItemTypeEnum.Issue,
+  bug: WorkItemTypeEnum.Bug,
+  defect: WorkItemTypeEnum.Bug,
+  issue: WorkItemTypeEnum.Bug,
 };
 
 /**

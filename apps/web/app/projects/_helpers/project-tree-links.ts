@@ -17,7 +17,13 @@ function projectPathSegment(projectKeyOrId: string): string {
 }
 
 export type ProjectTreeArea =
-  'details' | 'board' | 'backlog' | 'member' | 'work-items' | 'sprints';
+  | 'details'
+  | 'board'
+  | 'backlog'
+  | 'member'
+  | 'work-items'
+  | 'issues'
+  | 'sprints';
 
 /**
  * Canonical in-project path tree under `/projects/{KEY}/…`.
@@ -50,6 +56,10 @@ export function projectScopedHref(params: {
       return `${root}/work-items/${params.workItemSlug}`;
     }
     return `${root}/work-items`;
+  }
+
+  if (area === 'issues') {
+    return `${root}/issues`;
   }
 
   if (area === 'sprints') {
@@ -124,6 +134,14 @@ export function globalSprintsHref(params?: {
 }): string {
   const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
   return `/projects/${projectSeg}/sprints`;
+}
+
+/** Canonical project-rooted Issues URL (`/projects/{KEY|all}/issues`). */
+export function globalIssuesHref(params?: {
+  projectKey?: string | null;
+}): string {
+  const projectSeg = projectWorkspaceRootSegment(params?.projectKey);
+  return `/projects/${projectSeg}/issues`;
 }
 
 /** @deprecated Prefer projectScopedHref — kept for gradual call-site migration. */

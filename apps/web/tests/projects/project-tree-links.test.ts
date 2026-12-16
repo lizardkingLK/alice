@@ -3,6 +3,7 @@ import {
   globalBacklogHref,
   globalBoardHref,
   globalMemberHref,
+  globalIssuesHref,
   globalSprintsHref,
   globalWorkItemsHref,
   projectScopedHref,
@@ -63,6 +64,7 @@ describe('global filter path hrefs', () => {
     expect(globalBacklogHref()).toBe('/projects/all/backlog');
     expect(globalMemberHref()).toBe('/projects/all/member');
     expect(globalWorkItemsHref()).toBe('/projects/all/work-items');
+    expect(globalIssuesHref()).toBe('/projects/all/issues');
     expect(globalSprintsHref()).toBe('/projects/all/sprints');
   });
 
@@ -88,5 +90,6 @@ describe('global filter path hrefs', () => {
     expect(globalSprintsHref({ projectKey: 'MS' })).toBe(
       '/projects/MS/sprints'
     );
+    expect(globalIssuesHref({ projectKey: 'MS' })).toBe('/projects/MS/issues');
   });
 });

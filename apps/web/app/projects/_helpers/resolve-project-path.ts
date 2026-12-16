@@ -43,7 +43,7 @@ export type ResolvedProjectWorkspacePath =
   | { readonly kind: 'unauthorized' };
 
 export type ProjectWorkspaceArea =
-  'board' | 'backlog' | 'member' | 'work-items' | 'sprints';
+  'board' | 'backlog' | 'member' | 'work-items' | 'issues' | 'sprints';
 
 /**
  * Resolve `/projects/[id]/<workspace-area>` supporting both concrete projects
@@ -125,7 +125,14 @@ export async function resolveSprintQueryForProject(
  */
 export async function resolveProjectPathParam(params: {
   rawParam: string;
-  area: 'details' | 'board' | 'backlog' | 'member' | 'work-items' | 'sprints';
+  area:
+    | 'details'
+    | 'board'
+    | 'backlog'
+    | 'member'
+    | 'work-items'
+    | 'issues'
+    | 'sprints';
   searchParams?: RawSearchParams;
   sprintSlug?: string | null;
   workItemSlug?: string | null;

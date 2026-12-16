@@ -57,6 +57,7 @@ const PROJECT_ROOTED_AREA_NAV_MAP: Readonly<Record<string, string>> = {
   backlog: '/backlog',
   member: '/member',
   'work-items': '/work-items',
+  issues: '/issues',
   sprints: '/sprints',
 };
 

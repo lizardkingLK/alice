@@ -1,6 +1,7 @@
 import {
   globalBacklogHref,
   globalBoardHref,
+  globalIssuesHref,
   globalMemberHref,
   globalSprintsHref,
   globalWorkItemsHref,
@@ -8,7 +9,7 @@ import {
 import { ALL_PROJECTS_ID } from '@/app/board/_helpers/board-defaults-storage';
 
 export type GlobalFilterArea =
-  'board' | 'backlog' | 'member' | 'work-items' | 'sprints';
+  'board' | 'backlog' | 'member' | 'work-items' | 'issues' | 'sprints';
 
 const STRIP_KEYS = new Set(['project', 'sprint']);
 
@@ -96,6 +97,13 @@ export function buildGlobalFilterHref(options: {
   if (options.area === 'sprints') {
     return appendSearchParams(
       globalSprintsHref({ projectKey: resolvedProjectKey }),
+      rest
+    );
+  }
+
+  if (options.area === 'issues') {
+    return appendSearchParams(
+      globalIssuesHref({ projectKey: resolvedProjectKey }),
       rest
     );
   }
