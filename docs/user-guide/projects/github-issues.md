@@ -41,8 +41,20 @@ updated time, sync status, and a link to GitHub.
 Managers and admins can select **Sync from GitHub** to fetch issues from the
 bound repo (pull requests returned by GitHub's issues API are skipped).
 
-Outbound create/edit from Alice is not available yet — use GitHub for writes
-until two-way sync ships.
+---
+
+## Create and edit from Alice
+
+Managers and admins can:
+
+- Select **New Issue** to create an issue on the bound GitHub repo (title
+  required; optional Markdown body, comma-separated labels and assignees).
+- Open an issue and use **Edit** to change title, body, labels, and assignees.
+- Use **Close** / **Reopen** to change state.
+
+Writes use the GitHub App installation token, so GitHub shows the App bot as
+the author (for example `alice[bot]`). Alice stores the returned GitHub
+`updated_at` so the echoed webhook does not loop.
 
 ---
 

@@ -1,8 +1,10 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import {
+  createIssueBodySchema,
   listIssuesQuerySchema,
   syncProjectIssuesBodySchema,
+  updateIssueBodySchema,
 } from '@repo/types';
 import {
   requireApiAuth,
@@ -12,6 +14,7 @@ import { UserRoleDeniedError } from '../../../lib/auth-helpers';
 import {
   IssueAccessError,
   IssueGithubNotConfiguredError,
+  IssueGithubUpstreamError,
   IssueNotFoundError,
 } from './issues.errors';
 import type { IssuesService } from './issues.service';
@@ -54,6 +57,12 @@ function sendIssueError(res: Response, error: unknown, fallback: string): void {
     res.status(400).json({ data: null, error: error.message });
     return;
   }
+  if (error instanceof IssueGithubUpstreamError) {
+    const status =
+      error.status >= 400 && error.status < 500 ? error.status : 502;
+    res.status(status).json({ data: null, error: error.message });
+    return;
+  }
   const message = error instanceof Error ? error.message : fallback;
   res.status(500).json({ data: null, error: message });
 }
@@ -85,6 +94,24 @@ export function createIssuesRouter(deps: IssuesRouterDeps) {
         res.json(result);
       } catch (error) {
         sendIssueError(res, error, 'Failed to list issues');
+      }
+    }
+  );
+
+  issuesRouter.post(
+    '/',
+    requireApiAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = createIssueBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) });
+      }
+
+      try {
+        const issue = await issuesService.createIssue(req.userId!, parsed.data);
+        res.status(201).json({ data: issue });
+      } catch (error) {
+        sendIssueError(res, error, 'Failed to create GitHub issue');
       }
     }
   );
@@ -127,6 +154,33 @@ export function createIssuesRouter(deps: IssuesRouterDeps) {
         res.json({ data: issue });
       } catch (error) {
         sendIssueError(res, error, 'Failed to get issue');
+      }
+    }
+  );
+
+  issuesRouter.patch(
+    '/:id',
+    requireApiAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const parsedId = z.uuid().safeParse(req.params.id);
+      if (!parsedId.success) {
+        return res.status(400).json({ data: null, error: 'Invalid issue id' });
+      }
+
+      const parsed = updateIssueBodySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) });
+      }
+
+      try {
+        const issue = await issuesService.updateIssue(
+          req.userId!,
+          parsedId.data,
+          parsed.data
+        );
+        res.json({ data: issue });
+      } catch (error) {
+        sendIssueError(res, error, 'Failed to update GitHub issue');
       }
     }
   );

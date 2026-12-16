@@ -15,6 +15,7 @@ const {
   findIssueByIdMock,
   findProjectGithubBindingMock,
   upsertFromGithubMock,
+  markSyncErrorMock,
   getValidAccessTokenMock,
   requireUserWithRoleMock,
   fetchMock,
@@ -24,6 +25,7 @@ const {
   findIssueByIdMock: vi.fn(),
   findProjectGithubBindingMock: vi.fn(),
   upsertFromGithubMock: vi.fn(),
+  markSyncErrorMock: vi.fn(),
   getValidAccessTokenMock: vi.fn(),
   requireUserWithRoleMock: vi.fn(),
   fetchMock: vi.fn(),
@@ -47,6 +49,7 @@ const repository = {
   findIssueById: findIssueByIdMock,
   findProjectGithubBinding: findProjectGithubBindingMock,
   upsertFromGithub: upsertFromGithubMock,
+  markSyncError: markSyncErrorMock,
 } as unknown as IssuesRepository;
 
 const githubService = {
@@ -220,5 +223,64 @@ describe('IssuesService', () => {
     await expect(
       service.syncProjectIssuesFromGithub(ACTOR_ID, PROJECT_ID)
     ).rejects.toBeInstanceOf(IssueGithubNotConfiguredError);
+  });
+
+  it('creates a GitHub issue and persists the response', async () => {
+    const detail = issueRow({ title: 'New from Alice' }) as IssueDetailRow;
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        id: 1001,
+        number: 42,
+        title: 'New from Alice',
+        body: 'Hello',
+        state: 'open',
+        state_reason: null,
+        html_url: 'https://github.com/alice-org/alice/issues/42',
+        user: { login: 'alice[bot]' },
+        labels: [],
+        assignees: [],
+        created_at: '2026-03-01T00:00:00Z',
+        updated_at: '2026-03-01T00:00:00Z',
+      }),
+    });
+    findIssueByIdMock.mockResolvedValue(detail);
+
+    const result = await service.createIssue(ACTOR_ID, {
+      projectId: PROJECT_ID,
+      title: 'New from Alice',
+      body: 'Hello',
+      labels: ['bug'],
+      assignees: ['octocat'],
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.github.com/repos/alice-org/alice/issues',
+      expect.objectContaining({ method: 'POST' })
+    );
+    expect(upsertFromGithubMock).toHaveBeenCalled();
+    expect(result.title).toBe('New from Alice');
+  });
+
+  it('updates a GitHub issue and marks sync error on upstream failure', async () => {
+    const existing = issueRow() as IssueDetailRow;
+    findIssueByIdMock.mockResolvedValue(existing);
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 403,
+      text: async () => 'forbidden',
+    });
+
+    await expect(
+      service.updateIssue(ACTOR_ID, ISSUE_ID, { title: 'Renamed' })
+    ).rejects.toMatchObject({
+      name: 'IssueGithubUpstreamError',
+      status: 403,
+    });
+
+    expect(markSyncErrorMock).toHaveBeenCalledWith(
+      ISSUE_ID,
+      expect.stringContaining('403')
+    );
   });
 });

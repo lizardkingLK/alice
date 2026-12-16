@@ -63,7 +63,7 @@ flowchart LR
 | **2** | `version_control_issues` Prisma schema, migration, `@repo/types` DTOs, read API                      | —          | **Landed** |
 | **3** | Inbound webhook sync (`github.sync.issue`) + initial repo backfill                                   | Phase 2    | **Landed** |
 | **4** | Dedicated **Issues** tab in `apps/web` (list, filter, detail, manual sync)                           | Phases 2–3 | **Landed** |
-| **5** | Outbound writes (Alice → GitHub create/edit/open/close) + echo/loop protection + UI actions          | Phases 3–4 | Planned    |
+| **5** | Outbound writes (Alice → GitHub create/edit/open/close) + echo/loop protection + UI actions          | Phases 3–4 | **Landed** |
 | **6** | GitHub App configuration (`Issues: Read & write` + `issues` webhook event) & end-to-end verification | Phases 1–5 | Planned    |
 
 ---
@@ -232,7 +232,10 @@ visually and structurally distinct from Work Items.
 
 ---
 
-### Phase 5 — Outbound writes & two-way sync (Alice → GitHub)
+### Phase 5 — Outbound writes & two-way sync (Alice → GitHub) ✅
+
+**Status:** Landed (code path ready; live GitHub App still needs **Issues:
+Read & write** in Phase 6).
 
 **Goal:** Let users create, edit, open, and close issues from Alice and keep
 GitHub and Alice converged without feedback loops.

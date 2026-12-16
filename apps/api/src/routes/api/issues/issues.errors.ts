@@ -20,3 +20,13 @@ export class IssueGithubNotConfiguredError extends Error {
     this.name = 'IssueGithubNotConfiguredError';
   }
 }
+
+export class IssueGithubUpstreamError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'IssueGithubUpstreamError';
+    this.status = status;
+  }
+}

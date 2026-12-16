@@ -127,3 +127,35 @@ export const syncProjectIssuesResultSchema = z.object({
 export type SyncProjectIssuesResult = z.infer<
   typeof syncProjectIssuesResultSchema
 >;
+
+export const createIssueBodySchema = z.object({
+  projectId: z.uuid(),
+  title: z.string().trim().min(1).max(256),
+  body: z.string().max(65_536).nullable().optional(),
+  labels: z.array(z.string().trim().min(1)).max(20).optional(),
+  assignees: z.array(z.string().trim().min(1)).max(20).optional(),
+});
+
+export type CreateIssueBody = z.infer<typeof createIssueBodySchema>;
+
+export const updateIssueBodySchema = z
+  .object({
+    title: z.string().trim().min(1).max(256).optional(),
+    body: z.string().max(65_536).nullable().optional(),
+    state: z.enum(ISSUE_STATES).optional(),
+    stateReason: z.string().trim().min(1).max(64).nullable().optional(),
+    labels: z.array(z.string().trim().min(1)).max(20).optional(),
+    assignees: z.array(z.string().trim().min(1)).max(20).optional(),
+  })
+  .refine(
+    (body) =>
+      body.title !== undefined ||
+      body.body !== undefined ||
+      body.state !== undefined ||
+      body.stateReason !== undefined ||
+      body.labels !== undefined ||
+      body.assignees !== undefined,
+    { message: 'At least one field is required' }
+  );
+
+export type UpdateIssueBody = z.infer<typeof updateIssueBodySchema>;

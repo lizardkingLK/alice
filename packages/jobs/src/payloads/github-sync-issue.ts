@@ -44,8 +44,9 @@ export function githubSyncIssueJobId(deliveryId: string): string {
 }
 
 /**
- * True when an incoming GitHub update is older than what we already stored
- * (out-of-order / delayed webhook protection).
+ * True when an incoming GitHub update is older than or equal to what we already
+ * stored (out-of-order / delayed webhook + outbound-echo protection).
+ * Equal timestamps are treated as echoes of our own write.
  */
 export function isStaleGithubIssueUpdate(input: {
   existingUpdatedAt: Date | string | null | undefined;
@@ -59,5 +60,5 @@ export function isStaleGithubIssueUpdate(input: {
   if (Number.isNaN(existingMs) || Number.isNaN(incomingMs)) {
     return false;
   }
-  return incomingMs < existingMs;
+  return incomingMs <= existingMs;
 }

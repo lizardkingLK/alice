@@ -36,10 +36,17 @@ describe('github sync issue payload', () => {
     expect(parsed.labels[0]?.name).toBe('bug');
   });
 
-  it('detects stale incoming updates', () => {
+  it('detects stale and equal-timestamp echo updates', () => {
     expect(
       isStaleGithubIssueUpdate({
         existingUpdatedAt: '2026-03-03T00:00:00.000Z',
+        incomingUpdatedAt: '2026-03-02T00:00:00.000Z',
+      })
+    ).toBe(true);
+
+    expect(
+      isStaleGithubIssueUpdate({
+        existingUpdatedAt: '2026-03-02T00:00:00.000Z',
         incomingUpdatedAt: '2026-03-02T00:00:00.000Z',
       })
     ).toBe(true);

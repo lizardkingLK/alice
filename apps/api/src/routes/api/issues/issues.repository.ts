@@ -191,6 +191,17 @@ export class IssuesRepository {
     };
   }
 
+  async markSyncError(issueId: string, message: string): Promise<void> {
+    await prisma.version_control_issues.update({
+      where: { id: issueId },
+      data: {
+        sync_status: 'error',
+        sync_error: message.slice(0, 2000),
+        updated_at: new Date(),
+      },
+    });
+  }
+
   async upsertFromGithub(
     input: GithubIssueUpsertInput
   ): Promise<GithubIssueUpsertResult> {

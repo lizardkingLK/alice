@@ -6,15 +6,23 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@repo/ui/components/ui/button';
 import { Input } from '@repo/ui/components/ui/input';
 import { toast } from '@repo/ui/components/ui/sonner';
-import { CircleAlert, CircleDot, RefreshCw, Search } from '@repo/ui/lib/icons';
+import {
+  CircleAlert,
+  CircleDot,
+  Plus,
+  RefreshCw,
+  Search,
+} from '@repo/ui/lib/icons';
 import { RegistryTabSwitcher } from '@/components/registry-tab-switcher';
 import { DismissibleError } from '@/components/dismissible-error';
 import { useDebouncedSearch } from '@/hooks/use-debounced-search';
 import { usePaginationNavigation } from '@/hooks/use-pagination-navigation';
 import { isAppRole, isManagerOrAdmin } from '@/lib/rbac/roles';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
+import { IssueCreateDialog } from '@/app/issues/_components/issue-create-dialog';
 import { IssueDetailSheet } from '@/app/issues/_components/issue-detail-sheet';
 import { IssuesTable } from '@/app/issues/_components/issues-table';
+import { githubActionTitle } from '@/app/issues/_helpers/github-action-title';
 import { syncProjectIssuesFromGithub } from '@/app/issues/_services/issues.mutations.client';
 import type {
   IssueListItem,
@@ -53,19 +61,6 @@ function projectHasGithub(project: Project | undefined): boolean {
   return Boolean(project.github_connection_id && project.github_repo);
 }
 
-function syncButtonTitle(
-  projectId: string | null | undefined,
-  githubConfigured: boolean
-): string {
-  if (!projectId) {
-    return 'Select a project to sync';
-  }
-  if (!githubConfigured) {
-    return 'Bind GitHub on the project first';
-  }
-  return 'Sync issues from GitHub';
-}
-
 export function IssuesWorkspace({
   issues,
   pagination,
@@ -84,6 +79,7 @@ export function IssuesWorkspace({
     null
   );
   const [syncing, setSyncing] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const canManage = isManagerOrAdmin(isAppRole(userRole) ? userRole : null);
@@ -193,26 +189,50 @@ export function IssuesWorkspace({
             />
           </div>
           {canManage ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={
-                !effectiveProjectId || !githubConfigured || syncing || isPending
-              }
-              onClick={() => {
-                void handleSync();
-              }}
-              title={syncButtonTitle(
-                effectiveProjectId,
-                githubConfigured
-              )}
-            >
-              <RefreshCw
-                data-icon="inline-start"
-                className={syncing ? 'animate-spin' : undefined}
-              />
-              Sync from GitHub
-            </Button>
+            <>
+              <Button
+                type="button"
+                disabled={
+                  !effectiveProjectId ||
+                  !githubConfigured ||
+                  syncing ||
+                  isPending
+                }
+                onClick={() => setCreateOpen(true)}
+                title={githubActionTitle(
+                  'create',
+                  effectiveProjectId,
+                  githubConfigured
+                )}
+              >
+                <Plus data-icon="inline-start" />
+                New Issue
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={
+                  !effectiveProjectId ||
+                  !githubConfigured ||
+                  syncing ||
+                  isPending
+                }
+                onClick={() => {
+                  void handleSync();
+                }}
+                title={githubActionTitle(
+                  'sync',
+                  effectiveProjectId,
+                  githubConfigured
+                )}
+              >
+                <RefreshCw
+                  data-icon="inline-start"
+                  className={syncing ? 'animate-spin' : undefined}
+                />
+                Sync from GitHub
+              </Button>
+            </>
           ) : null}
         </div>
       </div>
@@ -228,13 +248,31 @@ export function IssuesWorkspace({
         onSelectIssue={setSelectedIssue}
       />
 
+      {effectiveProjectId ? (
+        <IssueCreateDialog
+          open={createOpen}
+          projectId={effectiveProjectId}
+          projectLabel={selectedProject?.name}
+          onOpenChange={setCreateOpen}
+          onCreated={(issue) => {
+            setSelectedIssue(issue);
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       <IssueDetailSheet
         issue={selectedIssue}
         open={selectedIssue != null}
+        canManage={canManage}
         onOpenChange={(open) => {
           if (!open) {
             setSelectedIssue(null);
           }
+        }}
+        onUpdated={(issue) => {
+          setSelectedIssue(issue);
+          router.refresh();
         }}
       />
     </div>

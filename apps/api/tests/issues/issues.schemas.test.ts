@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createIssueBodySchema,
   listIssuesQuerySchema,
   syncProjectIssuesBodySchema,
   syncProjectIssuesResultSchema,
+  updateIssueBodySchema,
 } from '@repo/types';
 
 describe('listIssuesQuerySchema', () => {
@@ -66,5 +68,25 @@ describe('syncProjectIssues schemas', () => {
       skippedPullRequests: 1,
     });
     expect(parsed.upserted).toBe(1);
+  });
+});
+
+describe('create/update issue schemas', () => {
+  it('accepts a create body', () => {
+    const parsed = createIssueBodySchema.parse({
+      projectId: '22222222-2222-4222-8222-222222222222',
+      title: ' Broken login ',
+      body: 'Steps',
+      labels: ['bug'],
+      assignees: ['octocat'],
+    });
+    expect(parsed.title).toBe('Broken login');
+  });
+
+  it('requires at least one update field', () => {
+    expect(updateIssueBodySchema.safeParse({}).success).toBe(false);
+    expect(
+      updateIssueBodySchema.parse({ state: 'closed', stateReason: 'completed' })
+    ).toEqual({ state: 'closed', stateReason: 'completed' });
   });
 });

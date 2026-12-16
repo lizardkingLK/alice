@@ -1,20 +1,24 @@
 import {
   UserRoleEnum,
+  type CreateIssueBody,
   type IssueDetailRow,
   type ListIssuesQuery,
   type SyncProjectIssuesResult,
+  type UpdateIssueBody,
 } from '@repo/types';
 import { requireUserWithRole } from '../../../lib/auth-helpers';
 import type { GithubService } from '../github/github.service';
 import {
   IssueAccessError,
   IssueGithubNotConfiguredError,
+  IssueGithubUpstreamError,
   IssueNotFoundError,
 } from './issues.errors';
 import type {
   GithubIssueUpsertInput,
   IssuesRepository,
   ListIssuesPaginatedResult,
+  ProjectGithubBinding,
 } from './issues.repository';
 
 const GITHUB_API_URL = 'https://api.github.com';
@@ -142,6 +146,33 @@ async function fetchGithubIssuesPage(
   return Array.isArray(batch) ? batch : [];
 }
 
+async function githubIssueWrite(
+  accessToken: string,
+  method: 'POST' | 'PATCH',
+  path: string,
+  body: Record<string, unknown>
+): Promise<GithubApiIssue> {
+  const response = await fetch(`${GITHUB_API_URL}${path}`, {
+    method,
+    headers: {
+      ...GITHUB_API_HEADERS,
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new IssueGithubUpstreamError(
+      `GitHub issue ${method === 'POST' ? 'create' : 'update'} failed (${response.status}): ${errorText}`,
+      response.status >= 400 && response.status < 600 ? response.status : 502
+    );
+  }
+
+  return (await response.json()) as GithubApiIssue;
+}
+
 export class IssuesService {
   constructor(
     private readonly issuesRepository: IssuesRepository,
@@ -181,6 +212,162 @@ export class IssuesService {
     }
 
     return issue;
+  }
+
+  private async requireManagerWithBinding(
+    actorId: string,
+    projectId: string
+  ): Promise<{
+    binding: ProjectGithubBinding;
+    accessToken: string;
+  }> {
+    await requireUserWithRole(
+      actorId,
+      [UserRoleEnum.admin, UserRoleEnum.manager],
+      'Only managers and administrators can write GitHub issues.'
+    );
+
+    const accessibleProjectIds =
+      await this.issuesRepository.listAccessibleProjectIds(actorId);
+    if (!accessibleProjectIds.includes(projectId)) {
+      throw new IssueAccessError();
+    }
+
+    const binding =
+      await this.issuesRepository.findProjectGithubBinding(projectId);
+    if (!binding) {
+      throw new IssueGithubNotConfiguredError();
+    }
+
+    const accessToken = await this.githubService.getValidAccessToken(
+      binding.connectionId
+    );
+    return { binding, accessToken };
+  }
+
+  private async persistGithubIssueResponse(
+    binding: ProjectGithubBinding,
+    issue: GithubApiIssue
+  ): Promise<IssueDetailRow> {
+    const mapped = mapApiIssueToUpsertInput(
+      binding.projectId,
+      binding.repoOwner,
+      binding.repoName,
+      issue
+    );
+    if (!mapped) {
+      throw new IssueGithubUpstreamError(
+        'GitHub returned an issue payload Alice could not persist.'
+      );
+    }
+
+    const upserted = await this.issuesRepository.upsertFromGithub(mapped);
+    const accessible = [binding.projectId];
+    const detail = await this.issuesRepository.findIssueById(
+      upserted.id,
+      accessible
+    );
+    if (!detail) {
+      throw new IssueNotFoundError(
+        'Issue was written but could not be reloaded.'
+      );
+    }
+    return detail;
+  }
+
+  /**
+   * Create a GitHub issue on the project-bound repo, then upsert locally.
+   */
+  async createIssue(
+    actorId: string,
+    body: CreateIssueBody
+  ): Promise<IssueDetailRow> {
+    const { binding, accessToken } = await this.requireManagerWithBinding(
+      actorId,
+      body.projectId
+    );
+
+    const githubBody: Record<string, unknown> = {
+      title: body.title,
+    };
+    if (body.body !== undefined) {
+      githubBody.body = body.body;
+    }
+    if (body.labels) {
+      githubBody.labels = body.labels;
+    }
+    if (body.assignees) {
+      githubBody.assignees = body.assignees;
+    }
+
+    const created = await githubIssueWrite(
+      accessToken,
+      'POST',
+      `/repos/${binding.repoOwner}/${binding.repoName}/issues`,
+      githubBody
+    );
+
+    return this.persistGithubIssueResponse(binding, created);
+  }
+
+  /**
+   * Patch a synced issue on GitHub, then upsert the response locally.
+   * On upstream failure, records sync_status=error without clobbering fields.
+   */
+  async updateIssue(
+    actorId: string,
+    issueId: string,
+    body: UpdateIssueBody
+  ): Promise<IssueDetailRow> {
+    const accessibleProjectIds =
+      await this.issuesRepository.listAccessibleProjectIds(actorId);
+    const existing = await this.issuesRepository.findIssueById(
+      issueId,
+      accessibleProjectIds
+    );
+    if (!existing) {
+      throw new IssueNotFoundError();
+    }
+
+    const { binding, accessToken } = await this.requireManagerWithBinding(
+      actorId,
+      existing.project_id
+    );
+
+    const githubBody: Record<string, unknown> = {};
+    if (body.title !== undefined) {
+      githubBody.title = body.title;
+    }
+    if (body.body !== undefined) {
+      githubBody.body = body.body;
+    }
+    if (body.state !== undefined) {
+      githubBody.state = body.state;
+    }
+    if (body.stateReason !== undefined) {
+      githubBody.state_reason = body.stateReason;
+    }
+    if (body.labels !== undefined) {
+      githubBody.labels = body.labels;
+    }
+    if (body.assignees !== undefined) {
+      githubBody.assignees = body.assignees;
+    }
+
+    try {
+      const updated = await githubIssueWrite(
+        accessToken,
+        'PATCH',
+        `/repos/${binding.repoOwner}/${binding.repoName}/issues/${existing.issue_number}`,
+        githubBody
+      );
+      return this.persistGithubIssueResponse(binding, updated);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'GitHub issue update failed.';
+      await this.issuesRepository.markSyncError(issueId, message);
+      throw error;
+    }
   }
 
   private async upsertGithubIssueBatch(
