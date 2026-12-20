@@ -1038,10 +1038,10 @@ export class ProjectsRepository {
     customHierarchy?: Record<string, string | null> | null
   ): Promise<{ migratedCount: number; unlinkedCount: number }> {
     const fallbackType: WorkItemType = allowedTypes.includes(
-      WorkItemTypeEnum.Issue
+      WorkItemTypeEnum.Bug
     )
-      ? WorkItemTypeEnum.Issue
-      : (allowedTypes.at(-1) ?? WorkItemTypeEnum.Issue);
+      ? WorkItemTypeEnum.Bug
+      : (allowedTypes.at(-1) ?? WorkItemTypeEnum.Bug);
 
     const workItemsToMigrate = await prisma.work_items.findMany({
       where: {

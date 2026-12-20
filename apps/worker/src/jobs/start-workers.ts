@@ -4,6 +4,7 @@ import {
   QUEUE_NAMES,
   createRedisConnection,
   type GithubSyncBranchPayload,
+  type GithubSyncIssuePayload,
   type GithubSyncPullRequestPayload,
   type GithubSyncPushPayload,
   type GithubWebhookIngestPayload,
@@ -11,6 +12,7 @@ import {
 } from '@repo/jobs';
 import { env } from '../config/env';
 import { handleGithubSyncBranch } from './github-sync-branch';
+import { handleGithubSyncIssue } from './github-sync-issue';
 import { handleGithubSyncPullRequest } from './github-sync-pull-request';
 import { handleGithubSyncPush } from './github-sync-push';
 import { handleGithubWebhookIngest } from './github-webhook.ingest';
@@ -36,6 +38,11 @@ async function processDefaultJob(job: Job): Promise<void> {
 
   if (job.name === JOB_KINDS.githubSyncBranch) {
     await handleGithubSyncBranch(job.data as GithubSyncBranchPayload);
+    return;
+  }
+
+  if (job.name === JOB_KINDS.githubSyncIssue) {
+    await handleGithubSyncIssue(job.data as GithubSyncIssuePayload);
     return;
   }
 

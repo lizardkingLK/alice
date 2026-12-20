@@ -23,6 +23,7 @@ but they don't open the project registry.
 | [Project types](./project-settings.md)                            | Allowed work-item types per project                |
 | [Project members](./project-members.md)                           | Add or remove people on a project                  |
 | [Project integrations](./project-integrations.md)                 | GitHub and Jira connections                        |
+| [GitHub Issues](./github-issues.md)                               | Synced GitHub issues list and manual sync          |
 | [Dynamic fields & sidebar](./dynamic-fields.md)                   | Configure custom fields and navigate workspaces    |
 | [Dynamic fields testing](./dynamic-fields-testing.md)             | End-to-end user testing instructions on the system |
 | [Work-item types & hierarchy](./work-item-types-and-hierarchy.md) | Configure project types and Jira hierarchy mapping |

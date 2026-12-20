@@ -1,7 +1,35 @@
 #!/usr/bin/env bash
-# Dev Container post-create bootstrap: permissions, pnpm, workspace deps.
+# Dev Container bootstrap: permissions, pnpm, workspace deps, local Redis.
 
 set -euo pipefail
+
+install_redis() {
+  if command -v redis-server >/dev/null 2>&1 && command -v redis-cli >/dev/null 2>&1; then
+    echo "info. Redis already installed"
+    return
+  fi
+
+  echo "info. installing redis-server..."
+  sudo apt-get update
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y redis-server
+}
+
+start_redis() {
+  if redis-cli -h 127.0.0.1 -p 6379 ping >/dev/null 2>&1; then
+    echo "info. Redis already listening on 127.0.0.1:6379"
+    return
+  fi
+
+  echo "info. starting Redis on 127.0.0.1:6379..."
+  sudo redis-server --daemonize yes --bind 127.0.0.1 --port 6379 --protected-mode yes
+  redis-cli -h 127.0.0.1 -p 6379 ping
+}
+
+if [[ "${1:-}" == "--start-redis" ]]; then
+  install_redis
+  start_redis
+  exit 0
+fi
 
 echo "info. fixing directory permissions..."
 mkdir -p /home/node/.local
@@ -31,4 +59,8 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 
 echo "info. GitHub CLI available: $(gh --version | head -n 1)"
+
+install_redis
+start_redis
+
 echo "info. setup complete."

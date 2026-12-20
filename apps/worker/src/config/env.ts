@@ -1,12 +1,24 @@
 import { z } from 'zod';
 
-const workerServerSchema = z.object({
-  PORT: z.coerce.number(),
-  DATABASE_URL: z.string().min(1),
-  FRONTEND_URL: z.string().min(1),
-  /** Upstash Redis for BullMQ — optional until workers are enabled. */
-  REDIS_URL: z.string().min(1).optional(),
-});
+const workerServerSchema = z
+  .object({
+    PORT: z.coerce.number(),
+    DATABASE_URL: z.string().min(1),
+    FRONTEND_URL: z.string().min(1),
+    /** Local Redis for BullMQ — optional until workers are enabled. */
+    REDIS_URL: z.string().min(1).optional(),
+    /** Shared Bearer secret for api → worker enqueue. Required with REDIS_URL. */
+    WORKER_ENQUEUE_SECRET: z.string().min(1).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.REDIS_URL && !value.WORKER_ENQUEUE_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WORKER_ENQUEUE_SECRET'],
+        message: 'WORKER_ENQUEUE_SECRET is required when REDIS_URL is set',
+      });
+    }
+  });
 
 type EnvSchemaType = z.infer<typeof workerServerSchema>;
 
@@ -15,6 +27,7 @@ const mock: EnvSchemaType = {
   DATABASE_URL: 'postgresql://localhost:5432/postgres',
   FRONTEND_URL: 'http://localhost:3000',
   REDIS_URL: undefined,
+  WORKER_ENQUEUE_SECRET: undefined,
 };
 
 const processEnv = {
@@ -22,6 +35,7 @@ const processEnv = {
   DATABASE_URL: process.env.DATABASE_URL,
   FRONTEND_URL: process.env.FRONTEND_URL,
   REDIS_URL: process.env.REDIS_URL,
+  WORKER_ENQUEUE_SECRET: process.env.WORKER_ENQUEUE_SECRET,
 };
 
 let data: EnvSchemaType;

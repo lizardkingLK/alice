@@ -11,8 +11,10 @@
 #   ./scripts/bootstrap-worker-host.sh --remote
 #
 # Idempotent where practical. Does NOT overwrite an existing
-# /etc/alice/worker.env (fill secrets by hand). Does NOT open the worker HTTP
-# port publicly. After bootstrap, deploy with ./scripts/deploy-worker.sh.
+# /etc/alice/worker.env (fill secrets by hand). Installs Redis bound to
+# loopback. Does NOT open Redis (6379) or worker PORT (5001) publicly.
+# nginx reverse-proxies HTTP 80 → 127.0.0.1:5001 for authenticated enqueue.
+# After bootstrap, deploy with ./scripts/deploy-worker.sh.
 #
 # Optional env:
 #   NODE_MAJOR=22
@@ -105,8 +107,104 @@ install_packages() {
     echo "info. dnf update..."
     dnf -y update
   fi
-  echo "info. installing curl ca-certificates tar gzip..."
-  dnf -y install curl ca-certificates tar gzip
+  echo "info. installing curl ca-certificates tar gzip openssl redis nginx..."
+  dnf -y install curl ca-certificates tar gzip openssl redis nginx
+}
+
+redis_conf_path() {
+  if [[ -f /etc/redis/redis.conf ]]; then
+    echo /etc/redis/redis.conf
+    return
+  fi
+  if [[ -f /etc/redis.conf ]]; then
+    echo /etc/redis.conf
+    return
+  fi
+  echo "error. redis config not found after install" >&2
+  exit 1
+}
+
+set_redis_directive() {
+  local conf="$1"
+  local key="$2"
+  local value="$3"
+  if grep -qE "^[# ]*${key} " "${conf}"; then
+    sed -i -E "s|^[# ]*${key} .*|${key} ${value}|" "${conf}"
+  else
+    printf '\n%s %s\n' "${key}" "${value}" >>"${conf}"
+  fi
+}
+
+install_local_redis() {
+  local conf pass_file pass
+  conf="$(redis_conf_path)"
+  pass_file=/etc/alice/redis.pass
+
+  mkdir -p /etc/alice
+  chmod 750 /etc/alice
+
+  if [[ ! -f "${pass_file}" ]]; then
+    echo "info. generating Redis password at ${pass_file}..."
+    openssl rand -hex 24 >"${pass_file}"
+  fi
+  chmod 640 "${pass_file}"
+  chown root:root "${pass_file}"
+  pass="$(tr -d '\n' <"${pass_file}")"
+
+  echo "info. binding Redis to loopback with requirepass..."
+  set_redis_directive "${conf}" bind "127.0.0.1"
+  set_redis_directive "${conf}" protected-mode yes
+  set_redis_directive "${conf}" requirepass "${pass}"
+  set_redis_directive "${conf}" appendonly yes
+
+  systemctl enable redis
+  systemctl restart redis
+  echo "info. Redis listening on 127.0.0.1:6379 — set REDIS_URL from ${pass_file}"
+}
+
+install_enqueue_proxy() {
+  echo "info. configuring nginx reverse proxy 80 → 127.0.0.1:5001..."
+  cat >/etc/nginx/conf.d/alice-worker.conf <<'EOF'
+server {
+  listen 80 default_server;
+  listen [::]:80 default_server;
+  server_name _;
+
+  location / {
+    proxy_pass http://127.0.0.1:5001;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+EOF
+
+  # Oracle Linux SELinux blocks nginx → localhost upstream unless this is on.
+  if command -v setsebool >/dev/null 2>&1; then
+    setsebool -P httpd_can_network_connect 1 || true
+  fi
+
+  # Stock nginx.conf also binds :80; comment those listens so this vhost owns it.
+  if [[ -f /etc/nginx/nginx.conf ]]; then
+    sed -i -E 's/^([[:space:]]*)listen[[:space:]]+(\[::\]:)?80/\1# listen \2 80/' /etc/nginx/nginx.conf
+  fi
+
+  nginx -t
+  systemctl enable nginx
+  systemctl restart nginx
+}
+
+open_enqueue_firewall() {
+  if ! systemctl is-active firewalld >/dev/null 2>&1; then
+    echo "info. firewalld inactive — skip OS firewall HTTP/HTTPS"
+    return
+  fi
+
+  echo "info. opening firewalld http/https (not 5001 or 6379)..."
+  firewall-cmd --permanent --add-service=http
+  firewall-cmd --permanent --add-service=https
+  firewall-cmd --reload
 }
 
 install_node() {
@@ -174,7 +272,8 @@ ensure_env_file() {
 PORT=5001
 DATABASE_URL="YOUR_DATABASE_URL"
 FRONTEND_URL="YOUR_FRONTEND_URL"
-REDIS_URL="YOUR_UPSTASH_REDIS_URL"
+REDIS_URL="YOUR_LOCAL_REDIS_URL"
+WORKER_ENQUEUE_SECRET="YOUR_WORKER_ENQUEUE_SECRET"
 EOF
   chown root:"${SERVICE_USER}" "${ENV_FILE}"
   chmod 640 "${ENV_FILE}"
@@ -187,8 +286,9 @@ install_systemd_unit() {
 [Unit]
 Description=Alice BullMQ worker
 Documentation=https://github.com/lizardkingLK/alice
-After=network-online.target
+After=network-online.target redis.service
 Wants=network-online.target
+Requires=redis.service
 
 [Service]
 Type=simple
@@ -225,6 +325,9 @@ main_local() {
   install_packages
   install_node
   ensure_users_and_dirs
+  install_local_redis
+  install_enqueue_proxy
+  open_enqueue_firewall
   ensure_env_file
   install_systemd_unit
   echo "info. bootstrap-worker-host finished"

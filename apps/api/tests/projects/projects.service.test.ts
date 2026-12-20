@@ -309,7 +309,7 @@ describe('ProjectsService backend tests', () => {
             'Epic',
             'Story',
             'Task',
-            'Issue',
+            'Bug',
           ]),
         },
       });
@@ -324,7 +324,7 @@ describe('ProjectsService backend tests', () => {
               'Epic',
               'Story',
               'Task',
-              'Issue',
+              'Bug',
             ]),
           },
         },
@@ -888,7 +888,7 @@ describe('ProjectsService backend tests', () => {
             'Feature',
             'Story',
             'Task',
-            'Issue',
+            'Bug',
           ]),
         },
       });
@@ -914,7 +914,7 @@ describe('ProjectsService backend tests', () => {
                 'Epic',
                 'Story',
                 'Task',
-                'Issue',
+                'Bug',
               ]),
             },
           },
@@ -937,7 +937,7 @@ describe('ProjectsService backend tests', () => {
             'Feature',
             'Story',
             'Task',
-            'Issue',
+            'Bug',
           ]),
         },
       });
@@ -968,7 +968,7 @@ describe('ProjectsService backend tests', () => {
               'Epic',
               'Story',
               'Task',
-              'Issue',
+              'Bug',
             ]),
           },
           typeRemovalStrategies: [
@@ -980,10 +980,10 @@ describe('ProjectsService backend tests', () => {
 
       expect(applyWorkItemTypeRemovalStrategiesMock).toHaveBeenCalledWith(
         'project-1',
-        ['Epic', 'Story', 'Task', 'Issue'],
+        ['Epic', 'Story', 'Task', 'Bug'],
         [{ type: 'Feature', action: 'migrate', migrateTo: 'Story' }],
         null,
-        buildDefaultProjectTypeDefs(['Epic', 'Story', 'Task', 'Issue'])
+        buildDefaultProjectTypeDefs(['Epic', 'Story', 'Task', 'Bug'])
       );
       expect(result.typeRemoval).toEqual({
         detachedCount: 1,
