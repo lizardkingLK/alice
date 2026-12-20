@@ -5,7 +5,8 @@
     "source=pnpm-store-cache,target=/home/node/.local/share/pnpm/store,type=volume"
   ],
   "postCreateCommand": "bash ./.devcontainer/devcontainer.sh",
-  "forwardPorts": [3000, 5000],
+  "postStartCommand": "bash ./.devcontainer/devcontainer.sh --start-redis",
+  "forwardPorts": [3000, 5000, 5001],
   "portsAttributes": {
     "3000": { "label": "web" },
     "5000": { "label": "api" },

@@ -36,17 +36,20 @@ renaming `web` / `api`.
 
 1. **Do not combine** streamer and worker into one process. Reader stays
    HTTP-only (no BullMQ consumers in the reader process).
-2. **Queue stack:** BullMQ + Upstash Redis (`ioredis`).
+2. **Queue stack:** BullMQ + Redis on the worker host (`ioredis`). Redis is
+   loopback-only; Vercel `apps/api` enqueues over authenticated HTTP to the
+   worker (no Upstash broker).
 3. **Deploy (worker):** prefer **self-host** on free-tier-leaned OCI compute.
    Prefer Always Free Ampere `VM.Standard.A1.Flex` when the regional pool has
    capacity; if A1 is out of pool (e.g. Singapore), an **AMD** shape VM is an
    acceptable fallback (may not be Always Free–badged). IaC sketch under
    `infrastructure/create_virtual_machine/` still targets A1. Runtime:
    **Oracle Linux**, **system Node 22** (no nvm/Docker), **rsync** deploy
-   bundle (`pnpm --filter=worker deploy`), **systemd**. Worker HTTP port stays
-   private — BullMQ uses **outbound** Redis. Runbook:
+   bundle (`pnpm --filter=worker deploy`), **systemd**. Worker `PORT` 5001
+   stays private; publish **80** for the enqueue reverse proxy. Runbook:
    [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md). `apps/api` on
-   Vercel **enqueues only**. Cloud-native hosting is the **second** path.
+   Vercel **enqueues only** (HTTP, not Redis TCP). Cloud-native hosting is
+   the **second** path.
 4. **Parent / child jobs:** BullMQ `FlowProducer` (or parent opts) + Postgres `job_runs` for product tracking.
 5. **QStash is not the primary** job system (optional later for simple HTTP schedules only).
 6. **Supabase unwind (keep Auth):** keep developing on the current stack; over
@@ -138,7 +141,7 @@ flowchart LR
   api[apps/api_Vercel]
   streamer[apps/streamer]
   worker[apps/worker_self_host]
-  redis[(Upstash_Redis)]
+  redis[(Host_loopback_Redis)]
   db[(Postgres_today_Supabase)]
   auth[(Supabase_Auth)]
 
@@ -146,7 +149,7 @@ flowchart LR
   web -->|WS_or_Pusher| streamer
   web -->|JWT_session| auth
   api -->|verify_JWT| auth
-  api -->|FlowProducer_enqueue| redis
+  api -->|HTTP_Bearer_enqueue| worker
   worker -->|BullMQ_consume| redis
   worker --> db
   api --> db
@@ -163,13 +166,13 @@ flowchart LR
   worker[apps/worker]
   reader[apps/reader]
   streamer[apps/streamer]
-  redis[(Upstash_Redis)]
+  redis[(Host_loopback_Redis)]
   writeDb[(Write_Postgres)]
   readDb[(Read_model_Neon_or_replica)]
 
   web -->|mutations| api
   web -->|chart_reads_JWT_ACL| reader
-  api -->|post_commit_enqueue| redis
+  api -->|HTTP_Bearer_enqueue| worker
   worker -->|BullMQ_apply| redis
   worker -->|project_lean_rows| readDb
   api --> writeDb
@@ -180,7 +183,7 @@ flowchart LR
 ```
 
 ```text
-api post-commit → Upstash → worker apply → read model
+api post-commit → worker enqueue → Redis apply → read model
 web → reader (JWT + ACL) → read model
 worker/reader → streamer → web invalidate
 ```
@@ -201,16 +204,16 @@ the write DB) remains in
 [CHARTS_AGGREGATION.md](../features/dashboard/CHARTS_AGGREGATION.md). That file
 points here for scaling beyond same-DB reads.
 
-| Tier  | Scope                                                                                                                                        | Status                |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| **1** | Same write DB: rollup tables + series/drilldown on `apps/api`                                                                                | Living in charts docs |
-| **2** | Lean `work_items` (+ chart reads) on a **read model**; **`apps/reader`**; Upstash + BullMQ; api **post-commit** publish; streamer invalidate | Design only           |
-| **3** | Whole-app reads on the read model; expand architecture when that program starts — **no** `web`/`api` rename for symmetry                     | Later                 |
+| Tier  | Scope                                                                                                                                           | Status                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **1** | Same write DB: rollup tables + series/drilldown on `apps/api`                                                                                   | Living in charts docs |
+| **2** | Lean `work_items` (+ chart reads) on a **read model**; **`apps/reader`**; host Redis + BullMQ; api **post-commit** publish; streamer invalidate | Design only           |
+| **3** | Whole-app reads on the read model; expand architecture when that program starts — **no** `web`/`api` rename for symmetry                        | Later                 |
 
 ### Tier 2 locks
 
 - Browser → **`apps/reader`** → read model (Neon or owned replica)
-- Enqueue: Express **post-commit** publisher → **Upstash Redis + BullMQ** (not QStash-as-primary)
+- Enqueue: Express **post-commit** publisher → **worker HTTP** → **host Redis + BullMQ** (not QStash-as-primary)
 - Read model holds a **lean** `work_items` projection (+ chart statistics), not a full row mirror of the whole schema
 - Queue **consumer on `worker`**; **reader** HTTP-only
 - **Streamer** = Pusher auth/BFF until outgrown (native WS later if needed)
@@ -239,16 +242,16 @@ Tier 1 rollups are the scaling path **into** Tier 2 — not a detour.
 
 ### Recommendation
 
-**BullMQ + Upstash Redis via `ioredis`.**
+**BullMQ + Redis on the worker host via `ioredis`.**
 
 | Piece            | Role                                              | Use here?                                   |
 | ---------------- | ------------------------------------------------- | ------------------------------------------- |
-| Upstash Redis    | Managed Redis (TCP)                               | Yes — BullMQ broker                         |
+| Host Redis       | Loopback Redis on the OCI VM                      | Yes — BullMQ broker                         |
 | BullMQ + ioredis | Queues, workers, flows, retries, stalled recovery | Yes — primary workload API                  |
 | Upstash QStash   | HTTP push into serverless endpoints               | No as primary                               |
 | Upstash Workflow | Durable multi-step / human-in-the-loop            | Optional later; not needed for tool batches |
 
-Charts Tier 2 “Upstash queue” means **Upstash Redis backing BullMQ**, not QStash replacing BullMQ.
+Charts Tier 2 queue means **host Redis backing BullMQ**, not QStash replacing BullMQ.
 
 ### Parent / child batches (mental model)
 
@@ -280,17 +283,19 @@ Split by failure and concurrency profile — not one mega-queue:
 
 Parents orchestrate on the orchestration queue; children run on specialist queues so a slow tool does not starve unrelated work.
 
-### Deploy notes (Vercel + self-host worker + Upstash)
+### Deploy notes (Vercel + self-host worker + host Redis)
 
 - **Worker host:** OCI Oracle Linux (Ampere Always Free when available; AMD when
   A1 pool is empty). System Node 22 + rsync + systemd — see
-  [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md). No public worker
-  port for Redis (egress only). Tune BullMQ `concurrency` per queue.
+  [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md). Redis stays
+  loopback. Publish 80 for authenticated enqueue. Tune BullMQ `concurrency`
+  per queue.
 - **Reader host:** HTTP-only; may start on the same VM; split when chart/read
   traffic needs isolation from job CPU.
-- **Vercel `api`:** producer only; short-lived ioredis connections; follow current BullMQ serverless producer guidance (avoid leaked connections).
+- **Vercel `api`:** producer only via HTTP to the worker; do not open Redis
+  from serverless.
 - **`maxRetriesPerRequest: null`:** required for BullMQ **workers**; do not cargo-cult onto every producer without checking current BullMQ docs.
-- **Upstash Redis:** TCP enabled; size for `api` burst producers + `N` worker connections; prefer a Redis DB (or key prefix) dedicated to BullMQ.
+- **Host Redis:** bind loopback + `requirepass`; worker is the only TCP client.
 - **`lockDuration` / stalled intervals:** high enough for AI tools (minutes), or confine long work to `ai-tools` children with their own lock settings.
 
 ### Anti-patterns
@@ -347,7 +352,7 @@ When picking up worker jobs for these kinds:
 
 ## Implementation checklist
 
-- [x] Scaffold `apps/worker` (BullMQ workers, env for Upstash Redis)
+- [x] Scaffold `apps/worker` (BullMQ workers, env for host Redis)
 - [x] Add `@repo/jobs` (queue names, Zod payloads; Flow helpers later); api produces, worker consumes
 - [x] Design and migrate `job_runs` (parent/child column; FlowProducer later) in Supabase
 - [x] First real job kind + 202 enqueue path from `apps/api` (`github.webhook.ingest`)
@@ -392,7 +397,7 @@ Capture follow-ups here as the design deepens:
 - Idempotency keys and exactly-once vs at-least-once product expectations
 - Poison-message / DLQ policy per queue
 - Observability (job metrics, VM/systemd logs, correlation ids = `job_runs.id`)
-- Local dev: Redis (Upstash or Docker) + `pnpm turbo` worker alongside `web`/`api`
+- Local dev: Redis (Docker/local) + worker enqueue URL `http://localhost:5001` + `pnpm turbo` alongside `web`/`api`
 - Auth: workers use service role / DB URL today; after Auth-only Supabase, still verify JWTs at API / reader edge
 - Cutover plan for Storage → S3-compatible and Postgres → owned instance without dual-write pain
 - Reader ACL parity with `listAccessibleProjectIds`; feature-flag dual-run for chart reads
