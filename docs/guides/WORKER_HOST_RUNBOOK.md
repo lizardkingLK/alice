@@ -7,14 +7,14 @@ VM. Product/architecture context:
 
 ## Locks (deploy)
 
-| Decision | Choice                                                                                                                                       |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| OS       | **Oracle Linux** (Console AMD VM in Singapore today; A1 Always Free when pool allows)                                                        |
-| Runtime  | **System Node.js 22** — no nvm, no Docker on this host                                                                                       |
-| Artifact | **rsync** a deploy bundle: `worker` + required workspace packages (prefer `pnpm deploy`)                                                     |
-| Process  | **systemd** unit; `Restart=always`                                                                                                           |
-| Secrets  | `EnvironmentFile=/etc/alice/worker.env` (mode `600`)                                                                                         |
-| Network  | **Egress only** for Redis/Postgres/GitHub. Do **not** open the worker HTTP port publicly for BullMQ — the worker **connects out** to Upstash |
+| Decision | Choice                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OS       | **Oracle Linux** (Console AMD VM in Singapore today; A1 Always Free when pool allows)                                                                        |
+| Runtime  | **System Node.js 22** — no nvm, no Docker on this host                                                                                                       |
+| Artifact | **rsync** a deploy bundle: `worker` + required workspace packages (prefer `pnpm deploy`)                                                                     |
+| Process  | **systemd** unit; `Restart=always`                                                                                                                           |
+| Secrets  | `EnvironmentFile=/etc/alice/worker.env` (mode `600`)                                                                                                         |
+| Network  | Redis stays **loopback**. Publish **80** (nginx → worker) for authenticated api enqueue. Open **443** for later TLS. Keep `PORT` 5001 and Redis 6379 closed. |
 
 CI SSH deploy after GitHub Actions is a later Phase 6 slice; this runbook is
 manual SSH first.
@@ -33,7 +33,9 @@ exists — same steps, no forked undocumented path.
 - SSH into the VM as the default user (`opc` on Oracle Linux images).
 - From a laptop/CI machine with the Alice monorepo, Node 22, and pnpm.
 - Values for `apps/worker/sample.env`: `DATABASE_URL`, `FRONTEND_URL`, `PORT`,
-  `REDIS_URL` (Upstash TLS URL).
+  `REDIS_URL` (local Redis on the VM), `WORKER_ENQUEUE_SECRET`.
+- Values for `apps/api/sample.env`: `WORKER_ENQUEUE_URL` (HTTPS origin of this
+  host) and the same `WORKER_ENQUEUE_SECRET`.
 
 Suggested layout on the VM:
 
@@ -41,6 +43,7 @@ Suggested layout on the VM:
 | ----------------------- | ----------------------------------------------- |
 | `/opt/alice/worker`     | Deploy bundle (rsync target)                    |
 | `/etc/alice/worker.env` | Secrets for systemd                             |
+| `/etc/alice/redis.pass` | Redis `requirepass` (mode `640`)                |
 | `alice` user            | Runs the process (optional; can start as `opc`) |
 
 ---
@@ -126,7 +129,8 @@ sudo tee /etc/alice/worker.env >/dev/null <<'EOF'
 PORT=5001
 DATABASE_URL="postgresql://..."
 FRONTEND_URL="https://your-web-host"
-REDIS_URL="rediss://default:...@....upstash.io:6379"
+REDIS_URL="redis://:REDIS_PASSWORD@127.0.0.1:6379"
+WORKER_ENQUEUE_SECRET="long-random-shared-with-api"
 EOF
 sudo chown root:alice /etc/alice/worker.env
 sudo chmod 640 /etc/alice/worker.env
@@ -136,17 +140,52 @@ Use the same secrets shape as `apps/worker/sample.env`. Prefer systemd
 `EnvironmentFile` over a `.env` in the deploy tree (dotenv won’t override
 vars already set by systemd).
 
-### 1.5 Firewall / security list
+### 1.5 Local Redis
 
-- **OCI security list / NSG:** SSH (22) from your IP. No inbound rule required
-  for Redis.
-- **Egress:** allow HTTPS (443) and whatever ports your `DATABASE_URL` /
-  `REDIS_URL` need (Upstash is typically TLS on 6379).
-- **Do not** publish `PORT` (5001) to `0.0.0.0/0` unless you intentionally want
-  a public health endpoint later.
+Bootstrap installs Redis, binds `127.0.0.1`, sets `requirepass` from
+`/etc/alice/redis.pass`, and enables AOF. Worker `REDIS_URL`:
 
-Optional OS firewall (firewalld) — only if enabled on the image; default often
-allows egress. Keep SSH; leave 5001 closed from the public internet.
+```bash
+# password is in /etc/alice/redis.pass — do not commit it
+REDIS_URL="redis://:$(sudo cat /etc/alice/redis.pass)@127.0.0.1:6379"
+```
+
+Confirm: `redis-cli -a "$(sudo cat /etc/alice/redis.pass)" ping` → `PONG`.
+Do **not** add a security-list rule for 6379.
+
+### 1.6 HTTP reverse proxy (api enqueue)
+
+Vercel `apps/api` cannot reach `127.0.0.1` on this VM. Bootstrap installs
+nginx on **port 80** and proxies to the worker on loopback:
+
+```nginx
+server {
+  listen 80 default_server;
+  location / {
+    proxy_pass http://127.0.0.1:5001;
+  }
+}
+```
+
+Point a hostname (or use the VM public IP) at this host, then set API
+`WORKER_ENQUEUE_URL` to that origin only (`http://<host-or-ip>`). The API
+appends `/internal/jobs/github-webhook`. Share `WORKER_ENQUEUE_SECRET`
+between API and worker.
+
+HTTPS on **443** can terminate TLS later (Caddy / Let’s Encrypt) once a
+real DNS name exists. Let’s Encrypt will not issue for `example.com`.
+
+### 1.7 Firewall / security list
+
+- **OCI security list / NSG:** SSH (22) from your IP. **HTTP (80)** and
+  **HTTPS (443)** from the internet so Vercel can enqueue. Console-created
+  VMs are not updated by Terraform — add 80/443 on that security list by
+  hand. No inbound rule for Redis or 5001.
+- **Egress:** allow HTTPS (443) and whatever port your `DATABASE_URL` needs.
+- **Do not** publish `PORT` (5001) or Redis 6379 to `0.0.0.0/0`.
+
+Bootstrap opens firewalld `http` + `https` when firewalld is active. Keep
+SSH; leave 5001 and 6379 closed from the public internet.
 
 ---
 
@@ -213,8 +252,9 @@ sudo tee /etc/systemd/system/alice-worker.service >/dev/null <<'EOF'
 [Unit]
 Description=Alice BullMQ worker
 Documentation=https://github.com/lizardkingLK/alice
-After=network-online.target
+After=network-online.target redis.service
 Wants=network-online.target
+Requires=redis.service
 
 [Service]
 Type=simple
@@ -249,6 +289,27 @@ sudo journalctl -u alice-worker -f
 
 Expect BullMQ start logs when `REDIS_URL` is set; without it the process still
 boots HTTP but skips consumers (`REDIS_URL unset — BullMQ workers not started`).
+On start you should see `bullmq.worker.started` with lean worker opts
+(`stalledIntervalMs`, `drainDelaySec`, `concurrency`) from
+`@repo/jobs` `DEFAULT_WORKER_OPTIONS`.
+
+### Idle polling and job retention
+
+BullMQ **polls Redis even when the queue is idle**, so a long-lived worker
+keeps touching host Redis. Alice already slows idle polling via
+`DEFAULT_WORKER_OPTIONS` (longer `stalledInterval` / `drainDelay`, smaller job
+retention).
+
+1. **Stop the worker when you do not need GitHub sync**:
+
+   ```bash
+   sudo systemctl stop alice-worker
+   # later:
+   sudo systemctl start alice-worker
+   ```
+
+2. Optional one-time cleanup of old completed/failed job keys in Redis if
+   storage is high (BullMQ queue keys under the `default` queue name).
 
 ### Troubleshoot `inactive` / crash loop
 
@@ -275,9 +336,9 @@ node -v
 2. `journalctl -u alice-worker -n 50` — no env validation crash
 3. From the VM: outbound check (optional)
    `curl -sS -o /dev/null -w '%{http_code}\n' https://example.com`
-4. Enqueue a GitHub webhook (or local job) against prod/staging API with the
-   same `REDIS_URL` and confirm the worker consumes it
-5. Confirm **no** public listener needed: Redis traffic is outbound only
+4. Enqueue a GitHub webhook against prod/staging API (`WORKER_ENQUEUE_URL` +
+   Bearer secret) and confirm the worker consumes it from local Redis
+5. Confirm Redis and 5001 are not publicly reachable; port 80 serves the proxy
 
 ---
 

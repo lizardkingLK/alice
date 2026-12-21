@@ -1,5 +1,8 @@
-import { enqueueGithubWebhookIngest } from '@repo/jobs';
 import { env } from '../../../config/env';
+import {
+  enqueueGithubWebhookViaWorker,
+  WorkerEnqueueUnavailableError,
+} from './github-webhook.enqueue';
 import { verifyGithubWebhookSignature } from './github-webhook-signature';
 
 export type GithubWebhookIngestInput = {
@@ -55,8 +58,9 @@ export async function ingestGithubWebhook(
     };
   }
 
-  const redisUrl = env.REDIS_URL;
-  if (!redisUrl) {
+  const workerBaseUrl = env.WORKER_ENQUEUE_URL;
+  const enqueueSecret = env.WORKER_ENQUEUE_SECRET;
+  if (!workerBaseUrl || !enqueueSecret) {
     return {
       status: 503,
       body: { error: 'Job queue is not configured' },
@@ -86,21 +90,36 @@ export async function ingestGithubWebhook(
     };
   }
 
-  const result = await enqueueGithubWebhookIngest(redisUrl, {
-    deliveryId: input.deliveryId,
-    event: input.event,
-    action: readAction(input.body),
-    installationId: readInstallationId(input.body),
-    receivedAt: new Date().toISOString(),
-    payload: input.body,
-  });
+  try {
+    const result = await enqueueGithubWebhookViaWorker({
+      workerBaseUrl,
+      enqueueSecret,
+      payload: {
+        deliveryId: input.deliveryId,
+        event: input.event,
+        action: readAction(input.body),
+        installationId: readInstallationId(input.body),
+        receivedAt: new Date().toISOString(),
+        payload: input.body,
+      },
+    });
 
-  return {
-    status: 202,
-    body: {
-      accepted: true,
-      jobId: result.jobId,
-      duplicate: result.duplicate,
-    },
-  };
+    return {
+      status: 202,
+      body: {
+        accepted: true,
+        jobId: result.jobId,
+        duplicate: result.duplicate,
+      },
+    };
+  } catch (error) {
+    if (error instanceof WorkerEnqueueUnavailableError) {
+      console.error('error. worker enqueue unavailable:', error.message);
+      return {
+        status: 503,
+        body: { error: 'Job queue is not configured' },
+      };
+    }
+    throw error;
+  }
 }

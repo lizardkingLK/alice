@@ -29,8 +29,8 @@ credentials and saving AI binds require those roles.
 On **Source control**, choose **GitHub** (or **None**). Use the **GitHub** card
 to install the Alice GitHub App and bind one repository (`owner/repo`) to the
 project. Alice uses that link for pull requests, commits, and branch activity
-on work items. After a link is saved, clear it with **Disconnect** on the card
-before **None** stays available.
+on work items, and for the dedicated **Issues** workspace. After a link is
+saved, clear it with **Disconnect** on the card before **None** stays available.
 
 **Today:** install the Alice GitHub App, bind a repo, and link PRs to work items.
 Open/updated pull requests, pushes, and branch create/delete on the bound repo
@@ -39,6 +39,11 @@ sync when the worker is running. PRs auto-link when the branch or title includes
 `{projectKey}/{slug}`, or the work-item UUID — otherwise link a PR manually on
 the work item. Commits/branches can auto-link the same way from branch name or
 commit message.
+
+Synced GitHub **issues** appear under **Issues** in the sidebar (and
+`/projects/{KEY}/issues`). Managers and admins can use **Sync from GitHub** on
+that page to backfill or refresh issues for the selected project. Creating or
+editing issues from Alice is not available yet.
 
 ### Connect or update
 

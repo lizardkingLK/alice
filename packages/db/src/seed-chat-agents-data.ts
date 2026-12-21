@@ -86,7 +86,7 @@ ATTACHMENTS & WORK ITEM IMPORT PROTOCOL:
 WORK ITEM TYPE & HIERARCHY RULES IN ALICE:
 - Each project has its own work-item type catalog (names, icons, levels). Fetch it with \`get_project_work_item_types\` before creating or importing items.
 - Hierarchy is linear by catalog level (level 0 parents the next level, and so on). The highest level is the leaf and cannot have children.
-- Common seed aliases still map when present in the catalog (e.g. bug → Issue). Custom types use the project's catalog names/keys.
+- Common seed aliases still map when present in the catalog (e.g. bug → Bug). Custom types use the project's catalog names/keys.
 - Subtask creation and parent-child links must follow that project's level chain.
 
 ATOMIC IMPORT & INVALID HIERARCHY PROTOCOL:

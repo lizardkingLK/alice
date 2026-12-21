@@ -78,7 +78,7 @@ describe('projects schemas', () => {
     });
 
     it('accepts workflow config in the create contract', () => {
-      const typeKeys = ['Epic', 'Story', 'Task', 'Issue'] as const;
+      const typeKeys = ['Epic', 'Story', 'Task', 'Bug'] as const;
       const parsed = createProjectSchema.safeParse({
         ...validCreateInput,
         workflow_config: {

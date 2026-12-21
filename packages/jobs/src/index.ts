@@ -1,6 +1,11 @@
 export { QUEUE_NAMES, type QueueName } from './queues.js';
 export { JOB_KINDS, type JobKind } from './job-kinds.js';
 export {
+  DEFAULT_JOB_REMOVE_ON_COMPLETE,
+  DEFAULT_JOB_REMOVE_ON_FAIL,
+  DEFAULT_WORKER_OPTIONS,
+} from './bullmq-defaults.js';
+export {
   githubDeliveryJobId,
   githubWebhookIngestPayloadSchema,
   type GithubWebhookIngestPayload,
@@ -35,7 +40,17 @@ export {
 export { enqueueGithubSyncPullRequest } from './enqueue-github-sync-pull-request.js';
 export { enqueueGithubSyncPush } from './enqueue-github-sync-push.js';
 export { enqueueGithubSyncBranch } from './enqueue-github-sync-branch.js';
+export { enqueueGithubSyncIssue } from './enqueue-github-sync-issue.js';
 export { enqueueWorkflowRun } from './enqueue-workflow-run.js';
+export {
+  githubIssueAssigneeSchema,
+  githubIssueLabelSchema,
+  githubIssueStateSchema,
+  githubSyncIssueJobId,
+  githubSyncIssuePayloadSchema,
+  isStaleGithubIssueUpdate,
+  type GithubSyncIssuePayload,
+} from './payloads/github-sync-issue.js';
 export {
   workflowRunJobId,
   workflowRunPayloadSchema,

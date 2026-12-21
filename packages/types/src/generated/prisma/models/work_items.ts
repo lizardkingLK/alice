@@ -403,6 +403,7 @@ export type work_itemsWhereInput = {
   version_control_pull_requests?: Prisma.Version_control_pull_requestsListRelationFilter
   version_control_branches?: Prisma.Version_control_branchesListRelationFilter
   version_control_commits?: Prisma.Version_control_commitsListRelationFilter
+  version_control_issues?: Prisma.Version_control_issuesListRelationFilter
   chart_hierarchy_rollup?: Prisma.XOR<Prisma.Work_item_chart_hierarchy_rollupsNullableScalarRelationFilter, Prisma.work_item_chart_hierarchy_rollupsWhereInput> | null
   links_as_source?: Prisma.Work_item_linksListRelationFilter
   links_as_target?: Prisma.Work_item_linksListRelationFilter
@@ -452,6 +453,7 @@ export type work_itemsOrderByWithRelationInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsOrderByRelationAggregateInput
   version_control_branches?: Prisma.version_control_branchesOrderByRelationAggregateInput
   version_control_commits?: Prisma.version_control_commitsOrderByRelationAggregateInput
+  version_control_issues?: Prisma.version_control_issuesOrderByRelationAggregateInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsOrderByWithRelationInput
   links_as_source?: Prisma.work_item_linksOrderByRelationAggregateInput
   links_as_target?: Prisma.work_item_linksOrderByRelationAggregateInput
@@ -506,6 +508,7 @@ export type work_itemsWhereUniqueInput = Prisma.AtLeast<{
   version_control_pull_requests?: Prisma.Version_control_pull_requestsListRelationFilter
   version_control_branches?: Prisma.Version_control_branchesListRelationFilter
   version_control_commits?: Prisma.Version_control_commitsListRelationFilter
+  version_control_issues?: Prisma.Version_control_issuesListRelationFilter
   chart_hierarchy_rollup?: Prisma.XOR<Prisma.Work_item_chart_hierarchy_rollupsNullableScalarRelationFilter, Prisma.work_item_chart_hierarchy_rollupsWhereInput> | null
   links_as_source?: Prisma.Work_item_linksListRelationFilter
   links_as_target?: Prisma.Work_item_linksListRelationFilter
@@ -618,6 +621,7 @@ export type work_itemsCreateInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -660,6 +664,7 @@ export type work_itemsUncheckedCreateInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -702,6 +707,7 @@ export type work_itemsUpdateInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -744,6 +750,7 @@ export type work_itemsUncheckedUpdateInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -1422,6 +1429,22 @@ export type work_itemsUpdateOneWithoutVersion_control_commitsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.work_itemsUpdateToOneWithWhereWithoutVersion_control_commitsInput, Prisma.work_itemsUpdateWithoutVersion_control_commitsInput>, Prisma.work_itemsUncheckedUpdateWithoutVersion_control_commitsInput>
 }
 
+export type work_itemsCreateNestedOneWithoutVersion_control_issuesInput = {
+  create?: Prisma.XOR<Prisma.work_itemsCreateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedCreateWithoutVersion_control_issuesInput>
+  connectOrCreate?: Prisma.work_itemsCreateOrConnectWithoutVersion_control_issuesInput
+  connect?: Prisma.work_itemsWhereUniqueInput
+}
+
+export type work_itemsUpdateOneWithoutVersion_control_issuesNestedInput = {
+  create?: Prisma.XOR<Prisma.work_itemsCreateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedCreateWithoutVersion_control_issuesInput>
+  connectOrCreate?: Prisma.work_itemsCreateOrConnectWithoutVersion_control_issuesInput
+  upsert?: Prisma.work_itemsUpsertWithoutVersion_control_issuesInput
+  disconnect?: Prisma.work_itemsWhereInput | boolean
+  delete?: Prisma.work_itemsWhereInput | boolean
+  connect?: Prisma.work_itemsWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.work_itemsUpdateToOneWithWhereWithoutVersion_control_issuesInput, Prisma.work_itemsUpdateWithoutVersion_control_issuesInput>, Prisma.work_itemsUncheckedUpdateWithoutVersion_control_issuesInput>
+}
+
 export type work_itemsCreateWithoutAssigneeInput = {
   id?: string
   work_item_number?: number
@@ -1458,6 +1481,7 @@ export type work_itemsCreateWithoutAssigneeInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -1499,6 +1523,7 @@ export type work_itemsUncheckedCreateWithoutAssigneeInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -1550,6 +1575,7 @@ export type work_itemsCreateWithoutReporterInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -1591,6 +1617,7 @@ export type work_itemsUncheckedCreateWithoutReporterInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -1642,6 +1669,7 @@ export type work_itemsCreateWithoutCreated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -1683,6 +1711,7 @@ export type work_itemsUncheckedCreateWithoutCreated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -1734,6 +1763,7 @@ export type work_itemsCreateWithoutUpdated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -1775,6 +1805,7 @@ export type work_itemsUncheckedCreateWithoutUpdated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -1924,6 +1955,7 @@ export type work_itemsCreateWithoutProjectInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -1965,6 +1997,7 @@ export type work_itemsUncheckedCreateWithoutProjectInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -2032,6 +2065,7 @@ export type work_itemsCreateWithoutSprintInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -2073,6 +2107,7 @@ export type work_itemsUncheckedCreateWithoutSprintInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -2140,6 +2175,7 @@ export type work_itemsCreateWithoutChildrenInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -2181,6 +2217,7 @@ export type work_itemsUncheckedCreateWithoutChildrenInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -2227,6 +2264,7 @@ export type work_itemsCreateWithoutParentInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -2268,6 +2306,7 @@ export type work_itemsUncheckedCreateWithoutParentInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -2330,6 +2369,7 @@ export type work_itemsUpdateWithoutChildrenInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -2371,6 +2411,7 @@ export type work_itemsUncheckedUpdateWithoutChildrenInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -2429,6 +2470,7 @@ export type work_itemsCreateWithoutLinks_as_sourceInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
 }
@@ -2470,6 +2512,7 @@ export type work_itemsUncheckedCreateWithoutLinks_as_sourceInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
 }
@@ -2516,6 +2559,7 @@ export type work_itemsCreateWithoutLinks_as_targetInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
 }
@@ -2557,6 +2601,7 @@ export type work_itemsUncheckedCreateWithoutLinks_as_targetInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
 }
@@ -2614,6 +2659,7 @@ export type work_itemsUpdateWithoutLinks_as_sourceInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
 }
@@ -2655,6 +2701,7 @@ export type work_itemsUncheckedUpdateWithoutLinks_as_sourceInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
 }
@@ -2707,6 +2754,7 @@ export type work_itemsUpdateWithoutLinks_as_targetInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
 }
@@ -2748,6 +2796,7 @@ export type work_itemsUncheckedUpdateWithoutLinks_as_targetInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
 }
@@ -2788,6 +2837,7 @@ export type work_itemsCreateWithoutActivitiesInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -2829,6 +2879,7 @@ export type work_itemsUncheckedCreateWithoutActivitiesInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -2886,6 +2937,7 @@ export type work_itemsUpdateWithoutActivitiesInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -2927,6 +2979,7 @@ export type work_itemsUncheckedUpdateWithoutActivitiesInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -2969,6 +3022,7 @@ export type work_itemsCreateWithoutChart_hierarchy_rollupInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
 }
@@ -3010,6 +3064,7 @@ export type work_itemsUncheckedCreateWithoutChart_hierarchy_rollupInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
 }
@@ -3067,6 +3122,7 @@ export type work_itemsUpdateWithoutChart_hierarchy_rollupInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
 }
@@ -3108,6 +3164,7 @@ export type work_itemsUncheckedUpdateWithoutChart_hierarchy_rollupInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
 }
@@ -3148,6 +3205,7 @@ export type work_itemsCreateWithoutWorklogsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -3189,6 +3247,7 @@ export type work_itemsUncheckedCreateWithoutWorklogsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -3246,6 +3305,7 @@ export type work_itemsUpdateWithoutWorklogsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -3287,6 +3347,7 @@ export type work_itemsUncheckedUpdateWithoutWorklogsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -3328,6 +3389,7 @@ export type work_itemsCreateWithoutCommentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -3369,6 +3431,7 @@ export type work_itemsUncheckedCreateWithoutCommentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -3426,6 +3489,7 @@ export type work_itemsUpdateWithoutCommentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -3467,6 +3531,7 @@ export type work_itemsUncheckedUpdateWithoutCommentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -3508,6 +3573,7 @@ export type work_itemsCreateWithoutAttachmentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -3549,6 +3615,7 @@ export type work_itemsUncheckedCreateWithoutAttachmentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -3606,6 +3673,7 @@ export type work_itemsUpdateWithoutAttachmentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -3647,6 +3715,7 @@ export type work_itemsUncheckedUpdateWithoutAttachmentsInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -3688,6 +3757,7 @@ export type work_itemsCreateWithoutVersion_control_pull_requestsInput = {
   activities?: Prisma.activitiesCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -3729,6 +3799,7 @@ export type work_itemsUncheckedCreateWithoutVersion_control_pull_requestsInput =
   activities?: Prisma.activitiesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -3786,6 +3857,7 @@ export type work_itemsUpdateWithoutVersion_control_pull_requestsInput = {
   activities?: Prisma.activitiesUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -3827,6 +3899,7 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_pull_requestsInput =
   activities?: Prisma.activitiesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -3868,6 +3941,7 @@ export type work_itemsCreateWithoutVersion_control_branchesInput = {
   activities?: Prisma.activitiesCreateNestedManyWithoutWork_itemInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -3909,6 +3983,7 @@ export type work_itemsUncheckedCreateWithoutVersion_control_branchesInput = {
   activities?: Prisma.activitiesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -3966,6 +4041,7 @@ export type work_itemsUpdateWithoutVersion_control_branchesInput = {
   activities?: Prisma.activitiesUpdateManyWithoutWork_itemNestedInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4007,6 +4083,7 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_branchesInput = {
   activities?: Prisma.activitiesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4048,6 +4125,7 @@ export type work_itemsCreateWithoutVersion_control_commitsInput = {
   activities?: Prisma.activitiesCreateNestedManyWithoutWork_itemInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
@@ -4089,6 +4167,7 @@ export type work_itemsUncheckedCreateWithoutVersion_control_commitsInput = {
   activities?: Prisma.activitiesUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
   version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedCreateNestedManyWithoutWork_itemInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
   links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
   links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
@@ -4146,6 +4225,7 @@ export type work_itemsUpdateWithoutVersion_control_commitsInput = {
   activities?: Prisma.activitiesUpdateManyWithoutWork_itemNestedInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4187,6 +4267,191 @@ export type work_itemsUncheckedUpdateWithoutVersion_control_commitsInput = {
   activities?: Prisma.activitiesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
+  chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
+  links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
+  links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
+}
+
+export type work_itemsCreateWithoutVersion_control_issuesInput = {
+  id?: string
+  work_item_number?: number
+  title: string
+  slug: string
+  type: string
+  priority?: $Enums.WorkItemPriority
+  description?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  labels?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  due_date?: Date | string | null
+  story_points?: number | null
+  status?: $Enums.WorkItemStatus
+  state?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  board_column_id?: string | null
+  status_category?: string
+  state_id?: string
+  state_workflow_id?: string
+  record_status?: $Enums.RecordStatus
+  done_at?: Date | string | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  pm_external?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  project: Prisma.projectsCreateNestedOneWithoutWork_itemsInput
+  sprint?: Prisma.sprintsCreateNestedOneWithoutWork_itemsInput
+  parent?: Prisma.work_itemsCreateNestedOneWithoutChildrenInput
+  children?: Prisma.work_itemsCreateNestedManyWithoutParentInput
+  assignee?: Prisma.usersCreateNestedOneWithoutAssigned_work_itemsInput
+  reporter?: Prisma.usersCreateNestedOneWithoutReported_work_itemsInput
+  created_by_user?: Prisma.usersCreateNestedOneWithoutCreated_work_itemsInput
+  updated_by_user?: Prisma.usersCreateNestedOneWithoutUpdated_work_itemsInput
+  comments?: Prisma.commentsCreateNestedManyWithoutWork_itemInput
+  attachments?: Prisma.attachmentsCreateNestedManyWithoutWork_itemInput
+  worklogs?: Prisma.work_item_worklogsCreateNestedManyWithoutWork_itemInput
+  activities?: Prisma.activitiesCreateNestedManyWithoutWork_itemInput
+  version_control_pull_requests?: Prisma.version_control_pull_requestsCreateNestedManyWithoutWork_itemInput
+  version_control_branches?: Prisma.version_control_branchesCreateNestedManyWithoutWork_itemInput
+  version_control_commits?: Prisma.version_control_commitsCreateNestedManyWithoutWork_itemInput
+  chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsCreateNestedOneWithoutWork_itemInput
+  links_as_source?: Prisma.work_item_linksCreateNestedManyWithoutSourceInput
+  links_as_target?: Prisma.work_item_linksCreateNestedManyWithoutTargetInput
+}
+
+export type work_itemsUncheckedCreateWithoutVersion_control_issuesInput = {
+  id?: string
+  project_id: string
+  work_item_number?: number
+  sprint_id?: string | null
+  parent_id?: string | null
+  title: string
+  slug: string
+  type: string
+  priority?: $Enums.WorkItemPriority
+  description?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  labels?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  assignee_id?: string | null
+  reporter_id?: string | null
+  due_date?: Date | string | null
+  story_points?: number | null
+  status?: $Enums.WorkItemStatus
+  state?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  board_column_id?: string | null
+  status_category?: string
+  state_id?: string
+  state_workflow_id?: string
+  record_status?: $Enums.RecordStatus
+  done_at?: Date | string | null
+  created_by?: string | null
+  created_at?: Date | string
+  updated_by?: string | null
+  updated_at?: Date | string
+  pm_external?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  children?: Prisma.work_itemsUncheckedCreateNestedManyWithoutParentInput
+  comments?: Prisma.commentsUncheckedCreateNestedManyWithoutWork_itemInput
+  attachments?: Prisma.attachmentsUncheckedCreateNestedManyWithoutWork_itemInput
+  worklogs?: Prisma.work_item_worklogsUncheckedCreateNestedManyWithoutWork_itemInput
+  activities?: Prisma.activitiesUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_branches?: Prisma.version_control_branchesUncheckedCreateNestedManyWithoutWork_itemInput
+  version_control_commits?: Prisma.version_control_commitsUncheckedCreateNestedManyWithoutWork_itemInput
+  chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedCreateNestedOneWithoutWork_itemInput
+  links_as_source?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutSourceInput
+  links_as_target?: Prisma.work_item_linksUncheckedCreateNestedManyWithoutTargetInput
+}
+
+export type work_itemsCreateOrConnectWithoutVersion_control_issuesInput = {
+  where: Prisma.work_itemsWhereUniqueInput
+  create: Prisma.XOR<Prisma.work_itemsCreateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedCreateWithoutVersion_control_issuesInput>
+}
+
+export type work_itemsUpsertWithoutVersion_control_issuesInput = {
+  update: Prisma.XOR<Prisma.work_itemsUpdateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedUpdateWithoutVersion_control_issuesInput>
+  create: Prisma.XOR<Prisma.work_itemsCreateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedCreateWithoutVersion_control_issuesInput>
+  where?: Prisma.work_itemsWhereInput
+}
+
+export type work_itemsUpdateToOneWithWhereWithoutVersion_control_issuesInput = {
+  where?: Prisma.work_itemsWhereInput
+  data: Prisma.XOR<Prisma.work_itemsUpdateWithoutVersion_control_issuesInput, Prisma.work_itemsUncheckedUpdateWithoutVersion_control_issuesInput>
+}
+
+export type work_itemsUpdateWithoutVersion_control_issuesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumWorkItemPriorityFieldUpdateOperationsInput | $Enums.WorkItemPriority
+  description?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  labels?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  story_points?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumWorkItemStatusFieldUpdateOperationsInput | $Enums.WorkItemStatus
+  state?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  board_column_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status_category?: Prisma.StringFieldUpdateOperationsInput | string
+  state_id?: Prisma.StringFieldUpdateOperationsInput | string
+  state_workflow_id?: Prisma.StringFieldUpdateOperationsInput | string
+  record_status?: Prisma.EnumRecordStatusFieldUpdateOperationsInput | $Enums.RecordStatus
+  done_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  pm_external?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  project?: Prisma.projectsUpdateOneRequiredWithoutWork_itemsNestedInput
+  sprint?: Prisma.sprintsUpdateOneWithoutWork_itemsNestedInput
+  parent?: Prisma.work_itemsUpdateOneWithoutChildrenNestedInput
+  children?: Prisma.work_itemsUpdateManyWithoutParentNestedInput
+  assignee?: Prisma.usersUpdateOneWithoutAssigned_work_itemsNestedInput
+  reporter?: Prisma.usersUpdateOneWithoutReported_work_itemsNestedInput
+  created_by_user?: Prisma.usersUpdateOneWithoutCreated_work_itemsNestedInput
+  updated_by_user?: Prisma.usersUpdateOneWithoutUpdated_work_itemsNestedInput
+  comments?: Prisma.commentsUpdateManyWithoutWork_itemNestedInput
+  attachments?: Prisma.attachmentsUpdateManyWithoutWork_itemNestedInput
+  worklogs?: Prisma.work_item_worklogsUpdateManyWithoutWork_itemNestedInput
+  activities?: Prisma.activitiesUpdateManyWithoutWork_itemNestedInput
+  version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
+  version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
+  version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
+  links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
+  links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
+}
+
+export type work_itemsUncheckedUpdateWithoutVersion_control_issuesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  project_id?: Prisma.StringFieldUpdateOperationsInput | string
+  work_item_number?: Prisma.IntFieldUpdateOperationsInput | number
+  sprint_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  parent_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.EnumWorkItemPriorityFieldUpdateOperationsInput | $Enums.WorkItemPriority
+  description?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  labels?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  assignee_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reporter_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  due_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  story_points?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  status?: Prisma.EnumWorkItemStatusFieldUpdateOperationsInput | $Enums.WorkItemStatus
+  state?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  board_column_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status_category?: Prisma.StringFieldUpdateOperationsInput | string
+  state_id?: Prisma.StringFieldUpdateOperationsInput | string
+  state_workflow_id?: Prisma.StringFieldUpdateOperationsInput | string
+  record_status?: Prisma.EnumRecordStatusFieldUpdateOperationsInput | $Enums.RecordStatus
+  done_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  created_by?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_by?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  pm_external?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  children?: Prisma.work_itemsUncheckedUpdateManyWithoutParentNestedInput
+  comments?: Prisma.commentsUncheckedUpdateManyWithoutWork_itemNestedInput
+  attachments?: Prisma.attachmentsUncheckedUpdateManyWithoutWork_itemNestedInput
+  worklogs?: Prisma.work_item_worklogsUncheckedUpdateManyWithoutWork_itemNestedInput
+  activities?: Prisma.activitiesUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4348,6 +4613,7 @@ export type work_itemsUpdateWithoutAssigneeInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4389,6 +4655,7 @@ export type work_itemsUncheckedUpdateWithoutAssigneeInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4460,6 +4727,7 @@ export type work_itemsUpdateWithoutReporterInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4501,6 +4769,7 @@ export type work_itemsUncheckedUpdateWithoutReporterInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4572,6 +4841,7 @@ export type work_itemsUpdateWithoutCreated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4613,6 +4883,7 @@ export type work_itemsUncheckedUpdateWithoutCreated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4684,6 +4955,7 @@ export type work_itemsUpdateWithoutUpdated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4725,6 +4997,7 @@ export type work_itemsUncheckedUpdateWithoutUpdated_by_userInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4826,6 +5099,7 @@ export type work_itemsUpdateWithoutProjectInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -4867,6 +5141,7 @@ export type work_itemsUncheckedUpdateWithoutProjectInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -4968,6 +5243,7 @@ export type work_itemsUpdateWithoutSprintInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -5009,6 +5285,7 @@ export type work_itemsUncheckedUpdateWithoutSprintInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -5110,6 +5387,7 @@ export type work_itemsUpdateWithoutParentInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUpdateManyWithoutTargetNestedInput
@@ -5151,6 +5429,7 @@ export type work_itemsUncheckedUpdateWithoutParentInput = {
   version_control_pull_requests?: Prisma.version_control_pull_requestsUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_branches?: Prisma.version_control_branchesUncheckedUpdateManyWithoutWork_itemNestedInput
   version_control_commits?: Prisma.version_control_commitsUncheckedUpdateManyWithoutWork_itemNestedInput
+  version_control_issues?: Prisma.version_control_issuesUncheckedUpdateManyWithoutWork_itemNestedInput
   chart_hierarchy_rollup?: Prisma.work_item_chart_hierarchy_rollupsUncheckedUpdateOneWithoutWork_itemNestedInput
   links_as_source?: Prisma.work_item_linksUncheckedUpdateManyWithoutSourceNestedInput
   links_as_target?: Prisma.work_item_linksUncheckedUpdateManyWithoutTargetNestedInput
@@ -5200,6 +5479,7 @@ export type Work_itemsCountOutputType = {
   version_control_pull_requests: number
   version_control_branches: number
   version_control_commits: number
+  version_control_issues: number
   links_as_source: number
   links_as_target: number
 }
@@ -5213,6 +5493,7 @@ export type Work_itemsCountOutputTypeSelect<ExtArgs extends runtime.Types.Extens
   version_control_pull_requests?: boolean | Work_itemsCountOutputTypeCountVersion_control_pull_requestsArgs
   version_control_branches?: boolean | Work_itemsCountOutputTypeCountVersion_control_branchesArgs
   version_control_commits?: boolean | Work_itemsCountOutputTypeCountVersion_control_commitsArgs
+  version_control_issues?: boolean | Work_itemsCountOutputTypeCountVersion_control_issuesArgs
   links_as_source?: boolean | Work_itemsCountOutputTypeCountLinks_as_sourceArgs
   links_as_target?: boolean | Work_itemsCountOutputTypeCountLinks_as_targetArgs
 }
@@ -5286,6 +5567,13 @@ export type Work_itemsCountOutputTypeCountVersion_control_commitsArgs<ExtArgs ex
 /**
  * Work_itemsCountOutputType without action
  */
+export type Work_itemsCountOutputTypeCountVersion_control_issuesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.version_control_issuesWhereInput
+}
+
+/**
+ * Work_itemsCountOutputType without action
+ */
 export type Work_itemsCountOutputTypeCountLinks_as_sourceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.work_item_linksWhereInput
 }
@@ -5342,6 +5630,7 @@ export type work_itemsSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   version_control_pull_requests?: boolean | Prisma.work_items$version_control_pull_requestsArgs<ExtArgs>
   version_control_branches?: boolean | Prisma.work_items$version_control_branchesArgs<ExtArgs>
   version_control_commits?: boolean | Prisma.work_items$version_control_commitsArgs<ExtArgs>
+  version_control_issues?: boolean | Prisma.work_items$version_control_issuesArgs<ExtArgs>
   chart_hierarchy_rollup?: boolean | Prisma.work_items$chart_hierarchy_rollupArgs<ExtArgs>
   links_as_source?: boolean | Prisma.work_items$links_as_sourceArgs<ExtArgs>
   links_as_target?: boolean | Prisma.work_items$links_as_targetArgs<ExtArgs>
@@ -5472,6 +5761,7 @@ export type work_itemsInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   version_control_pull_requests?: boolean | Prisma.work_items$version_control_pull_requestsArgs<ExtArgs>
   version_control_branches?: boolean | Prisma.work_items$version_control_branchesArgs<ExtArgs>
   version_control_commits?: boolean | Prisma.work_items$version_control_commitsArgs<ExtArgs>
+  version_control_issues?: boolean | Prisma.work_items$version_control_issuesArgs<ExtArgs>
   chart_hierarchy_rollup?: boolean | Prisma.work_items$chart_hierarchy_rollupArgs<ExtArgs>
   links_as_source?: boolean | Prisma.work_items$links_as_sourceArgs<ExtArgs>
   links_as_target?: boolean | Prisma.work_items$links_as_targetArgs<ExtArgs>
@@ -5514,6 +5804,7 @@ export type $work_itemsPayload<ExtArgs extends runtime.Types.Extensions.Internal
     version_control_pull_requests: Prisma.$version_control_pull_requestsPayload<ExtArgs>[]
     version_control_branches: Prisma.$version_control_branchesPayload<ExtArgs>[]
     version_control_commits: Prisma.$version_control_commitsPayload<ExtArgs>[]
+    version_control_issues: Prisma.$version_control_issuesPayload<ExtArgs>[]
     chart_hierarchy_rollup: Prisma.$work_item_chart_hierarchy_rollupsPayload<ExtArgs> | null
     links_as_source: Prisma.$work_item_linksPayload<ExtArgs>[]
     links_as_target: Prisma.$work_item_linksPayload<ExtArgs>[]
@@ -5976,6 +6267,7 @@ export interface Prisma__work_itemsClient<T, Null = never, ExtArgs extends runti
   version_control_pull_requests<T extends Prisma.work_items$version_control_pull_requestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$version_control_pull_requestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$version_control_pull_requestsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   version_control_branches<T extends Prisma.work_items$version_control_branchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$version_control_branchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$version_control_branchesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   version_control_commits<T extends Prisma.work_items$version_control_commitsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$version_control_commitsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$version_control_commitsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  version_control_issues<T extends Prisma.work_items$version_control_issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$version_control_issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$version_control_issuesPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   chart_hierarchy_rollup<T extends Prisma.work_items$chart_hierarchy_rollupArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$chart_hierarchy_rollupArgs<ExtArgs>>): Prisma.Prisma__work_item_chart_hierarchy_rollupsClient<runtime.Types.Result.GetResult<Prisma.$work_item_chart_hierarchy_rollupsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   links_as_source<T extends Prisma.work_items$links_as_sourceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$links_as_sourceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$work_item_linksPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   links_as_target<T extends Prisma.work_items$links_as_targetArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.work_items$links_as_targetArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$work_item_linksPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -6740,6 +7032,30 @@ export type work_items$version_control_commitsArgs<ExtArgs extends runtime.Types
   take?: number
   skip?: number
   distinct?: Prisma.Version_control_commitsScalarFieldEnum | Prisma.Version_control_commitsScalarFieldEnum[]
+}
+
+/**
+ * work_items.version_control_issues
+ */
+export type work_items$version_control_issuesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the version_control_issues
+   */
+  select?: Prisma.version_control_issuesSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the version_control_issues
+   */
+  omit?: Prisma.version_control_issuesOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.version_control_issuesInclude<ExtArgs> | null
+  where?: Prisma.version_control_issuesWhereInput
+  orderBy?: Prisma.version_control_issuesOrderByWithRelationInput | Prisma.version_control_issuesOrderByWithRelationInput[]
+  cursor?: Prisma.version_control_issuesWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Version_control_issuesScalarFieldEnum | Prisma.Version_control_issuesScalarFieldEnum[]
 }
 
 /**

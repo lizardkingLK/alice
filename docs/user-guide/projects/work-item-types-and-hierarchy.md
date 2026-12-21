@@ -14,8 +14,8 @@ list: you can add types that match how your team works (for example Initiative,
 Spike, or Defect), set an icon and description, and order them in a **single
 parent → child chain**.
 
-New projects start from ALICE **defaults** (Epic, Feature, Story, Task, Issue).
-Those defaults are templates you can keep, rename, reorder, or extend.
+New projects start from ALICE **defaults** (Epic, Story, Task, Bug; Feature is
+optional). Those defaults are templates you can keep, rename, reorder, or extend.
 
 ### Hierarchy (levels)
 
@@ -25,7 +25,7 @@ Types form one linear chain by **level** (lowest number = top of the tree):
 Level 0 (e.g. Epic)
  └── Level 1 (e.g. Story)
       └── Level 2 (e.g. Task)
-           └── Level 3 (e.g. Issue)   ← leaf: no subtasks
+           └── Level 3 (e.g. Bug)   ← leaf: no subtasks
 ```
 
 - Reordering levels changes which type may parent which child.
@@ -155,7 +155,7 @@ When importing issues from Jira:
    - **Map to** a type in this project’s catalog (by key / display name).
    - **Ignore (Skip)** — skip those issues; children may import with no parent.
    - **Drop / fallback** — import as a chosen fallback type in the catalog
-     (defaults often use Issue).
+     (defaults often use Bug).
 4. **Configure hierarchy** by ordering catalog levels (up/down). Add types to the
    catalog when the import needs new keys.
 5. **Start Import**:

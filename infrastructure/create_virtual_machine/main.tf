@@ -135,6 +135,29 @@ resource "oci_core_security_list" "worker" {
       max = 22
     }
   }
+
+  # HTTP reverse proxy for authenticated api → worker enqueue.
+  # HTTPS 443 is opened for a later TLS terminator. Do not open Redis 6379
+  # or worker PORT 5001.
+  ingress_security_rules {
+    protocol = "6"
+    source   = "0.0.0.0/0"
+
+    tcp_options {
+      min = 80
+      max = 80
+    }
+  }
+
+  ingress_security_rules {
+    protocol = "6"
+    source   = "0.0.0.0/0"
+
+    tcp_options {
+      min = 443
+      max = 443
+    }
+  }
 }
 
 resource "oci_core_subnet" "worker" {

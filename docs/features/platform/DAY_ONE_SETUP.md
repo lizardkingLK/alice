@@ -18,6 +18,8 @@ the repository root unless a step says otherwise.
 - Access to a Pusher Channels app
 - GitHub CLI (`gh`) when pushing production secrets — included via the
   `github-cli` devcontainer feature (rebuild the container after pull)
+- Redis for local BullMQ — the devcontainer installs and starts `redis-server`
+  on `127.0.0.1:6379` (`postCreate` / `postStart`)
 
 Alice does not include a local Supabase `config.toml`; local development uses a
 hosted or team-provided Supabase project. Docker is not required for the normal
@@ -182,7 +184,9 @@ GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVA
 GITHUB_APP_WEBHOOK_SECRET="<same secret as the GitHub App webhook form>"
 ```
 
-Also set `REDIS_URL` on api (and worker) when using webhook → queue sync.
+Also run the worker with local `REDIS_URL` (`redis://127.0.0.1:6379` in the
+devcontainer), and set `WORKER_ENQUEUE_URL` + `WORKER_ENQUEUE_SECRET` on api
+(same secret on the worker) when using webhook → queue sync.
 
 Suggested **dev** App URLs when registering:
 

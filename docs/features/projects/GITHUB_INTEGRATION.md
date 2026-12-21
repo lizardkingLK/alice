@@ -27,7 +27,7 @@ decides; workers execute.
 flowchart TB
   gh[GitHub_App_webhooks]
   api[apps_api_verify_enqueue]
-  redis[(BullMQ_Redis)]
+  redis[(OCI_loopback_Redis)]
   worker[apps_worker]
   db[(Postgres_domain_state)]
   orch[Workflow_orchestrator]
@@ -36,8 +36,8 @@ flowchart TB
 
   gh -->|PR_push_comment| api
   api -->|normalize_and_persist| db
-  api -->|enqueue_sync_or_workflow| redis
-  worker -->|consume| redis
+  api -->|HTTP_Bearer_enqueue| worker
+  worker -->|BullMQ| redis
   worker --> db
   orch -->|decide_next_steps| redis
   worker -->|invoke| cursor
@@ -110,11 +110,14 @@ GITHUB_APP_ID="<numeric App ID>"
 GITHUB_APP_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n...\n-----END RSA PRIVATE KEY-----"
 GITHUB_APP_WEBHOOK_SECRET="<webhook secret from the App form>"
 
-# BullMQ broker (Upstash Redis) — api produces, worker consumes
-REDIS_URL="rediss://default:...@....upstash.io:6379"
+# Worker enqueue (api does not open Redis)
+WORKER_ENQUEUE_URL="http://worker.example.com"
+WORKER_ENQUEUE_SECRET="<shared Bearer secret>"
 ```
 
-Keys are listed in `apps/api/sample.env`. User OAuth App
+Keys are listed in `apps/api/sample.env`. Worker `REDIS_URL` is loopback Redis
+on the OCI host — see [WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md).
+User OAuth App
 (`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` / `GITHUB_REDIRECT_URI`) is
 retired — omit from new env files; remove from deploy secrets if still present.
 
@@ -156,9 +159,11 @@ connections; OAuth path unchanged until Phase 5.
 **Ingest + PR / push / branch sync (landed):**
 
 - `POST /api/github/webhooks` — verify `X-Hub-Signature-256` against raw body,
-  idempotent BullMQ enqueue (`jobId = github-delivery-<X-GitHub-Delivery>`),
-  respond **202** `{ accepted, jobId, duplicate }`. Missing secret / `REDIS_URL`
-  → **503** (GitHub retries).
+  POST the ingest payload to the worker (`WORKER_ENQUEUE_URL` + Bearer
+  `WORKER_ENQUEUE_SECRET`). Worker enqueues BullMQ
+  (`jobId = github-delivery-<X-GitHub-Delivery>`). API responds **202**
+  `{ accepted, jobId, duplicate }`. Missing webhook secret / enqueue env →
+  **503** (GitHub retries).
 - Shared `@repo/jobs`: `github.webhook.ingest`, `github.sync.pull_request`,
   `github.sync.push`, `github.sync.branch`.
 - Worker fan-out:
@@ -169,8 +174,9 @@ connections; OAuth path unchanged until Phase 5.
   - `create` / `delete` (branch refs) → upsert/soft-delete
     `version_control_branches`.
 - Set App **Webhook URL** to `https://<api-host>/api/github/webhooks` and the
-  same webhook secret as `GITHUB_APP_WEBHOOK_SECRET`. Set `REDIS_URL` on both
-  `api` and `worker`.
+  same webhook secret as `GITHUB_APP_WEBHOOK_SECRET`. Set `REDIS_URL` on
+  `worker` only. Set `WORKER_ENQUEUE_URL` / `WORKER_ENQUEUE_SECRET` on `api`
+  and the matching secret on `worker`.
 
 **Auto-link conventions (case-insensitive):**
 
@@ -234,7 +240,7 @@ from `apps/api/sample.env` and `apps/api` `env.ts`. OAuth start/callback return
 **Still open in Phase 5:**
 
 - Expand App permissions for checks / PR comments as workflows need.
-- Optional GitHub Issues policy (link vs import).
+- Two-way GitHub Issues sync & dedicated Issues tab: see [GITHUB_ISSUES_SYNC.md](./GITHUB_ISSUES_SYNC.md).
 
 ### Phase 6 — Worker host (ops last)
 
@@ -252,8 +258,8 @@ Install Terraform with `infrastructure/install.sh`. See
 **Runtime runbook (locked):**
 [WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md) — Oracle Linux,
 system Node 22 (no nvm/Docker), rsync `pnpm deploy` bundle, systemd,
-`/etc/alice/worker.env`. Worker HTTP port stays private; Redis is **outbound**
-to Upstash.
+`/etc/alice/worker.env`. Redis stays loopback on the VM; Vercel api enqueues
+over authenticated HTTP (port 80 reverse proxy). Worker `PORT` 5001 stays private.
 
 **Landed (manual):** Singapore Oracle Linux VM bootstrap + rsync + systemd
 `alice-worker` **active** (per [WORKER_HOST_RUNBOOK.md](../../guides/WORKER_HOST_RUNBOOK.md)).
