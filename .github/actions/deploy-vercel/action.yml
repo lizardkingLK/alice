@@ -31,9 +31,19 @@ runs:
       with:
         vercel-project-id: ${{ inputs.vercel-project-id }}
 
+    - name: Require Node 22 for Vercel CLI
+      shell: bash
+      run: |
+        set -euo pipefail
+        major="$(node -p "process.versions.node.split('.')[0]")"
+        if [ "$major" -lt 22 ]; then
+          echo "::error::Vercel CLI requires Node.js 22 or newer (found $(node -v))."
+          exit 1
+        fi
+
     - name: Install Global Vercel CLI Execution Agent
       shell: bash
-      run: pnpm install --global vercel@latest --ignore-scripts
+      run: pnpm install --global vercel@69.6.0 --ignore-scripts
 
     - name: Sync env vars to Vercel
       uses: ./.github/actions/sync-vercel-env
