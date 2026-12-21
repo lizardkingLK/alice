@@ -289,6 +289,27 @@ sudo journalctl -u alice-worker -f
 
 Expect BullMQ start logs when `REDIS_URL` is set; without it the process still
 boots HTTP but skips consumers (`REDIS_URL unset — BullMQ workers not started`).
+On start you should see `bullmq.worker.started` with lean worker opts
+(`stalledIntervalMs`, `drainDelaySec`, `concurrency`) from
+`@repo/jobs` `DEFAULT_WORKER_OPTIONS`.
+
+### Idle polling and job retention
+
+BullMQ **polls Redis even when the queue is idle**, so a long-lived worker
+keeps touching host Redis. Alice already slows idle polling via
+`DEFAULT_WORKER_OPTIONS` (longer `stalledInterval` / `drainDelay`, smaller job
+retention).
+
+1. **Stop the worker when you do not need GitHub sync**:
+
+   ```bash
+   sudo systemctl stop alice-worker
+   # later:
+   sudo systemctl start alice-worker
+   ```
+
+2. Optional one-time cleanup of old completed/failed job keys in Redis if
+   storage is high (BullMQ queue keys under the `default` queue name).
 
 ### Troubleshoot `inactive` / crash loop
 

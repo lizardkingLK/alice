@@ -38,7 +38,10 @@ renaming `web` / `api`.
    HTTP-only (no BullMQ consumers in the reader process).
 2. **Queue stack:** BullMQ + Redis on the worker host (`ioredis`). Redis is
    loopback-only; Vercel `apps/api` enqueues over authenticated HTTP to the
-   worker (no Upstash broker).
+   worker (no Upstash broker). Lean worker defaults live in `@repo/jobs`
+   (`DEFAULT_WORKER_OPTIONS`) — slower idle polls and smaller job retention.
+   Stop `alice-worker` when sync is not needed (see
+   [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md)).
 3. **Deploy (worker):** prefer **self-host** on free-tier-leaned OCI compute.
    Prefer Always Free Ampere `VM.Standard.A1.Flex` when the regional pool has
    capacity; if A1 is out of pool (e.g. Singapore), an **AMD** shape VM is an
