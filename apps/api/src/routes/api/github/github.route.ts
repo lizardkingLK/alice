@@ -76,7 +76,7 @@ export function createGithubRouter(deps: GithubRouterDeps) {
   const githubRouter: Router = Router();
 
   /**
-   * GitHub App webhook receiver — HMAC verify + enqueue only (no sync apply).
+   * GitHub App webhook receiver — HMAC verify + worker HTTP enqueue only.
    * Point the App **Webhook URL** at `/api/github/webhooks`.
    */
   githubRouter.post('/webhooks', async (req, res) => {

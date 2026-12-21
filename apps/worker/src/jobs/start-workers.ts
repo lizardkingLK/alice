@@ -5,6 +5,7 @@ import {
   QUEUE_NAMES,
   createRedisConnection,
   type GithubSyncBranchPayload,
+  type GithubSyncIssuePayload,
   type GithubSyncPullRequestPayload,
   type GithubSyncPushPayload,
   type GithubWebhookIngestPayload,
@@ -12,6 +13,7 @@ import {
 } from '@repo/jobs';
 import { env } from '../config/env';
 import { handleGithubSyncBranch } from './github-sync-branch';
+import { handleGithubSyncIssue } from './github-sync-issue';
 import { handleGithubSyncPullRequest } from './github-sync-pull-request';
 import { handleGithubSyncPush } from './github-sync-push';
 import { handleGithubWebhookIngest } from './github-webhook.ingest';
@@ -37,6 +39,11 @@ async function processDefaultJob(job: Job): Promise<void> {
 
   if (job.name === JOB_KINDS.githubSyncBranch) {
     await handleGithubSyncBranch(job.data as GithubSyncBranchPayload);
+    return;
+  }
+
+  if (job.name === JOB_KINDS.githubSyncIssue) {
+    await handleGithubSyncIssue(job.data as GithubSyncIssuePayload);
     return;
   }
 
@@ -70,7 +77,7 @@ export function startWorkers(): void {
 
   const connection = createRedisConnection(env.REDIS_URL, 'worker');
 
-  // Free-tier Upstash: slower idle polls + smaller retention (DEFAULT_WORKER_OPTIONS).
+  // Lean idle polls + smaller retention for host Redis (DEFAULT_WORKER_OPTIONS).
   defaultWorker = new Worker(QUEUE_NAMES.default, processDefaultJob, {
     connection,
     ...DEFAULT_WORKER_OPTIONS,

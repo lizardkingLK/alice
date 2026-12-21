@@ -26,7 +26,7 @@ function isDuplicateJobError(error: unknown): boolean {
  * Add a job to a BullMQ queue, then close the short-lived producer connection.
  * Duplicate `jobId` → `{ duplicate: true }` (idempotent callers).
  *
- * Retention stays small for Upstash Free storage/bandwidth (see
+ * Retention stays small for host Redis storage (see
  * {@link DEFAULT_JOB_REMOVE_ON_COMPLETE}).
  */
 export async function enqueueJob(

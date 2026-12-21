@@ -96,6 +96,7 @@ export const ModelName = {
   version_control_pull_requests: 'version_control_pull_requests',
   version_control_branches: 'version_control_branches',
   version_control_commits: 'version_control_commits',
+  version_control_issues: 'version_control_issues',
   job_runs: 'job_runs',
   integrations: 'integrations',
   member_chat_model_preferences: 'member_chat_model_preferences',
@@ -936,6 +937,35 @@ export const Version_control_commitsScalarFieldEnum = {
 } as const
 
 export type Version_control_commitsScalarFieldEnum = (typeof Version_control_commitsScalarFieldEnum)[keyof typeof Version_control_commitsScalarFieldEnum]
+
+
+export const Version_control_issuesScalarFieldEnum = {
+  id: 'id',
+  project_id: 'project_id',
+  work_item_id: 'work_item_id',
+  vendor: 'vendor',
+  repo_owner: 'repo_owner',
+  repo_name: 'repo_name',
+  issue_number: 'issue_number',
+  external_id: 'external_id',
+  title: 'title',
+  body: 'body',
+  state: 'state',
+  state_reason: 'state_reason',
+  labels: 'labels',
+  assignees: 'assignees',
+  author_login: 'author_login',
+  html_url: 'html_url',
+  github_created_at: 'github_created_at',
+  github_updated_at: 'github_updated_at',
+  last_synced_at: 'last_synced_at',
+  sync_status: 'sync_status',
+  sync_error: 'sync_error',
+  created_at: 'created_at',
+  updated_at: 'updated_at'
+} as const
+
+export type Version_control_issuesScalarFieldEnum = (typeof Version_control_issuesScalarFieldEnum)[keyof typeof Version_control_issuesScalarFieldEnum]
 
 
 export const Job_runsScalarFieldEnum = {

@@ -1,21 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const enqueueGithubWebhookIngest = vi.fn();
+const { enqueueGithubWebhookViaWorker, mockEnv } = vi.hoisted(() => ({
+  enqueueGithubWebhookViaWorker: vi.fn(),
+  mockEnv: {
+    GITHUB_APP_WEBHOOK_SECRET: 'test-webhook-secret' as string | undefined,
+    WORKER_ENQUEUE_URL: 'http://localhost:5001' as string | undefined,
+    WORKER_ENQUEUE_SECRET: 'test-enqueue-secret' as string | undefined,
+  },
+}));
 
-vi.mock('@repo/jobs', () => ({
-  enqueueGithubWebhookIngest: (...args: unknown[]) =>
-    enqueueGithubWebhookIngest(...args),
+vi.mock('../../src/routes/api/github/github-webhook.enqueue', () => ({
+  enqueueGithubWebhookViaWorker: (...args: unknown[]) =>
+    enqueueGithubWebhookViaWorker(...args),
+  WorkerEnqueueUnavailableError: class WorkerEnqueueUnavailableError extends Error {
+    constructor(message: string) {
+      super(message);
+      this.name = 'WorkerEnqueueUnavailableError';
+    }
+  },
 }));
 
 vi.mock('../../src/config/env', () => ({
-  env: {
-    GITHUB_APP_WEBHOOK_SECRET: 'test-webhook-secret',
-    REDIS_URL: 'redis://localhost:6379',
-  },
+  env: mockEnv,
 }));
 
 import { ingestGithubWebhook } from '../../src/routes/api/github/github-webhook.ingest';
 import { signGithubWebhookBody } from '../../src/routes/api/github/github-webhook-signature';
+import { WorkerEnqueueUnavailableError } from '../../src/routes/api/github/github-webhook.enqueue';
 
 describe('ingestGithubWebhook', () => {
   const secret = 'test-webhook-secret';
@@ -30,8 +41,11 @@ describe('ingestGithubWebhook', () => {
   const body = JSON.parse(rawBody.toString('utf8')) as unknown;
 
   beforeEach(() => {
-    enqueueGithubWebhookIngest.mockReset();
-    enqueueGithubWebhookIngest.mockResolvedValue({
+    mockEnv.GITHUB_APP_WEBHOOK_SECRET = 'test-webhook-secret';
+    mockEnv.WORKER_ENQUEUE_URL = 'http://localhost:5001';
+    mockEnv.WORKER_ENQUEUE_SECRET = 'test-enqueue-secret';
+    enqueueGithubWebhookViaWorker.mockReset();
+    enqueueGithubWebhookViaWorker.mockResolvedValue({
       jobId: 'github-delivery-del-1',
       duplicate: false,
     });
@@ -54,14 +68,17 @@ describe('ingestGithubWebhook', () => {
         duplicate: false,
       });
     }
-    expect(enqueueGithubWebhookIngest).toHaveBeenCalledWith(
-      'redis://localhost:6379',
+    expect(enqueueGithubWebhookViaWorker).toHaveBeenCalledWith(
       expect.objectContaining({
-        deliveryId: 'del-1',
-        event: 'pull_request',
-        action: 'opened',
-        installationId: 99,
-        payload: body,
+        workerBaseUrl: 'http://localhost:5001',
+        enqueueSecret: 'test-enqueue-secret',
+        payload: expect.objectContaining({
+          deliveryId: 'del-1',
+          event: 'pull_request',
+          action: 'opened',
+          installationId: 99,
+          payload: body,
+        }),
       })
     );
   });
@@ -76,7 +93,7 @@ describe('ingestGithubWebhook', () => {
     });
 
     expect(outcome.status).toBe(401);
-    expect(enqueueGithubWebhookIngest).not.toHaveBeenCalled();
+    expect(enqueueGithubWebhookViaWorker).not.toHaveBeenCalled();
   });
 
   it('returns 400 when delivery or event headers are missing', async () => {
@@ -99,6 +116,37 @@ describe('ingestGithubWebhook', () => {
       body,
     });
     expect(missingEvent.status).toBe(400);
-    expect(enqueueGithubWebhookIngest).not.toHaveBeenCalled();
+    expect(enqueueGithubWebhookViaWorker).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when worker enqueue env is unset', async () => {
+    mockEnv.WORKER_ENQUEUE_URL = undefined;
+
+    const outcome = await ingestGithubWebhook({
+      rawBody,
+      signatureHeader: signGithubWebhookBody(rawBody, secret),
+      deliveryId: 'del-1',
+      event: 'pull_request',
+      body,
+    });
+
+    expect(outcome.status).toBe(503);
+    expect(enqueueGithubWebhookViaWorker).not.toHaveBeenCalled();
+  });
+
+  it('returns 503 when the worker queue is unavailable', async () => {
+    enqueueGithubWebhookViaWorker.mockRejectedValue(
+      new WorkerEnqueueUnavailableError('down')
+    );
+
+    const outcome = await ingestGithubWebhook({
+      rawBody,
+      signatureHeader: signGithubWebhookBody(rawBody, secret),
+      deliveryId: 'del-1',
+      event: 'pull_request',
+      body,
+    });
+
+    expect(outcome.status).toBe(503);
   });
 });

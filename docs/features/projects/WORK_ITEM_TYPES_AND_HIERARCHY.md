@@ -25,13 +25,13 @@ type ProjectWorkItemTypeDef = {
 };
 ```
 
-| Field         | Rules                                                                                                                                                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `key`         | Unique per project. **Immutable after create** (change only via migrate/removal). **Never shown in product UI.** New custom types use opaque **UUID** keys (`createProjectWorkItemTypeKey`). Seed templates keep `Epic` / `Feature` / `Story` / `Task` / `Issue` for migration. |
-| `name`        | UI / import display (**unique** per project, case-insensitive). Bindings and storage use `key`.                                                                                                                                                                                 |
-| `description` | Optional help text on Types tab / pickers.                                                                                                                                                                                                                                      |
-| `icon`        | Controlled vocabulary; unknown → safe fallback icon.                                                                                                                                                                                                                            |
-| `level`       | Non-negative integer, **unique** in the project. Sort ascending → single parent→child chain.                                                                                                                                                                                    |
+| Field         | Rules                                                                                                                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `key`         | Unique per project. **Immutable after create** (change only via migrate/removal). **Never shown in product UI.** New custom types use opaque **UUID** keys (`createProjectWorkItemTypeKey`). Seed templates keep `Epic` / `Feature` / `Story` / `Task` / `Bug` for migration (legacy `Issue` may remain on older projects). |
+| `name`        | UI / import display (**unique** per project, case-insensitive). Bindings and storage use `key`.                                                                                                                                                                                                                             |
+| `description` | Optional help text on Types tab / pickers.                                                                                                                                                                                                                                                                                  |
+| `icon`        | Controlled vocabulary; unknown → safe fallback icon.                                                                                                                                                                                                                                                                        |
+| `level`       | Non-negative integer, **unique** in the project. Sort ascending → single parent→child chain.                                                                                                                                                                                                                                |
 
 Constraints (Zod + API):
 
@@ -66,11 +66,13 @@ Today’s five types are **seed templates**, not a closed system enum:
 | Feature | Feature      | 1                         | Optional in default create subset |
 | Story   | Story        | 2                         |                                   |
 | Task    | Task         | 3                         |                                   |
-| Issue   | Issue        | 4                         | Leaf in default chain             |
+| Bug     | Bug          | 4                         | Leaf in default chain             |
 
 - **Project create:** wizard starts from `DEFAULT_SYSTEM_HIERARCHY` defs
-  (Epic → Story → Task → Issue). **Feature is optional** (in full seed catalog,
+  (Epic → Story → Task → Bug). **Feature is optional** (in full seed catalog,
   not pre-selected). Users may add/rename/reorder before save.
+  Existing projects that still use the legacy `Issue` seed key are unchanged
+  until renamed manually.
 - **Migration backfill:** legacy `work_item_types: string[]` expands to defs for
   those keys; any orphan `work_items.type` values get stub defs.
 
@@ -167,7 +169,7 @@ Unchanged product rules, keyed by catalog **`key`**:
 
 1. Discover Jira issue types.
 2. For each: **map** to a project type key, **ignore**, or **drop** with a
-   **fallback picker** among catalog types (default **Issue** when present).
+   **fallback picker** among catalog types (default **Bug** when present).
 3. Edit target hierarchy by **reordering levels** (renumber `level`); may add types
    to the catalog when import introduces new keys.
 4. Import applies mapped keys; parent links follow the linear level chain.

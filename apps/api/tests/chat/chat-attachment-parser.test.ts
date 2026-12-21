@@ -45,7 +45,7 @@ describe('chat-attachment-parser', () => {
 
       const second = items[1]!;
       expect(second.title).toBe('Fix token refresh bug');
-      expect(second.type).toBe(WorkItemTypeEnum.Issue);
+      expect(second.type).toBe(WorkItemTypeEnum.Bug);
       expect(second.priority).toBe('highest');
       expect(second.jiraIssueKey).toBe('AUTH-101');
     });

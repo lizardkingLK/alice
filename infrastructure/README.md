@@ -54,6 +54,9 @@ SSH with the printed command (key `./alice_key`).
 
 - Keep `instance_ocpus` ≤ 2 and `instance_memory_in_gbs` ≤ 12 for Always Free.
 - Prefer tightening the security list SSH `source` CIDR to your IP.
+- Security list allows SSH (22), HTTP (80), and HTTPS (443) for the worker
+  enqueue proxy. Do not open Redis 6379 or worker port 5001. Console-created
+  VMs need 80/443 added by hand.
 - A VM you already created in the Console is **not** managed by this stack
   until you `terraform import` it (or destroy the console VM and `apply` here).
   Always Free A1 budget is shared — don’t run two full 2/12 instances.

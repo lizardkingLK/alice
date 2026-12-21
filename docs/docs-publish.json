@@ -154,21 +154,26 @@
           "minimumRole": "manager"
         },
         {
+          "path": "user-guide/projects/github-issues.md",
+          "title": "GitHub Issues",
+          "order": 7
+        },
+        {
           "path": "user-guide/projects/dynamic-fields.md",
           "title": "Dynamic fields & sidebar",
-          "order": 7,
+          "order": 8,
           "minimumRole": "member"
         },
         {
           "path": "user-guide/projects/work-item-types-and-hierarchy.md",
           "title": "Work-item types & hierarchy",
-          "order": 8,
+          "order": 9,
           "minimumRole": "manager"
         },
         {
           "path": "user-guide/projects/project-registry-and-chat-access.md",
           "title": "Role-based project & chat access",
-          "order": 9,
+          "order": 10,
           "minimumRole": "member"
         }
       ]

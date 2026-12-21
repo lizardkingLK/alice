@@ -82,9 +82,9 @@ const DEFAULT_JIRA_TYPE_MAPPING: Readonly<Record<string, WorkItemType>> = {
   [JiraKnownIssueType.Task]: WorkItemTypeEnum.Task,
   [JiraKnownIssueType.Subtask]: WorkItemTypeEnum.Task,
   [JiraKnownIssueType.SubTaskHyphen]: WorkItemTypeEnum.Task,
-  [JiraKnownIssueType.Bug]: WorkItemTypeEnum.Issue,
-  [JiraKnownIssueType.Defect]: WorkItemTypeEnum.Issue,
-  [JiraKnownIssueType.Issue]: WorkItemTypeEnum.Issue,
+  [JiraKnownIssueType.Bug]: WorkItemTypeEnum.Bug,
+  [JiraKnownIssueType.Defect]: WorkItemTypeEnum.Bug,
+  [JiraKnownIssueType.Issue]: WorkItemTypeEnum.Bug,
 };
 
 function guessDefaultMapping(jiraType: string): TypeMappingState {

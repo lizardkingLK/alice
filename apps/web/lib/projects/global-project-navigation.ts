@@ -6,6 +6,7 @@ import {
 import {
   globalBacklogHref,
   globalBoardHref,
+  globalIssuesHref,
   globalMemberHref,
   globalSprintsHref,
   globalWorkItemsHref,
@@ -134,7 +135,8 @@ function resolveProjectWorkspaceHref(
     subArea === 'board' ||
     subArea === 'backlog' ||
     subArea === 'member' ||
-    subArea === 'work-items'
+    subArea === 'work-items' ||
+    subArea === 'issues'
   ) {
     return buildAreaSwitchHref(subArea, target, sanitized);
   }
@@ -202,6 +204,8 @@ export function resolveProjectSwitchNavigation(options: {
     nextHref = buildAreaSwitchHref('work-items', target, sanitized);
   } else if (pathname === '/sprints' || pathname.startsWith('/sprints/')) {
     nextHref = buildAreaSwitchHref('sprints', target, sanitized);
+  } else if (pathname === '/issues' || pathname.startsWith('/issues/')) {
+    nextHref = buildAreaSwitchHref('issues', target, sanitized);
   } else if (pathname.startsWith('/projects/')) {
     const segments = pathname.split('/').filter(Boolean);
     nextHref = resolveProjectWorkspaceHref(segments, target, sanitized);
@@ -236,6 +240,7 @@ const GLOBAL_NAV_AREA_BUILDERS: Readonly<
   '/board': (projectKey) => globalBoardHref({ projectKey }),
   '/backlog': (projectKey) => globalBacklogHref({ projectKey }),
   '/work-items': (projectKey) => globalWorkItemsHref({ projectKey }),
+  '/issues': (projectKey) => globalIssuesHref({ projectKey }),
   '/member': (projectKey) => globalMemberHref({ projectKey }),
   '/sprints': (projectKey) => globalSprintsHref({ projectKey }),
 };

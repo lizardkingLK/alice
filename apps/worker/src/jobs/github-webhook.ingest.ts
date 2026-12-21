@@ -1,5 +1,6 @@
 import {
   enqueueGithubSyncBranch,
+  enqueueGithubSyncIssue,
   enqueueGithubSyncPullRequest,
   enqueueGithubSyncPush,
   githubWebhookIngestPayloadSchema,
@@ -7,11 +8,12 @@ import {
 } from '@repo/jobs';
 import { env } from '../config/env';
 import { parseBranchSyncPayload } from './github/parse-branch-event';
+import { parseIssueSyncPayload } from './github/parse-issue-event';
 import { parsePullRequestSyncPayload } from './github/parse-pull-request-event';
 import { parsePushSyncPayload } from './github/parse-push-event';
 
 /**
- * After API HMAC verify: fan out domain sync jobs for PR / push / branch.
+ * After API HMAC verify: fan out domain sync jobs for PR / push / branch / issue.
  */
 export async function handleGithubWebhookIngest(
   data: GithubWebhookIngestPayload
@@ -107,6 +109,31 @@ export async function handleGithubWebhookIngest(
       JSON.stringify({
         msg: 'github.webhook.ingest.enqueued',
         kind: 'github.sync.branch',
+        jobId: result.jobId,
+        duplicate: result.duplicate,
+        deliveryId: payload.deliveryId,
+      })
+    );
+    return;
+  }
+
+  if (payload.event === 'issues') {
+    const syncPayload = parseIssueSyncPayload(payload);
+    if (!syncPayload) {
+      console.log(
+        JSON.stringify({
+          msg: 'github.webhook.ingest.skip',
+          reason: 'issues_payload_incomplete_or_pr',
+          deliveryId: payload.deliveryId,
+        })
+      );
+      return;
+    }
+    const result = await enqueueGithubSyncIssue(env.REDIS_URL, syncPayload);
+    console.log(
+      JSON.stringify({
+        msg: 'github.webhook.ingest.enqueued',
+        kind: 'github.sync.issue',
         jobId: result.jobId,
         duplicate: result.duplicate,
         deliveryId: payload.deliveryId,

@@ -1,11 +1,9 @@
 import type { KeepJobs, WorkerOptions } from 'bullmq';
 
 /**
- * Free-tier Upstash + always-on worker: BullMQ polls Redis even when idle.
- * These defaults cut command/bandwidth volume vs BullMQ stock settings.
- *
- * @see https://upstash.com/docs/redis/integrations/bullmq
- * @see https://upstash.com/examples/usingbullwithupstash
+ * Always-on worker + host Redis: BullMQ polls Redis even when idle.
+ * These defaults cut poll volume and finished-job churn vs BullMQ stock
+ * settings.
  */
 
 /** Keep fewer finished jobs so Redis storage and eviction traffic stay low. */
@@ -20,7 +18,7 @@ export const DEFAULT_JOB_REMOVE_ON_FAIL: KeepJobs = {
 };
 
 /**
- * Worker opts tuned for a single long-lived consumer on Upstash Free.
+ * Worker opts tuned for a single long-lived consumer on host Redis.
  * - Longer `stalledInterval` → fewer periodic stall sweeps when idle
  * - Longer `drainDelay` → fewer empty-queue long-polls (seconds)
  * - Modest concurrency → fewer parallel lock renewals
