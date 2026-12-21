@@ -145,6 +145,8 @@ jobs:
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          node-version: '22'
 
       - name: Deploy API to Vercel
         uses: ./.github/actions/deploy-vercel
@@ -178,6 +180,8 @@ jobs:
 
       - name: Setup Workspace
         uses: ./.github/actions/setup-workspace
+        with:
+          node-version: '22'
 
       - name: Deploy Web to Vercel
         uses: ./.github/actions/deploy-vercel
