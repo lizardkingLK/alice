@@ -1,6 +1,6 @@
 # GitHub Issues Two-Way Sync & Default `Bug` Work-Item Type
 
-**Status:** Planned (phased rollout)
+**Status:** Living (Phases 1–6 landed)
 
 This specification covers two coordinated changes that cleanly separate internal
 project work items from external GitHub Issues:
@@ -64,7 +64,7 @@ flowchart LR
 | **3** | Inbound webhook sync (`github.sync.issue`) + initial repo backfill                                   | Phase 2    | **Landed** |
 | **4** | Dedicated **Issues** tab in `apps/web` (list, filter, detail, manual sync)                           | Phases 2–3 | **Landed** |
 | **5** | Outbound writes (Alice → GitHub create/edit/open/close) + echo/loop protection + UI actions          | Phases 3–4 | **Landed** |
-| **6** | GitHub App configuration (`Issues: Read & write` + `issues` webhook event) & end-to-end verification | Phases 1–5 | Planned    |
+| **6** | GitHub App configuration (`Issues: Read & write` + `issues` webhook event) & end-to-end verification | Phases 1–5 | **Landed** |
 
 ---
 
@@ -286,7 +286,11 @@ user-to-server OAuth later.
 
 ---
 
-### Phase 6 — GitHub App configuration & end-to-end rollout (last step)
+### Phase 6 — GitHub App configuration & end-to-end rollout (last step) ✅
+
+**Status:** Landed. Production App webhook, Issues permission, and inbound
+issue sync were verified. The Issues page also live-refreshes from
+`version_control_issues` Supabase Realtime.
 
 **Goal:** Enable the new GitHub App permissions and webhook subscriptions once
 Phases 1–5 are deployed and verified locally.
@@ -312,6 +316,24 @@ Phases 1–5 are deployed and verified locally.
 4. Update `docs/features/projects/GITHUB_INTEGRATION.md` (Phase 0 permission
    checklist & Phase 5 status) and add user-facing pages under
    `docs/user-guide/` + `docs/docs-publish.json`.
+
+#### Issues page realtime
+
+While `/issues` or `/projects/{KEY}/issues` is open, the browser subscribes to
+Supabase `postgres_changes` on `version_control_issues` (INSERT / UPDATE /
+DELETE). GitHub often emits several `issues` events for one create, so the UI
+debounces `router.refresh()` (~250ms) and reloads the SSR list, pagination, and
+open detail sheet from the API.
+
+Required database pieces
+(`packages/db/prisma/migrations/add_version_control_issues_realtime/`):
+
+- `authenticated` **SELECT** with `can_access_project(project_id)`; writes stay
+  Prisma / API
+- `REPLICA IDENTITY FULL` so filtered DELETE payloads include `project_id`
+- table added to the `supabase_realtime` publication
+
+Apply that migration before expecting live updates in an environment.
 
 ---
 

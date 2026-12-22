@@ -24,6 +24,9 @@ updated time, sync status, and a link to GitHub.
 - Filter by **All** / **Open** / **Closed**.
 - Search by title.
 - Select a row to open the detail sheet (Markdown body and metadata).
+- While the Issues page is open, new GitHub issue creates, edits, closes, and
+  deletes appear automatically after Alice stores the webhook update. You do
+  not need to reload the page.
 
 ---
 
@@ -32,7 +35,8 @@ updated time, sync status, and a link to GitHub.
 - If the selected project has **no GitHub App connection or repository**,
   Issues shows a prompt with a link to **Project → Integrations**.
 - If GitHub is bound but nothing has synced yet, the list stays empty until a
-  sync runs or webhooks deliver events.
+  sync runs or webhooks deliver events. After the first sync, later GitHub
+  changes show up on the open Issues page without a manual refresh.
 
 ---
 
