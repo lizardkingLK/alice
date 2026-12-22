@@ -226,7 +226,7 @@ visually and structurally distinct from Work Items.
     sync status badge, and external GitHub link.
   - Empty state when the selected project does not have a GitHub repo bound yet
     (with a link to Project Integrations settings).
-  - Issue detail view/drawer showing Markdown body and metadata.
+  - Issue detail dialog showing Markdown body and metadata.
   - Manual **Sync from GitHub** button (manager+) calling the Phase 3 backfill
     endpoint.
 
@@ -323,7 +323,7 @@ While `/issues` or `/projects/{KEY}/issues` is open, the browser subscribes to
 Supabase `postgres_changes` on `version_control_issues` (INSERT / UPDATE /
 DELETE). GitHub often emits several `issues` events for one create, so the UI
 debounces `router.refresh()` (~250ms) and reloads the SSR list, pagination, and
-open detail sheet from the API.
+open detail dialog from the API.
 
 Required database pieces
 (`packages/db/prisma/migrations/add_version_control_issues_realtime/`):

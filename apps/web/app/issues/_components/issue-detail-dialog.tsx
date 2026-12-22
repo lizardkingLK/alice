@@ -1,21 +1,18 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@repo/ui/components/ui/button';
-import { Input } from '@repo/ui/components/ui/input';
-import { Label } from '@repo/ui/components/ui/label';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@repo/ui/components/ui/sheet';
-import { Textarea } from '@repo/ui/components/ui/textarea';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@repo/ui/components/ui/dialog';
 import { toast } from '@repo/ui/components/ui/sonner';
 import { ExternalLink } from '@repo/ui/lib/icons';
+import { cn } from '@repo/ui/lib/utils';
 import { formatDateTime, formatRelativeTime } from '@/app/_shared/utility';
 import {
   IssueAssigneeChips,
@@ -23,13 +20,14 @@ import {
   IssueStateBadge,
   IssueSyncBadge,
 } from '@/app/issues/_components/issue-badges';
+import { IssueFormFields } from '@/app/issues/_components/issue-form-fields';
 import { IssueMarkdown } from '@/app/issues/_components/issue-markdown';
 import { splitCsv } from '@/app/issues/_helpers/csv';
 import { updateGithubIssue } from '@/app/issues/_services/issues.mutations.client';
 import type { IssueListItem } from '@/app/issues/_types/issues.types';
 
 /* eslint-disable no-unused-vars -- callback prop types */
-type IssueDetailSheetProps = {
+type IssueDetailDialogProps = {
   readonly issue: IssueListItem | null;
   readonly open: boolean;
   readonly canManage?: boolean;
@@ -109,73 +107,6 @@ function IssueReadOnlyBody({ issue }: Readonly<{ issue: IssueListItem }>) {
   );
 }
 
-/* eslint-disable no-unused-vars -- callback prop types */
-type IssueEditFormProps = {
-  title: string;
-  body: string;
-  labels: string;
-  assignees: string;
-  onTitleChange: (value: string) => void;
-  onBodyChange: (value: string) => void;
-  onLabelsChange: (value: string) => void;
-  onAssigneesChange: (value: string) => void;
-};
-/* eslint-enable no-unused-vars */
-
-function IssueEditForm({
-  title,
-  body,
-  labels,
-  assignees,
-  onTitleChange,
-  onBodyChange,
-  onLabelsChange,
-  onAssigneesChange,
-}: Readonly<IssueEditFormProps>) {
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Label htmlFor="edit-issue-title">Title</Label>
-        <Input
-          id="edit-issue-title"
-          value={title}
-          onChange={(event) => onTitleChange(event.target.value)}
-          maxLength={256}
-        />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="edit-issue-body">Description</Label>
-        <Textarea
-          id="edit-issue-body"
-          value={body}
-          onChange={(event) => onBodyChange(event.target.value)}
-          rows={10}
-        />
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-        <div className="grid gap-2">
-          <Label htmlFor="edit-issue-labels">Labels</Label>
-          <Input
-            id="edit-issue-labels"
-            value={labels}
-            onChange={(event) => onLabelsChange(event.target.value)}
-            placeholder="bug, triage"
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="edit-issue-assignees">Assignees</Label>
-          <Input
-            id="edit-issue-assignees"
-            value={assignees}
-            onChange={(event) => onAssigneesChange(event.target.value)}
-            placeholder="octocat"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function IssueManageActions({
   issue,
   editing,
@@ -236,13 +167,13 @@ function IssueManageActions({
   );
 }
 
-export function IssueDetailSheet({
+export function IssueDetailDialog({
   issue,
   open,
   canManage = false,
   onOpenChange,
   onUpdated,
-}: Readonly<IssueDetailSheetProps>) {
+}: Readonly<IssueDetailDialogProps>) {
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -318,11 +249,15 @@ export function IssueDetailSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-xl">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        className={cn(
+          'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'
+        )}
+      >
         {issue ? (
           <>
-            <SheetHeader className="space-y-3 border-b pb-4 text-left">
+            <DialogHeader className="space-y-3 border-b p-4 pr-12 text-left">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-muted-foreground font-mono text-sm">
                   #{issue.issue_number}
@@ -330,15 +265,13 @@ export function IssueDetailSheet({
                 <IssueStateBadge state={issue.state} />
                 <IssueSyncBadge status={issue.sync_status} />
               </div>
-              {editing ? null : (
-                <SheetTitle className="text-left text-lg leading-snug">
-                  {issue.title}
-                </SheetTitle>
-              )}
-              <SheetDescription className="text-left">
+              <DialogTitle className="text-left text-lg leading-snug">
+                {editing ? `Edit issue #${issue.issue_number}` : issue.title}
+              </DialogTitle>
+              <DialogDescription className="text-left">
                 {issue.repo_owner}/{issue.repo_name}
                 {issue.project?.key ? ` · ${issue.project.key}` : ''}
-              </SheetDescription>
+              </DialogDescription>
               <div className="flex flex-wrap items-center gap-2">
                 <Button asChild size="sm" variant="outline">
                   <a
@@ -372,15 +305,17 @@ export function IssueDetailSheet({
                   />
                 ) : null}
               </div>
-            </SheetHeader>
+            </DialogHeader>
 
-            <div className="grid gap-6 py-6">
+            <div className="grid gap-6 overflow-y-auto p-4">
               {editing ? (
-                <IssueEditForm
+                <IssueFormFields
+                  idPrefix="edit-issue"
                   title={title}
                   body={body}
                   labels={labels}
                   assignees={assignees}
+                  bodyRows={10}
                   onTitleChange={setTitle}
                   onBodyChange={setBody}
                   onLabelsChange={setLabels}
@@ -396,7 +331,7 @@ export function IssueDetailSheet({
             </div>
           </>
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

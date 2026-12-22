@@ -10,8 +10,9 @@ import {
 
 vi.mock('next/navigation', () => import('../mocks/next-navigation'));
 
-vi.mock('@/lib/supabase/client', () =>
-  import('../mocks/supabase-realtime-channel')
+vi.mock(
+  '@/lib/supabase/client',
+  () => import('../mocks/supabase-realtime-channel')
 );
 
 const issue = issueFactory.build();
@@ -22,7 +23,7 @@ describe('IssuesWorkspace issue open', () => {
     configureNextNavigationMock({ pathname: '/projects/THIS/issues' });
   });
 
-  it('opens the detail sheet when a row is clicked', () => {
+  it('opens the detail dialog when a row is clicked', () => {
     render(<IssuesWorkspace {...issuesWorkspaceProps(issue)} />);
 
     fireEvent.click(screen.getByText(issue.title));

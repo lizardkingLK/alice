@@ -11,8 +11,9 @@ import {
 
 vi.mock('next/navigation', () => import('../mocks/next-navigation'));
 
-vi.mock('@/lib/supabase/client', () =>
-  import('../mocks/supabase-realtime-channel')
+vi.mock(
+  '@/lib/supabase/client',
+  () => import('../mocks/supabase-realtime-channel')
 );
 
 const issue = issueFactory.build();

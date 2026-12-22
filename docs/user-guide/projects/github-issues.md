@@ -23,7 +23,7 @@ updated time, sync status, and a link to GitHub.
 
 - Filter by **All** / **Open** / **Closed**.
 - Search by title.
-- Select a row to open the detail sheet (Markdown body and metadata).
+- Select a row to open the detail dialog (Markdown body and metadata).
 - While the Issues page is open, new GitHub issue creates, edits, closes, and
   deletes appear automatically after Alice stores the webhook update. You do
   not need to reload the page.
