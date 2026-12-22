@@ -10,10 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@repo/ui/components/ui/dialog';
-import { Input } from '@repo/ui/components/ui/input';
-import { Label } from '@repo/ui/components/ui/label';
-import { Textarea } from '@repo/ui/components/ui/textarea';
 import { toast } from '@repo/ui/components/ui/sonner';
+import { IssueFormFields } from '@/app/issues/_components/issue-form-fields';
 import { splitCsv } from '@/app/issues/_helpers/csv';
 import { createGithubIssue } from '@/app/issues/_services/issues.mutations.client';
 import type { IssueListItem } from '@/app/issues/_types/issues.types';
@@ -99,50 +97,21 @@ export function IssueCreateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-2">
-            <Label htmlFor="issue-title">Title</Label>
-            <Input
-              id="issue-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Short summary"
-              required
-              maxLength={256}
-              autoFocus
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="issue-body">Description</Label>
-            <Textarea
-              id="issue-body"
-              value={body}
-              onChange={(event) => setBody(event.target.value)}
-              placeholder="Optional Markdown body"
-              rows={6}
-            />
-          </div>
-
-          <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-            <div className="grid gap-2">
-              <Label htmlFor="issue-labels">Labels</Label>
-              <Input
-                id="issue-labels"
-                value={labels}
-                onChange={(event) => setLabels(event.target.value)}
-                placeholder="bug, triage"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="issue-assignees">Assignees</Label>
-              <Input
-                id="issue-assignees"
-                value={assignees}
-                onChange={(event) => setAssignees(event.target.value)}
-                placeholder="octocat"
-              />
-            </div>
-          </div>
+          <IssueFormFields
+            idPrefix="issue"
+            title={title}
+            body={body}
+            labels={labels}
+            assignees={assignees}
+            titlePlaceholder="Short summary"
+            bodyPlaceholder="Optional Markdown body"
+            titleRequired
+            titleAutoFocus
+            onTitleChange={setTitle}
+            onBodyChange={setBody}
+            onLabelsChange={setLabels}
+            onAssigneesChange={setAssignees}
+          />
 
           <DialogFooter>
             <Button

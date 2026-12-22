@@ -20,7 +20,7 @@ import { usePaginationNavigation } from '@/hooks/use-pagination-navigation';
 import { isAppRole, isManagerOrAdmin } from '@/lib/rbac/roles';
 import { projectDetailHref } from '@/app/projects/_helpers/project-links';
 import { IssueCreateDialog } from '@/app/issues/_components/issue-create-dialog';
-import { IssueDetailSheet } from '@/app/issues/_components/issue-detail-sheet';
+import { IssueDetailDialog } from '@/app/issues/_components/issue-detail-dialog';
 import { IssuesTable } from '@/app/issues/_components/issues-table';
 import { githubActionTitle } from '@/app/issues/_helpers/github-action-title';
 import { useIssuesRealtime } from '@/app/issues/_hooks/use-issues-realtime';
@@ -279,7 +279,7 @@ export function IssuesWorkspace({
         />
       ) : null}
 
-      <IssueDetailSheet
+      <IssueDetailDialog
         issue={selectedIssue}
         open={selectedIssue != null}
         canManage={canManage}

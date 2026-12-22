@@ -4,6 +4,8 @@ Status: **Living** — bootstrap + deploy for `apps/worker` on the Phase 6 OCI
 VM. Product/architecture context:
 [WORKER_STREAMER_AND_READER.md](../architecture/WORKER_STREAMER_AND_READER.md),
 [GITHUB_INTEGRATION.md](../features/projects/GITHUB_INTEGRATION.md) Phase 6.
+Cloud log shipping (Plan):
+[CENTRALIZED_LOGGING.md](../architecture/CENTRALIZED_LOGGING.md).
 
 ## Locks (deploy)
 

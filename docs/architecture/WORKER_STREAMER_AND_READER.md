@@ -12,6 +12,7 @@ Related:
 - Product roadmap context: [ROADMAP.md](../product/ROADMAP.md)
 - Worker VM sketch: [infrastructure/README.md](../../infrastructure/README.md)
 - Worker host runbook: [WORKER_HOST_RUNBOOK.md](../guides/WORKER_HOST_RUNBOOK.md)
+- Centralized logs (api + worker, Grafana Cloud): [CENTRALIZED_LOGGING.md](./CENTRALIZED_LOGGING.md)
 
 ---
 
