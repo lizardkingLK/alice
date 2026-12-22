@@ -91,10 +91,10 @@ or webhook handler required yet. Also covered in
    - **Pull requests** — Read-only for sync; Read and write if you will post
      replies later
    - **Commit statuses** — optional Read / Read and write for later checks
-   - **Issues** — No access (v1)
+   - **Issues** — Read and write (Issues sync)
 8. **Subscribe to events:** `Pull request`, `Push`, `Create`, `Delete`,
-   `Pull request review comment` (keep); add `Pull request review` and
-   installation-related events when available. Do **not** ship with only
+   `Issues`, `Pull request review comment` (keep); add `Pull request review`
+   and installation-related events when available. Do **not** ship with only
    review-comment selected.
 9. **Where can this GitHub App be installed?** Any account (typical for Alice).
 10. Create the App → note **App ID** (and **Client ID** only if you later

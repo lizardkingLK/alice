@@ -32,7 +32,10 @@ REVOKE ALL ON SEQUENCE public.figma_oauth_operations_journal_sequence_seq FROM P
 GRANT USAGE, SELECT ON SEQUENCE public.figma_oauth_operations_journal_sequence_seq TO postgres, service_role;
 REVOKE ALL ON TABLE public.version_control_branches FROM anon, authenticated;
 REVOKE ALL ON TABLE public.version_control_commits FROM anon, authenticated;
-REVOKE ALL ON TABLE public.version_control_issues FROM anon, authenticated;
+-- Issues: authenticated SELECT for Realtime (RLS); writes via Prisma / API.
+REVOKE ALL ON TABLE public.version_control_issues FROM anon;
+GRANT SELECT ON TABLE public.version_control_issues TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.version_control_issues FROM authenticated;
 REVOKE ALL ON TABLE public.job_runs FROM anon, authenticated;
 REVOKE ALL ON TABLE public.chat_attachments FROM anon, authenticated;
 -- Chat agent catalogs: authenticated may SELECT (RLS); writes via service_role / API.

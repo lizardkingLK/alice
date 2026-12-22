@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@repo/ui/components/ui/button';
@@ -23,6 +23,7 @@ import { IssueCreateDialog } from '@/app/issues/_components/issue-create-dialog'
 import { IssueDetailSheet } from '@/app/issues/_components/issue-detail-sheet';
 import { IssuesTable } from '@/app/issues/_components/issues-table';
 import { githubActionTitle } from '@/app/issues/_helpers/github-action-title';
+import { useIssuesRealtime } from '@/app/issues/_hooks/use-issues-realtime';
 import { syncProjectIssuesFromGithub } from '@/app/issues/_services/issues.mutations.client';
 import type {
   IssueListItem,
@@ -88,6 +89,23 @@ export function IssuesWorkspace({
     pagination.limit
   );
   const { searchQuery, setSearchQuery } = useDebouncedSearch(search);
+
+  useIssuesRealtime({
+    enabled: true,
+    projectId: effectiveProjectId,
+    onChange: () => {
+      router.refresh();
+    },
+  });
+
+  useEffect(() => {
+    setSelectedIssue((current) => {
+      if (!current) {
+        return current;
+      }
+      return issues.find((issue) => issue.id === current.id) ?? current;
+    });
+  }, [issues]);
 
   const selectedProject = useMemo(
     () => projects.find((project) => project.id === effectiveProjectId),
