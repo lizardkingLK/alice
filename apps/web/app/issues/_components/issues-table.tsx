@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   type CellContext,
   type ColumnDef,
@@ -150,11 +150,18 @@ export function IssuesTable({
   onLimitChange,
   onSelectIssue,
 }: Readonly<IssuesTableProps>) {
+  // TanStack resets page index when `data` identity changes. A fresh copy each
+  // render re-triggers that reset and can freeze the tab after the first click.
+  const tableData = useMemo(() => [...issues], [issues]);
+  const [coreRowModel] = useState(() => getCoreRowModel());
+
   const table = useReactTable({
-    data: [...issues],
+    data: tableData,
     columns: ISSUE_COLUMNS,
-    getCoreRowModel: getCoreRowModel(),
+    getCoreRowModel: coreRowModel,
     getRowId: (row) => row.id,
+    autoResetPageIndex: false,
+    manualPagination: true,
   });
 
   if (error) {

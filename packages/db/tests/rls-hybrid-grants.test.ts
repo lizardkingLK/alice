@@ -110,4 +110,19 @@ describe('hybrid RLS grants regression', () => {
       'REVOKE ALL ON TABLE public._prisma_migrations FROM anon, authenticated'
     );
   });
+
+  it('lets authenticated SELECT version_control_issues for Realtime while keeping writes locked', () => {
+    expect(grantsSql).toMatch(
+      /REVOKE ALL ON TABLE public\.version_control_issues FROM anon;/i
+    );
+    expect(grantsSql).toMatch(
+      /GRANT SELECT ON TABLE public\.version_control_issues TO authenticated;/i
+    );
+    expect(grantsSql).toMatch(
+      /REVOKE INSERT, UPDATE, DELETE ON TABLE public\.version_control_issues FROM authenticated;/i
+    );
+    expect(grantsSql).not.toMatch(
+      /REVOKE ALL ON TABLE public\.version_control_issues FROM anon, authenticated;/i
+    );
+  });
 });
