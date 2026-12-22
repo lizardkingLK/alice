@@ -1,9 +1,19 @@
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
-export function createClient() {
+type RealtimeChannelMock = {
+  readonly on: () => RealtimeChannelMock;
+  readonly subscribe: Mock;
+};
+
+type SupabaseRealtimeClientMock = {
+  readonly channel: () => RealtimeChannelMock;
+  readonly removeChannel: Mock;
+};
+
+export function createClient(): SupabaseRealtimeClientMock {
   return {
     channel: () => {
-      const channel = {
+      const channel: RealtimeChannelMock = {
         on: () => channel,
         subscribe: vi.fn(),
       };
