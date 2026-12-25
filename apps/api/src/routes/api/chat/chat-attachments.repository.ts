@@ -4,10 +4,8 @@ import {
   type ChatAttachmentSignedUrls,
   type ChatAttachmentUploadSession,
   type ChatAttachmentWire,
-  type Database,
   type UploadedChatAttachmentResult,
 } from '@repo/types';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../../../config/env';
 import { prisma } from '../../../lib/prisma';
 import {
@@ -51,8 +49,6 @@ export interface FinalizeChatAttachmentUploadParameters {
 }
 
 export class ChatAttachmentsRepository {
-  constructor(_supabaseClient: SupabaseClient<Database>) {}
-
   async ensureChatAttachmentsBucketExists(): Promise<string> {
     return env.STORAGE_BUCKET_CHAT_ATTACHMENTS;
   }

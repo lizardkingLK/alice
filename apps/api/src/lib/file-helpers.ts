@@ -53,6 +53,44 @@ export function sanitizeFileName(
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
+const SAFE_STORAGE_BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
+const SAFE_STORAGE_OBJECT_KEY = /^[A-Za-z0-9._/-]+$/;
+
+/**
+ * Reject bucket names that are not the configured R2 identifier form.
+ * Returning the same string lets callers pass a validated value into the SDK.
+ */
+export function assertSafeStorageBucket(bucket: string): string {
+  if (!SAFE_STORAGE_BUCKET.test(bucket)) {
+    throw new Error('Invalid storage bucket.');
+  }
+  return bucket;
+}
+
+/**
+ * Reject object keys that can escape the intended prefix or look like a URL.
+ * Call this before any S3 request that uses a caller-supplied key.
+ */
+export function assertSafeStorageObjectKey(path: string): string {
+  if (
+    path.length === 0 ||
+    path.length > 1024 ||
+    path.startsWith('/') ||
+    path.endsWith('/') ||
+    !SAFE_STORAGE_OBJECT_KEY.test(path)
+  ) {
+    throw new Error('Invalid storage object key.');
+  }
+
+  for (const segment of path.split('/')) {
+    if (segment.length === 0 || segment === '.' || segment === '..') {
+      throw new Error('Invalid storage object key.');
+    }
+  }
+
+  return path;
+}
+
 /** ISO timestamp when a signed URL minted now will expire. */
 export function signedUrlExpiresAt(
   expiresInSeconds: number = DEFAULT_SIGNED_URL_SECONDS
@@ -84,8 +122,11 @@ function contentDisposition(
 export async function uploadToStorage(
   input: StorageUploadInput
 ): Promise<StorageUploadResult> {
+  const bucket = assertSafeStorageBucket(input.bucket);
+  const path = assertSafeStorageObjectKey(input.path);
+
   if (!input.upsert) {
-    const exists = await storageObjectExistsStrict(input.bucket, input.path);
+    const exists = await storageObjectExistsStrict(bucket, path);
     if (exists) {
       console.error('error. storage upload failed: object already exists');
       throw new Error('File upload failed.');
@@ -95,8 +136,8 @@ export async function uploadToStorage(
   try {
     await r2Client.send(
       new PutObjectCommand({
-        Bucket: input.bucket,
-        Key: input.path,
+        Bucket: bucket,
+        Key: path,
         Body: input.buffer,
         ContentType: input.contentType,
       })
@@ -107,7 +148,7 @@ export async function uploadToStorage(
     throw new Error('File upload failed.');
   }
 
-  return { path: input.path };
+  return { path };
 }
 
 /** Download an object. Returns null when the key is missing. */
@@ -115,11 +156,14 @@ export async function downloadStorageObject(
   bucket: string,
   path: string
 ): Promise<Buffer | null> {
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePath = assertSafeStorageObjectKey(path);
+
   try {
     const result = await r2Client.send(
       new GetObjectCommand({
-        Bucket: bucket,
-        Key: path,
+        Bucket: safeBucket,
+        Key: safePath,
       })
     );
     if (!result.Body) {
@@ -138,11 +182,13 @@ export async function downloadStorageObject(
 
 /** Forever public object URL (public buckets only). */
 export function getPublicStorageUrl(bucket: string, path: string): string {
-  const baseUrl = publicBaseUrlForBucket(bucket);
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePath = assertSafeStorageObjectKey(path);
+  const baseUrl = publicBaseUrlForBucket(safeBucket);
   if (!baseUrl) {
     throw new Error('Public URL is not configured for this bucket.');
   }
-  return `${baseUrl.replace(/\/$/, '')}/${encodeObjectPath(path)}`;
+  return `${baseUrl.replace(/\/$/, '')}/${encodeObjectPath(safePath)}`;
 }
 
 /** Time-limited signed URL (private or public buckets). */
@@ -157,13 +203,15 @@ export async function createSignedStorageUrl(
       ? { expiresInSeconds: expiresInSecondsOrOptions }
       : expiresInSecondsOrOptions;
   const expiresIn = options.expiresInSeconds ?? DEFAULT_SIGNED_URL_SECONDS;
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePath = assertSafeStorageObjectKey(path);
 
   try {
     return await getSignedUrl(
       r2Client,
       new GetObjectCommand({
-        Bucket: bucket,
-        Key: path,
+        Bucket: safeBucket,
+        Key: safePath,
         ResponseContentDisposition: contentDisposition(options.download),
       }),
       { expiresIn }
@@ -187,20 +235,22 @@ export async function createSignedStorageUploadUrl(
   options: CreateSignedUploadUrlOptions = {}
 ): Promise<SignedStorageUpload> {
   const contentType = options.contentType ?? 'application/octet-stream';
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePath = assertSafeStorageObjectKey(path);
 
   try {
     const signedUrl = await getSignedUrl(
       r2Client,
       new PutObjectCommand({
-        Bucket: bucket,
-        Key: path,
+        Bucket: safeBucket,
+        Key: safePath,
         ContentType: contentType,
       }),
       { expiresIn: DEFAULT_SIGNED_UPLOAD_SECONDS }
     );
     return {
       signedUrl,
-      path,
+      path: safePath,
       method: 'PUT',
       headers: { 'Content-Type': contentType },
     };
@@ -219,11 +269,20 @@ export async function storageObjectExists(
   bucket: string,
   path: string
 ): Promise<boolean> {
+  let safeBucket: string;
+  let safePath: string;
+  try {
+    safeBucket = assertSafeStorageBucket(bucket);
+    safePath = assertSafeStorageObjectKey(path);
+  } catch {
+    return false;
+  }
+
   try {
     await r2Client.send(
       new HeadObjectCommand({
-        Bucket: bucket,
-        Key: path,
+        Bucket: safeBucket,
+        Key: safePath,
       })
     );
     return true;
@@ -245,11 +304,14 @@ export async function storageObjectExistsStrict(
   bucket: string,
   path: string
 ): Promise<boolean> {
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePath = assertSafeStorageObjectKey(path);
+
   try {
     await r2Client.send(
       new HeadObjectCommand({
-        Bucket: bucket,
-        Key: path,
+        Bucket: safeBucket,
+        Key: safePath,
       })
     );
     return true;
@@ -275,12 +337,15 @@ export async function removeStorageObjects(
     return;
   }
 
+  const safeBucket = assertSafeStorageBucket(bucket);
+  const safePaths = paths.map((path) => assertSafeStorageObjectKey(path));
+
   try {
     await r2Client.send(
       new DeleteObjectsCommand({
-        Bucket: bucket,
+        Bucket: safeBucket,
         Delete: {
-          Objects: paths.map((path) => ({ Key: path })),
+          Objects: safePaths.map((path) => ({ Key: path })),
           Quiet: true,
         },
       })

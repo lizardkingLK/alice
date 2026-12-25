@@ -28,8 +28,10 @@ vi.mock('@aws-sdk/s3-request-presigner', () => ({
 }));
 
 import {
+  assertSafeStorageObjectKey,
   getPublicStorageUrl,
   storageObjectExists,
+  storageObjectExistsStrict,
   storagePathFromPublicUrl,
 } from '../../src/lib/file-helpers';
 
@@ -68,5 +70,32 @@ describe('file-helpers R2 adapter', () => {
     await expect(
       storageObjectExists('alice-storage-attachments', 'missing.txt')
     ).resolves.toBe(false);
+  });
+
+  it('accepts nested object keys used by uploads', () => {
+    expect(
+      assertSafeStorageObjectKey(
+        '01c0ca17-b0b7-48c5-87ea-1bd3d0c1453c/1796802167458-avatar.png'
+      )
+    ).toBe('01c0ca17-b0b7-48c5-87ea-1bd3d0c1453c/1796802167458-avatar.png');
+  });
+
+  it('rejects object keys that look like URLs or path traversal', () => {
+    expect(() =>
+      assertSafeStorageObjectKey('https://example.invalid/secret')
+    ).toThrow('Invalid storage object key.');
+    expect(() => assertSafeStorageObjectKey('../etc/passwd')).toThrow(
+      'Invalid storage object key.'
+    );
+  });
+
+  it('does not call R2 when a strict existence check gets an unsafe key', async () => {
+    await expect(
+      storageObjectExistsStrict(
+        'alice-storage-attachments',
+        'https://example.invalid/secret'
+      )
+    ).rejects.toThrow('Invalid storage object key.');
+    expect(sendMock).not.toHaveBeenCalled();
   });
 });

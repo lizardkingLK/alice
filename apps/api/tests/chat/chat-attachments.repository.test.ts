@@ -118,7 +118,7 @@ describe('ChatAttachmentsRepository', () => {
       uploadToStorageMock.mockResolvedValue({ path: 'test-path' });
       removeStorageObjectsMock.mockResolvedValue(undefined);
 
-      repository = new ChatAttachmentsRepository({} as never);
+      repository = new ChatAttachmentsRepository();
     });
 
     it('creates an upload session', async () => {
