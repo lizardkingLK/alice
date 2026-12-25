@@ -49,46 +49,52 @@ export function sanitizeFileName(
   fallback = 'file'
 ): string {
   const base = originalName.split(/[/\\]/).pop() ?? fallback;
-  const cleaned = base.replaceAll(/[^\w.-]+/g, '_').slice(0, 120);
+  const cleaned = base.replaceAll(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120);
   return cleaned.length > 0 ? cleaned : fallback;
 }
 
 const SAFE_STORAGE_BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
-const SAFE_STORAGE_OBJECT_KEY = /^[A-Za-z0-9._/-]+$/;
 
 /**
- * Reject bucket names that are not the configured R2 identifier form.
- * Returning the same string lets callers pass a validated value into the SDK.
+ * Rebuild a bucket name from an allowlisted character set.
+ * Returning the rebuilt value keeps caller-controlled strings out of S3 calls.
  */
 export function assertSafeStorageBucket(bucket: string): string {
-  if (!SAFE_STORAGE_BUCKET.test(bucket)) {
+  const safeBucket = bucket.replaceAll(/[^a-z0-9-]/g, '');
+  if (safeBucket !== bucket || !SAFE_STORAGE_BUCKET.test(safeBucket)) {
     throw new Error('Invalid storage bucket.');
   }
-  return bucket;
+  return safeBucket;
 }
 
 /**
- * Reject object keys that can escape the intended prefix or look like a URL.
+ * Rebuild an object key from an allowlisted character set.
  * Call this before any S3 request that uses a caller-supplied key.
  */
 export function assertSafeStorageObjectKey(path: string): string {
-  if (
-    path.length === 0 ||
-    path.length > 1024 ||
-    path.startsWith('/') ||
-    path.endsWith('/') ||
-    !SAFE_STORAGE_OBJECT_KEY.test(path)
-  ) {
+  if (path.length === 0 || path.length > 1024) {
     throw new Error('Invalid storage object key.');
   }
 
-  for (const segment of path.split('/')) {
-    if (segment.length === 0 || segment === '.' || segment === '..') {
-      throw new Error('Invalid storage object key.');
-    }
+  const safePath = path
+    .split('/')
+    .map((segment) => {
+      if (segment === '.' || segment === '..') {
+        throw new Error('Invalid storage object key.');
+      }
+      const safeSegment = segment.replaceAll(/[^A-Za-z0-9._-]/g, '');
+      if (safeSegment.length === 0 || safeSegment !== segment) {
+        throw new Error('Invalid storage object key.');
+      }
+      return safeSegment;
+    })
+    .join('/');
+
+  if (safePath !== path) {
+    throw new Error('Invalid storage object key.');
   }
 
-  return path;
+  return safePath;
 }
 
 /** ISO timestamp when a signed URL minted now will expire. */
