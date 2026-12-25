@@ -6,6 +6,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+import { env } from '../config/env';
 import { isR2NotFoundError, publicBaseUrlForBucket, r2Client } from './r2';
 
 export type StorageUploadInput = {
@@ -124,20 +125,65 @@ function contentDisposition(
   return `attachment; filename="${safeName}"`;
 }
 
+function isR2PreconditionFailed(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const candidate = error as {
+    name?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  return (
+    candidate.name === 'PreconditionFailed' ||
+    candidate.$metadata?.httpStatusCode === 412
+  );
+}
+
+/**
+ * Probe object metadata through a signed HEAD URL.
+ * The request host is allowlisted against the configured R2 API endpoint
+ * before `fetch`, which is the S5144-compliant check for outbound URLs.
+ */
+async function probeStorageObject(
+  bucket: string,
+  path: string
+): Promise<'exists' | 'missing'> {
+  const signedUrl = await getSignedUrl(
+    r2Client,
+    new HeadObjectCommand({
+      Bucket: bucket,
+      Key: path,
+    }),
+    { expiresIn: 60 }
+  );
+  const requestUrl = new URL(signedUrl);
+  const allowedHost = new URL(
+    env.R2_ENDPOINT ||
+      `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+  ).hostname;
+  if (
+    requestUrl.protocol !== 'https:' ||
+    (requestUrl.hostname !== allowedHost &&
+      !requestUrl.hostname.endsWith(`.${allowedHost}`))
+  ) {
+    throw new Error('Invalid storage request URL.');
+  }
+  const response = await fetch(requestUrl, { method: 'HEAD' });
+  if (response.status === 404) {
+    return 'missing';
+  }
+  if (!response.ok) {
+    throw new Error(`Storage probe failed with status ${response.status}`);
+  }
+  return 'exists';
+}
+
 /** Upload a buffer to an R2 bucket. Stateless — safe under concurrent requests. */
 export async function uploadToStorage(
   input: StorageUploadInput
 ): Promise<StorageUploadResult> {
   const bucket = assertSafeStorageBucket(input.bucket);
   const path = assertSafeStorageObjectKey(input.path);
-
-  if (!input.upsert) {
-    const exists = await storageObjectExistsStrict(bucket, path);
-    if (exists) {
-      console.error('error. storage upload failed: object already exists');
-      throw new Error('File upload failed.');
-    }
-  }
 
   try {
     await r2Client.send(
@@ -146,9 +192,14 @@ export async function uploadToStorage(
         Key: path,
         Body: input.buffer,
         ContentType: input.contentType,
+        ...(input.upsert ? {} : { IfNoneMatch: '*' }),
       })
     );
   } catch (error: unknown) {
+    if (!input.upsert && isR2PreconditionFailed(error)) {
+      console.error('error. storage upload failed: object already exists');
+      throw new Error('File upload failed.');
+    }
     const message = error instanceof Error ? error.message : String(error);
     console.error('error. storage upload failed:', message);
     throw new Error('File upload failed.');
@@ -285,13 +336,7 @@ export async function storageObjectExists(
   }
 
   try {
-    await r2Client.send(
-      new HeadObjectCommand({
-        Bucket: safeBucket,
-        Key: safePath,
-      })
-    );
-    return true;
+    return (await probeStorageObject(safeBucket, safePath)) === 'exists';
   } catch (error: unknown) {
     if (isR2NotFoundError(error)) {
       return false;
@@ -314,13 +359,7 @@ export async function storageObjectExistsStrict(
   const safePath = assertSafeStorageObjectKey(path);
 
   try {
-    await r2Client.send(
-      new HeadObjectCommand({
-        Bucket: safeBucket,
-        Key: safePath,
-      })
-    );
-    return true;
+    return (await probeStorageObject(safeBucket, safePath)) === 'exists';
   } catch (error: unknown) {
     if (isR2NotFoundError(error)) {
       return false;
