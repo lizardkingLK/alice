@@ -12,7 +12,7 @@ Related:
 - Performance: [PERFORMANCE.md](../../guides/PERFORMANCE.md) §2.4, §2.9, §3
 - Profile / public avatars (separate): [EDIT_PROFILE.md](../profile/EDIT_PROFILE.md)
 - Schema: `attachments` in `packages/db/prisma/schema.prisma`
-- Storage: `alice_storage_attachments` (**private**), shared `apps/api/src/lib/file-helpers.ts`
+- Storage: Cloudflare R2 bucket `alice-storage-attachments` (**private**), shared `apps/api/src/lib/file-helpers.ts`
 
 ---
 
@@ -40,12 +40,12 @@ Related:
 
 | Topic            | Decision                                                                                                                                                                                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bucket           | `alice_storage_attachments` — **private**                                                                                                                                                                                                                           |
+| Bucket           | `alice-storage-attachments` on Cloudflare R2 — **private**                                                                                                                                                                                                          |
 | DB row           | Store `storage_path` (+ name, mime, size, uploader); **never** a forever public file URL                                                                                                                                                                            |
 | Initial load     | Same pattern as discussion: parallel RSC loader next to `getWorkItem`                                                                                                                                                                                               |
 | Join vs parallel | **Parallel** `getWorkItemAttachments(id)` — do **not** embed attachments (or comments) in a single mega `work_items` select                                                                                                                                         |
 | List UI          | Type icon + name + size; no private `<img src>` thumbnails in v1                                                                                                                                                                                                    |
-| Signed URL       | Mint on click via authenticated API (`createSignedUrl`)                                                                                                                                                                                                             |
+| Signed URL       | Mint on click via authenticated API (R2 presigned GET)                                                                                                                                                                                                              |
 | Client cache     | In-memory `Map` per details visit: `{ previewUrl, downloadUrl, expiresAt? }`                                                                                                                                                                                        |
 | Expiry           | No automatic refresh; show expired state + **Generate new link** / **Refresh link**                                                                                                                                                                                 |
 | Viewer           | Alice modal: image / PDF / Markdown (GFM) when possible + Download; else download-only. Expand control widens the shell. Markdown preview pads content, treats the leading `#` as document title chrome (distinct from body headings), and uses medium-weight bold. |
@@ -125,7 +125,7 @@ All routes are also mounted at `/api/v1/attachments` (same router instance).
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /api/attachments?work_item_id=`   | **Unused by Next** — Prisma list of active attachment metadata for a work item (escape hatch; RSC still uses supabase-js). Requires project membership.                                     |
 | `GET /api/attachments/:id`             | Auth → `{ previewUrl, downloadUrl, expiresAt }`. Verifies the Storage object exists first — returns **410** when the row is orphaned (object gone). `404` when the row is missing/archived. |
-| `POST /api/attachments/upload-session` | Mint a direct-to-Supabase upload session (JSON metadata only).                                                                                                                              |
+| `POST /api/attachments/upload-session` | Mint a direct-to-R2 presigned PUT session (JSON metadata only).                                                                                                                             |
 | `POST /api/attachments/finalize`       | Commit DB row after browser upload completes.                                                                                                                                               |
 | `POST /api/attachments`                | Upload to attachments bucket. Optional multipart `work_item_id` also inserts an `attachments` row (returns the row). Without it, storage-only (`/files` playground).                        |
 | `DELETE /api/attachments/:id`          | Archive row (`status: 'archived'`) + best-effort Storage delete                                                                                                                             |

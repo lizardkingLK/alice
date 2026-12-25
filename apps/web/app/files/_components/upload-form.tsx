@@ -20,9 +20,9 @@ import {
 } from '@repo/ui/lib/icons';
 import { cn } from '@repo/ui/lib/utils';
 import { formatFileSize } from '@/app/_shared/utility';
-import { apiFetch } from '@/lib/api/api-fetch.mutations.use.client';
-import { createClient } from '@/lib/supabase/client';
 import { UploadStatusIcon } from '@/components/upload-status-icon';
+import { apiFetch } from '@/lib/api/api-fetch.mutations.use.client';
+import { putSignedUpload } from '@/lib/storage/put-signed-upload';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
@@ -36,7 +36,8 @@ type UploadSessionResponse = {
   upload: {
     bucket: string;
     signedUrl: string;
-    token: string;
+    method: 'PUT';
+    headers: { 'Content-Type': string };
     path: string;
   };
 };
@@ -53,7 +54,6 @@ type UploadItem = {
 };
 
 async function uploadFileToApi(file: File): Promise<UploadResult> {
-  const supabase = createClient();
   const mimeType = file.type || 'application/octet-stream';
   const baseUrl = '/api/attachments';
 
@@ -69,15 +69,7 @@ async function uploadFileToApi(file: File): Promise<UploadResult> {
     }
   );
 
-  const { error } = await supabase.storage
-    .from(session.upload.bucket)
-    .uploadToSignedUrl(session.upload.path, session.upload.token, file, {
-      contentType: mimeType,
-    });
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  await putSignedUpload(session.upload, file, mimeType);
 
   return apiFetch<UploadResult>(`${baseUrl}/finalize`, {
     method: 'POST',

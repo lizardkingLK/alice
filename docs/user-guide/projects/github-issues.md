@@ -52,8 +52,13 @@ bound repo (pull requests returned by GitHub's issues API are skipped).
 Managers and admins can:
 
 - Select **New Issue** to create an issue on the bound GitHub repo (title
-  required; optional Markdown body, comma-separated labels and assignees).
+  required; optional Markdown body and comma-separated labels).
+- Search and select **Assignees** from GitHub users who can be assigned on the
+  bound repository. Each option shows the GitHub avatar and username.
 - Open an issue and use **Edit** to change title, body, labels, and assignees.
+- If GitHub rejects a write, Alice shows a short error. Invalid assignees
+  (for example a placeholder like `Not assigned`) are called out so you can
+  pick real GitHub users instead.
 - Use **Close** / **Reopen** to change state.
 
 Writes use the GitHub App installation token, so GitHub shows the App bot as

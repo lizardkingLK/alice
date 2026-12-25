@@ -95,12 +95,13 @@ Dev password: set `SEED_USER_PASSWORD` in `packages/db/.env` (see `sample.env`).
 
 Destructive and opt-in. Truncates every `public` table except `_prisma_migrations`, `TRUNCATE`s `auth.users` (sessions/identities go with it), and empties:
 
-- `alice_storage_attachments`
-- `alice_storage_profile_pictures`
-- `alice_storage_profile_covers`
-- `alice_storage_project_logos`
-- `alice_storage_project_covers`
-- `alice_storage_chat_history`
+- `alice-storage-attachments`
+- `alice-storage-chat-attachments`
+- `alice-storage-chat-history`
+- `alice-storage-profile-pictures`
+- `alice-storage-profile-covers`
+- `alice-storage-project-logos`
+- `alice-storage-project-covers`
 
 Then runs the same seed as `pnpm db seed`. Equivalent: `SEED_RESET=1 pnpm db seed`.
 

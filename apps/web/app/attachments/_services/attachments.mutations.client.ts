@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/api-fetch.mutations.use.client';
-import { createClient } from '@/lib/supabase/client';
+import { putSignedUpload } from '@/lib/storage/put-signed-upload';
 import type {
   AttachmentSignedUrls,
   AttachmentUploadSession,
@@ -20,7 +20,6 @@ export async function uploadWorkItemAttachment(
   file: File,
   workItemId: string
 ): Promise<UploadedAttachmentResult> {
-  const supabase = createClient();
   const mimeType = file.type || 'application/octet-stream';
 
   const session = await apiFetch<AttachmentUploadSession>(
@@ -36,15 +35,7 @@ export async function uploadWorkItemAttachment(
     }
   );
 
-  const { error } = await supabase.storage
-    .from(session.upload.bucket)
-    .uploadToSignedUrl(session.upload.path, session.upload.token, file, {
-      contentType: mimeType,
-    });
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  await putSignedUpload(session.upload, file, mimeType);
 
   return apiFetch<UploadedAttachmentResult>(`${API}/finalize`, {
     method: 'POST',

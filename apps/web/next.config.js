@@ -19,11 +19,17 @@ const nextConfig = {
   images: {
     remotePatterns: [
       new URL('https://lh3.googleusercontent.com/**'),
-      // Public Storage objects (profile pictures, etc.)
+      // Legacy Supabase public Storage objects (until all rows are rewritten)
       {
         protocol: 'https',
         hostname: '*.supabase.co',
         pathname: '/storage/v1/object/public/**',
+      },
+      // Cloudflare R2 public development URLs (profile / project images)
+      {
+        protocol: 'https',
+        hostname: '*.r2.dev',
+        pathname: '/**',
       },
       // DiceBear agent character portraits
       {

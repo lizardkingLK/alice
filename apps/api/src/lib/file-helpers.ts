@@ -1,4 +1,12 @@
-import { supabase } from './supabase';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
+import { isR2NotFoundError, publicBaseUrlForBucket, r2Client } from './r2';
 
 export type StorageUploadInput = {
   bucket: string;
@@ -13,6 +21,7 @@ export type StorageUploadResult = {
 };
 
 export const DEFAULT_SIGNED_URL_SECONDS = 60 * 60;
+export const DEFAULT_SIGNED_UPLOAD_SECONDS = 60 * 10;
 
 export type CreateSignedUrlOptions = {
   expiresInSeconds?: number;
@@ -22,6 +31,16 @@ export type CreateSignedUrlOptions = {
 
 export type CreateSignedUploadUrlOptions = {
   upsert?: boolean;
+  contentType?: string;
+};
+
+export type SignedStorageUpload = {
+  signedUrl: string;
+  path: string;
+  method: 'PUT';
+  headers: {
+    'Content-Type': string;
+  };
 };
 
 /** Sanitize an original filename for Storage object keys. */
@@ -41,31 +60,89 @@ export function signedUrlExpiresAt(
   return new Date(Date.now() + expiresInSeconds * 1000).toISOString();
 }
 
-/** Upload a buffer to a Storage bucket. Stateless — safe under concurrent requests. */
+function encodeObjectPath(path: string): string {
+  return path
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+function contentDisposition(
+  download: boolean | string | undefined
+): string | undefined {
+  if (!download) {
+    return undefined;
+  }
+  if (download === true) {
+    return 'attachment';
+  }
+  const safeName = download.replaceAll(/["\\]/g, '_');
+  return `attachment; filename="${safeName}"`;
+}
+
+/** Upload a buffer to an R2 bucket. Stateless — safe under concurrent requests. */
 export async function uploadToStorage(
   input: StorageUploadInput
 ): Promise<StorageUploadResult> {
-  const { data, error } = await supabase.storage
-    .from(input.bucket)
-    .upload(input.path, input.buffer, {
-      contentType: input.contentType,
-      upsert: input.upsert ?? false,
-    });
+  if (!input.upsert) {
+    const exists = await storageObjectExistsStrict(input.bucket, input.path);
+    if (exists) {
+      console.error('error. storage upload failed: object already exists');
+      throw new Error('File upload failed.');
+    }
+  }
 
-  if (error) {
-    console.error('error. storage upload failed:', error.message);
+  try {
+    await r2Client.send(
+      new PutObjectCommand({
+        Bucket: input.bucket,
+        Key: input.path,
+        Body: input.buffer,
+        ContentType: input.contentType,
+      })
+    );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('error. storage upload failed:', message);
     throw new Error('File upload failed.');
   }
 
-  return { path: data.path };
+  return { path: input.path };
+}
+
+/** Download an object. Returns null when the key is missing. */
+export async function downloadStorageObject(
+  bucket: string,
+  path: string
+): Promise<Buffer | null> {
+  try {
+    const result = await r2Client.send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: path,
+      })
+    );
+    if (!result.Body) {
+      return null;
+    }
+    return Buffer.from(await result.Body.transformToByteArray());
+  } catch (error: unknown) {
+    if (isR2NotFoundError(error)) {
+      return null;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('error. storage download failed:', message);
+    throw new Error('File download failed.');
+  }
 }
 
 /** Forever public object URL (public buckets only). */
 export function getPublicStorageUrl(bucket: string, path: string): string {
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from(bucket).getPublicUrl(path);
-  return publicUrl;
+  const baseUrl = publicBaseUrlForBucket(bucket);
+  if (!baseUrl) {
+    throw new Error('Public URL is not configured for this bucket.');
+  }
+  return `${baseUrl.replace(/\/$/, '')}/${encodeObjectPath(path)}`;
 }
 
 /** Time-limited signed URL (private or public buckets). */
@@ -81,75 +158,83 @@ export async function createSignedStorageUrl(
       : expiresInSecondsOrOptions;
   const expiresIn = options.expiresInSeconds ?? DEFAULT_SIGNED_URL_SECONDS;
 
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUrl(path, expiresIn, {
-      download: options.download,
-    });
-
-  if (error || !data?.signedUrl) {
-    console.error(
-      'error. failed to create signed URL:',
-      error?.message ?? 'missing url'
+  try {
+    return await getSignedUrl(
+      r2Client,
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: path,
+        ResponseContentDisposition: contentDisposition(options.download),
+      }),
+      { expiresIn }
     );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('error. failed to create signed URL:', message);
     throw new Error('Failed to create file URL.');
   }
-
-  return data.signedUrl;
 }
 
 /**
- * Signed upload token for browser direct-to-Storage uploads.
+ * Presigned PUT URL for browser direct-to-R2 uploads.
  *
- * Upload tokens are created server-side (service role) so the client never
- * needs storage admin privileges.
+ * The URL is created server-side so the client never needs storage admin
+ * privileges. The browser must send the same `Content-Type` header.
  */
 export async function createSignedStorageUploadUrl(
   bucket: string,
   path: string,
   options: CreateSignedUploadUrlOptions = {}
-): Promise<{ signedUrl: string; token: string; path: string }> {
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .createSignedUploadUrl(path, { upsert: options.upsert ?? false });
+): Promise<SignedStorageUpload> {
+  const contentType = options.contentType ?? 'application/octet-stream';
 
-  if (error || !data?.signedUrl || !data?.token) {
-    console.error(
-      'error. failed to create signed upload URL:',
-      error?.message ?? 'missing data'
+  try {
+    const signedUrl = await getSignedUrl(
+      r2Client,
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: path,
+        ContentType: contentType,
+      }),
+      { expiresIn: DEFAULT_SIGNED_UPLOAD_SECONDS }
     );
+    return {
+      signedUrl,
+      path,
+      method: 'PUT',
+      headers: { 'Content-Type': contentType },
+    };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('error. failed to create signed upload URL:', message);
     throw new Error('Failed to create upload URL.');
   }
-
-  return { signedUrl: data.signedUrl, token: data.token, path: data.path };
 }
 
 /**
  * Whether a Storage object exists. Fails open (returns `true`) on transient
- * list errors so a flaky check never wrongly flags a file as missing.
+ * errors so a flaky check never wrongly flags a file as missing.
  */
 export async function storageObjectExists(
   bucket: string,
   path: string
 ): Promise<boolean> {
-  const lastSlash = path.lastIndexOf('/');
-  const dir = lastSlash === -1 ? '' : path.slice(0, lastSlash);
-  const name = lastSlash === -1 ? path : path.slice(lastSlash + 1);
-
-  const { data, error } = await supabase.storage.from(bucket).list(dir, {
-    search: name,
-    limit: 100,
-  });
-
-  if (error) {
-    console.warn(
-      'warn. failed to check storage object existence:',
-      error.message
+  try {
+    await r2Client.send(
+      new HeadObjectCommand({
+        Bucket: bucket,
+        Key: path,
+      })
     );
     return true;
+  } catch (error: unknown) {
+    if (isR2NotFoundError(error)) {
+      return false;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn('warn. failed to check storage object existence:', message);
+    return true;
   }
-
-  return Boolean(data?.some((object) => object.name === name));
 }
 
 /**
@@ -160,23 +245,25 @@ export async function storageObjectExistsStrict(
   bucket: string,
   path: string
 ): Promise<boolean> {
-  const lastSlash = path.lastIndexOf('/');
-  const dir = lastSlash === -1 ? '' : path.slice(0, lastSlash);
-  const name = lastSlash === -1 ? path : path.slice(lastSlash + 1);
-
-  const { data, error } = await supabase.storage
-    .from(bucket)
-    .list(dir, { search: name, limit: 1 });
-
-  if (error) {
+  try {
+    await r2Client.send(
+      new HeadObjectCommand({
+        Bucket: bucket,
+        Key: path,
+      })
+    );
+    return true;
+  } catch (error: unknown) {
+    if (isR2NotFoundError(error)) {
+      return false;
+    }
+    const message = error instanceof Error ? error.message : String(error);
     console.error(
       'error. failed to check storage object exists (strict):',
-      error.message
+      message
     );
     throw new Error('Failed to verify uploaded file exists.');
   }
-
-  return Boolean(data?.some((object) => object.name === name));
 }
 
 /** Best-effort delete of Storage objects. */
@@ -188,24 +275,47 @@ export async function removeStorageObjects(
     return;
   }
 
-  const { error } = await supabase.storage.from(bucket).remove(paths);
-  if (error) {
-    console.warn('warn. failed to remove storage objects:', error.message);
+  try {
+    await r2Client.send(
+      new DeleteObjectsCommand({
+        Bucket: bucket,
+        Delete: {
+          Objects: paths.map((path) => ({ Key: path })),
+          Quiet: true,
+        },
+      })
+    );
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn('warn. failed to remove storage objects:', message);
   }
 }
 
 /**
  * Extract object path from a forever public Storage URL for this bucket.
- * Returns null when the URL is not from this project's public object path.
+ * Accepts current R2 public URLs and legacy Supabase public object URLs.
  */
 export function storagePathFromPublicUrl(
   publicUrl: string,
   bucket: string
 ): string | null {
-  const marker = `/storage/v1/object/public/${bucket}/`;
-  const index = publicUrl.indexOf(marker);
+  const baseUrl = publicBaseUrlForBucket(bucket);
+  if (baseUrl) {
+    const prefix = `${baseUrl.replace(/\/$/, '')}/`;
+    if (publicUrl.startsWith(prefix)) {
+      return decodeURIComponent(publicUrl.slice(prefix.length));
+    }
+  }
+
+  const supabaseMarker = '/storage/v1/object/public/';
+  const index = publicUrl.indexOf(supabaseMarker);
   if (index === -1) {
     return null;
   }
-  return decodeURIComponent(publicUrl.slice(index + marker.length));
+  const remainder = publicUrl.slice(index + supabaseMarker.length);
+  const slash = remainder.indexOf('/');
+  if (slash === -1) {
+    return null;
+  }
+  return decodeURIComponent(remainder.slice(slash + 1));
 }

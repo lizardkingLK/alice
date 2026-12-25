@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import {
   createIssueBodySchema,
+  listIssueAssigneesQuerySchema,
   listIssuesQuerySchema,
   syncProjectIssuesBodySchema,
   updateIssueBodySchema,
@@ -112,6 +113,29 @@ export function createIssuesRouter(deps: IssuesRouterDeps) {
         res.status(201).json({ data: issue });
       } catch (error) {
         sendIssueError(res, error, 'Failed to create GitHub issue');
+      }
+    }
+  );
+
+  issuesRouter.get(
+    '/assignees',
+    requireApiAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const parsed = listIssueAssigneesQuerySchema.safeParse({
+        projectId: firstQueryValue(req.query.projectId),
+      });
+      if (!parsed.success) {
+        return res.status(400).json({ error: z.treeifyError(parsed.error) });
+      }
+
+      try {
+        const assignees = await issuesService.listAssignableUsers(
+          req.userId!,
+          parsed.data.projectId
+        );
+        res.json({ data: assignees });
+      } catch (error) {
+        sendIssueError(res, error, 'Failed to list GitHub assignees');
       }
     }
   );

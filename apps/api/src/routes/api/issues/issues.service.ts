@@ -1,6 +1,7 @@
 import {
   UserRoleEnum,
   type CreateIssueBody,
+  type IssueAssignee,
   type IssueDetailRow,
   type ListIssuesQuery,
   type SyncProjectIssuesResult,
@@ -14,6 +15,10 @@ import {
   IssueGithubUpstreamError,
   IssueNotFoundError,
 } from './issues.errors';
+import {
+  mapGithubIssueHttpStatus,
+  mapGithubIssueUpstreamError,
+} from './issues.github-errors';
 import type {
   GithubIssueUpsertInput,
   IssuesRepository,
@@ -119,31 +124,100 @@ type SyncCounters = {
   skippedPullRequests: number;
 };
 
+type GithubGetErrorHandler = (status: number, errorText: string) => never;
+
+async function fetchGithubJson<T>(
+  accessToken: string,
+  path: string,
+  onError: GithubGetErrorHandler
+): Promise<T> {
+  const response = await fetch(`${GITHUB_API_URL}${path}`, {
+    headers: {
+      ...GITHUB_API_HEADERS,
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    onError(response.status, await response.text());
+  }
+
+  return (await response.json()) as T;
+}
+
+async function fetchGithubRepoArrayPage<T>(
+  accessToken: string,
+  repoOwner: string,
+  repoName: string,
+  resource: string,
+  page: number,
+  onError: GithubGetErrorHandler,
+  extraQuery = ''
+): Promise<T[]> {
+  const query = extraQuery
+    ? `${extraQuery}&per_page=100&page=${page}`
+    : `per_page=100&page=${page}`;
+  const batch = await fetchGithubJson<T[]>(
+    accessToken,
+    `/repos/${repoOwner}/${repoName}/${resource}?${query}`,
+    onError
+  );
+  return Array.isArray(batch) ? batch : [];
+}
+
+function throwGithubIssuesListingError(
+  status: number,
+  errorText: string
+): never {
+  throw new Error(`GitHub issues listing failed (${status}): ${errorText}`);
+}
+
 async function fetchGithubIssuesPage(
   accessToken: string,
   repoOwner: string,
   repoName: string,
   page: number
 ): Promise<GithubApiIssue[]> {
-  const response = await fetch(
-    `${GITHUB_API_URL}/repos/${repoOwner}/${repoName}/issues?state=all&per_page=100&page=${page}`,
-    {
-      headers: {
-        ...GITHUB_API_HEADERS,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
+  return fetchGithubRepoArrayPage<GithubApiIssue>(
+    accessToken,
+    repoOwner,
+    repoName,
+    'issues',
+    page,
+    throwGithubIssuesListingError,
+    'state=all'
   );
+}
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `GitHub issues listing failed (${response.status}): ${errorText}`
-    );
-  }
+type GithubApiAssignee = {
+  login?: string;
+  avatar_url?: string;
+};
 
-  const batch = (await response.json()) as GithubApiIssue[];
-  return Array.isArray(batch) ? batch : [];
+function throwGithubAssigneesListingError(
+  status: number,
+  errorText: string
+): never {
+  throw new IssueGithubUpstreamError(
+    mapGithubIssueUpstreamError('list-assignees', status, errorText),
+    mapGithubIssueHttpStatus(status)
+  );
+}
+
+async function fetchGithubAssigneesPage(
+  accessToken: string,
+  repoOwner: string,
+  repoName: string,
+  page: number
+): Promise<GithubApiAssignee[]> {
+  return fetchGithubRepoArrayPage<GithubApiAssignee>(
+    accessToken,
+    repoOwner,
+    repoName,
+    'assignees',
+    page,
+    throwGithubAssigneesListingError
+  );
 }
 
 async function githubIssueWrite(
@@ -164,9 +238,10 @@ async function githubIssueWrite(
 
   if (!response.ok) {
     const errorText = await response.text();
+    const action = method === 'POST' ? 'create' : 'update';
     throw new IssueGithubUpstreamError(
-      `GitHub issue ${method === 'POST' ? 'create' : 'update'} failed (${response.status}): ${errorText}`,
-      response.status >= 400 && response.status < 600 ? response.status : 502
+      mapGithubIssueUpstreamError(action, response.status, errorText),
+      mapGithubIssueHttpStatus(response.status)
     );
   }
 
@@ -308,6 +383,52 @@ export class IssuesService {
     );
 
     return this.persistGithubIssueResponse(binding, created);
+  }
+
+  /**
+   * GitHub users who can be assigned on the project-bound repository.
+   */
+  async listAssignableUsers(
+    actorId: string,
+    projectId: string
+  ): Promise<IssueAssignee[]> {
+    const { binding, accessToken } = await this.requireManagerWithBinding(
+      actorId,
+      projectId
+    );
+
+    const users: IssueAssignee[] = [];
+    const seen = new Set<string>();
+
+    for (let page = 1; page <= 10; page += 1) {
+      const batch = await fetchGithubAssigneesPage(
+        accessToken,
+        binding.repoOwner,
+        binding.repoName,
+        page
+      );
+
+      for (const user of batch) {
+        const login = user.login?.trim();
+        if (!login || seen.has(login.toLowerCase())) {
+          continue;
+        }
+        seen.add(login.toLowerCase());
+        users.push({
+          login,
+          avatarUrl: user.avatar_url,
+        });
+      }
+
+      if (batch.length < 100) {
+        break;
+      }
+    }
+
+    users.sort((left, right) =>
+      left.login.localeCompare(right.login, undefined, { sensitivity: 'base' })
+    );
+    return users;
   }
 
   /**

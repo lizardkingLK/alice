@@ -152,7 +152,7 @@ CORE-4,Task,Write Unit Tests for Login,CORE-3,medium,2,Vitest test cases coverin
 
 ### 1. Attachment upload flow
 
-Verify that files upload directly to Supabase Storage via signed upload URLs:
+Verify that files upload directly to object storage via signed upload URLs:
 
 1. Open DevTools in your browser (`F12` or `Ctrl+Shift+I`) and switch to the **Network** tab.
 2. In `/chat`, click the **Paperclip (📎)** icon next to the chat input.
@@ -163,7 +163,7 @@ Verify that files upload directly to Supabase Storage via signed upload URLs:
    - A delete `×` button is visible.
 5. In the Network tab, verify:
    - `POST /api/v1/chat/attachments/upload-session` returns signed upload credentials.
-   - Direct PUT/POST to Supabase Storage.
+   - Direct PUT to the presigned object-storage URL.
    - `POST /api/v1/chat/attachments/finalize` records the attachment.
 
 ---

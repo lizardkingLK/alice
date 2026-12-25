@@ -2,20 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatAttachmentFileTypeEnum } from '@repo/types';
 
 const apiFetchMock = vi.hoisted(() => vi.fn());
-const uploadToSignedUrlMock = vi.hoisted(() => vi.fn());
+const putSignedUploadMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/api/api-fetch.mutations.use.client', () => ({
   apiFetch: apiFetchMock,
 }));
 
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    storage: {
-      from: vi.fn(() => ({
-        uploadToSignedUrl: uploadToSignedUrlMock,
-      })),
-    },
-  }),
+vi.mock('@/lib/storage/put-signed-upload', () => ({
+  putSignedUpload: putSignedUploadMock,
 }));
 
 import {
@@ -27,16 +21,17 @@ import {
 describe('chat-attachments.client', () => {
   beforeEach(() => {
     apiFetchMock.mockReset();
-    uploadToSignedUrlMock.mockReset();
+    putSignedUploadMock.mockReset();
   });
 
   describe('uploadChatAttachment', () => {
     it('creates upload session, uploads to signed URL, and finalizes attachment', async () => {
       const mockSession = {
         upload: {
-          bucket: 'alice_storage_chat_attachments',
-          signedUrl: 'https://supabase.co/signed-upload',
-          token: 'signed-token-123',
+          bucket: 'alice-storage-chat-attachments',
+          signedUrl: 'https://r2.example/signed-upload',
+          method: 'PUT' as const,
+          headers: { 'Content-Type': 'application/json' },
           path: 'chat-attachments/user-1/data.json',
         },
       };
@@ -47,7 +42,7 @@ describe('chat-attachments.client', () => {
         fileSize: 1024,
         mimeType: 'application/json',
         storagePath: 'chat-attachments/user-1/data.json',
-        url: 'https://supabase.co/storage/v1/object/sign/att-123/data.json',
+        url: 'https://r2.example/signed/data.json',
         fileType: ChatAttachmentFileTypeEnum.Json,
       };
 
@@ -56,7 +51,7 @@ describe('chat-attachments.client', () => {
         attachment: mockAttachment,
       });
 
-      uploadToSignedUrlMock.mockResolvedValueOnce({ error: null });
+      putSignedUploadMock.mockResolvedValueOnce(undefined);
 
       const file = new File(['{"items":[]}'], 'data.json', {
         type: 'application/json',
@@ -77,11 +72,10 @@ describe('chat-attachments.client', () => {
         })
       );
 
-      expect(uploadToSignedUrlMock).toHaveBeenCalledWith(
-        'chat-attachments/user-1/data.json',
-        'signed-token-123',
+      expect(putSignedUploadMock).toHaveBeenCalledWith(
+        mockSession.upload,
         file,
-        { contentType: 'application/json' }
+        'application/json'
       );
 
       expect(apiFetchMock).toHaveBeenNthCalledWith(
@@ -102,27 +96,28 @@ describe('chat-attachments.client', () => {
       expect(result).toEqual(mockAttachment);
     });
 
-    it('throws error when uploadToSignedUrl fails', async () => {
+    it('throws error when the presigned upload fails', async () => {
       const mockSession = {
         upload: {
-          bucket: 'alice_storage_chat_attachments',
-          signedUrl: 'https://supabase.co/signed-upload',
-          token: 'signed-token-123',
+          bucket: 'alice-storage-chat-attachments',
+          signedUrl: 'https://r2.example/signed-upload',
+          method: 'PUT' as const,
+          headers: { 'Content-Type': 'application/json' },
           path: 'chat-attachments/user-1/data.json',
         },
       };
 
       apiFetchMock.mockResolvedValueOnce(mockSession);
-      uploadToSignedUrlMock.mockResolvedValueOnce({
-        error: new Error('Upload to storage failed'),
-      });
+      putSignedUploadMock.mockRejectedValueOnce(
+        new Error('File upload failed.')
+      );
 
       const file = new File(['{"items":[]}'], 'data.json', {
         type: 'application/json',
       });
 
       await expect(uploadChatAttachment(file)).rejects.toThrow(
-        'Upload to storage failed'
+        'File upload failed.'
       );
     });
   });
@@ -145,8 +140,8 @@ describe('chat-attachments.client', () => {
   describe('mintChatAttachmentUrls', () => {
     it('fetches signed URLs for attachment', async () => {
       const mockSignedUrls = {
-        previewUrl: 'https://supabase.co/preview',
-        downloadUrl: 'https://supabase.co/download',
+        previewUrl: 'https://r2.example/preview',
+        downloadUrl: 'https://r2.example/download',
         expiresAt: '2026-09-08T12:00:00.000Z',
       };
       apiFetchMock.mockResolvedValueOnce(mockSignedUrls);

@@ -1,0 +1,7 @@
+STORAGE_BUCKET_ATTACHMENTS="alice_storage_attachments"
+STORAGE_BUCKET_CHAT_ATTACHMENTS="alice_storage_chat_attachments"
+STORAGE_BUCKET_CHAT_HISTORY="alice_storage_chat_history"
+STORAGE_BUCKET_PROFILE_COVERS="alice_storage_profile_covers"
+STORAGE_BUCKET_PROFILE_PICTURES="alice_storage_profile_pictures"
+STORAGE_BUCKET_PROJECT_COVERS="alice_storage_project_covers"
+STORAGE_BUCKET_PROJECT_LOGOS="alice_storage_project_logos"

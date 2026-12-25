@@ -25,6 +25,22 @@ export const issueAssigneeSchema = z.object({
 });
 export type IssueAssignee = z.infer<typeof issueAssigneeSchema>;
 
+/**
+ * GitHub username: alphanumeric or single hyphens, cannot start/end with a
+ * hyphen, max 39 characters. GitHub App bots may appear as `name[bot]`.
+ */
+export const GITHUB_LOGIN_PATTERN =
+  /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}(?:\[bot\])?$/;
+
+export const githubLoginSchema = z
+  .string()
+  .trim()
+  .min(1, { message: 'Each assignee must be a GitHub username.' })
+  .regex(GITHUB_LOGIN_PATTERN, {
+    message:
+      'Assignees must be GitHub usernames. Choose people from the assignee list.',
+  });
+
 export const issueProjectSelect = {
   id: true,
   name: true,
@@ -128,24 +144,41 @@ export type SyncProjectIssuesResult = z.infer<
   typeof syncProjectIssuesResultSchema
 >;
 
+export const listIssueAssigneesQuerySchema = z.object({
+  projectId: z.uuid({ message: 'A project is required to load assignees.' }),
+});
+
+export type ListIssueAssigneesQuery = z.infer<
+  typeof listIssueAssigneesQuerySchema
+>;
+
 export const createIssueBodySchema = z.object({
   projectId: z.uuid(),
-  title: z.string().trim().min(1).max(256),
+  title: z
+    .string()
+    .trim()
+    .min(1, { message: 'Title is required.' })
+    .max(256, { message: 'Title must be 256 characters or fewer.' }),
   body: z.string().max(65_536).nullable().optional(),
   labels: z.array(z.string().trim().min(1)).max(20).optional(),
-  assignees: z.array(z.string().trim().min(1)).max(20).optional(),
+  assignees: z.array(githubLoginSchema).max(20).optional(),
 });
 
 export type CreateIssueBody = z.infer<typeof createIssueBodySchema>;
 
 export const updateIssueBodySchema = z
   .object({
-    title: z.string().trim().min(1).max(256).optional(),
+    title: z
+      .string()
+      .trim()
+      .min(1, { message: 'Title is required.' })
+      .max(256, { message: 'Title must be 256 characters or fewer.' })
+      .optional(),
     body: z.string().max(65_536).nullable().optional(),
     state: z.enum(ISSUE_STATES).optional(),
     stateReason: z.string().trim().min(1).max(64).nullable().optional(),
     labels: z.array(z.string().trim().min(1)).max(20).optional(),
-    assignees: z.array(z.string().trim().min(1)).max(20).optional(),
+    assignees: z.array(githubLoginSchema).max(20).optional(),
   })
   .refine(
     (body) =>

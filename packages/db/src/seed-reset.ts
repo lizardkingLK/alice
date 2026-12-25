@@ -1,18 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import pg from 'pg';
 
-/** Matches `apps/api` storage bucket env defaults. */
-export const SEED_STORAGE_BUCKETS = [
-  'alice_storage_attachments',
-  'alice_storage_profile_pictures',
-  'alice_storage_profile_covers',
-  'alice_storage_chat_history',
-] as const;
+import {
+  createR2Client,
+  emptyR2Bucket,
+  r2BucketsFromEnv,
+  readR2Env,
+} from './r2-storage.js';
 
 export const PRISMA_MIGRATIONS_TABLE = '_prisma_migrations';
-
-const STORAGE_LIST_PAGE = 1000;
-const STORAGE_REMOVE_CHUNK = 100;
 
 export function isSeedResetRequested(
   env: NodeJS.ProcessEnv = process.env,
@@ -49,88 +45,30 @@ export function isMissingStorageBucketError(message: string): boolean {
   return /not found|does not exist/i.test(message);
 }
 
-function joinStoragePath(prefix: string, name: string): string {
-  return prefix ? `${prefix}/${name}` : name;
-}
-
-async function listStorageObjectPaths(
-  supabase: SupabaseClient,
-  bucket: string,
-  prefix: string
-): Promise<string[]> {
-  const paths: string[] = [];
-  let offset = 0;
-
-  while (true) {
-    const { data, error } = await supabase.storage.from(bucket).list(prefix, {
-      limit: STORAGE_LIST_PAGE,
-      offset,
-      sortBy: { column: 'name', order: 'asc' },
-    });
-
-    if (error) {
-      if (isMissingStorageBucketError(error.message)) {
-        return [];
-      }
-      throw new Error(
-        `Failed to list storage bucket "${bucket}": ${error.message}`
-      );
-    }
-
-    const entries = data ?? [];
-    for (const entry of entries) {
-      const childPath = joinStoragePath(prefix, entry.name);
-      if (entry.id) {
-        paths.push(childPath);
-      } else {
-        const nested = await listStorageObjectPaths(
-          supabase,
-          bucket,
-          childPath
-        );
-        paths.push(...nested);
-      }
-    }
-
-    if (entries.length < STORAGE_LIST_PAGE) {
-      break;
-    }
-    offset += STORAGE_LIST_PAGE;
-  }
-
-  return paths;
-}
-
-async function emptyStorageBucket(
-  supabase: SupabaseClient,
-  bucket: string
-): Promise<number> {
-  const paths = await listStorageObjectPaths(supabase, bucket, '');
-  if (paths.length === 0) {
-    return 0;
-  }
-
-  for (let index = 0; index < paths.length; index += STORAGE_REMOVE_CHUNK) {
-    const chunk = paths.slice(index, index + STORAGE_REMOVE_CHUNK);
-    const { error } = await supabase.storage.from(bucket).remove(chunk);
-    if (error && !isMissingStorageBucketError(error.message)) {
-      throw new Error(
-        `Failed to empty storage bucket "${bucket}": ${error.message}`
-      );
-    }
-  }
-
-  return paths.length;
-}
-
-async function emptySeedStorageBuckets(
-  supabase: SupabaseClient
-): Promise<void> {
-  for (const bucket of SEED_STORAGE_BUCKETS) {
-    const removed = await emptyStorageBucket(supabase, bucket);
-    console.log(
-      `info. emptied storage bucket "${bucket}" (${removed} objects).`
+async function emptySeedStorageBuckets(): Promise<void> {
+  const r2Env = readR2Env();
+  if (!r2Env) {
+    console.warn(
+      'warn. R2 credentials missing; skipped object-storage wipe during seed reset.'
     );
+    return;
+  }
+
+  const client = createR2Client(r2Env);
+  for (const bucket of r2BucketsFromEnv()) {
+    try {
+      const removed = await emptyR2Bucket(client, bucket);
+      console.log(
+        `info. emptied storage bucket "${bucket}" (${removed} objects).`
+      );
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (isMissingStorageBucketError(message)) {
+        console.warn(`warn. storage bucket "${bucket}" was not found.`);
+        continue;
+      }
+      throw new Error(`Failed to empty storage bucket "${bucket}": ${message}`);
+    }
   }
 }
 
@@ -148,15 +86,15 @@ async function wipePublicAuthAndStorageRows(
 
 /**
  * Destructive: truncates public app tables (keeps `_prisma_migrations`),
- * deletes Auth users, and empties Alice storage buckets.
+ * deletes Auth users, and empties Alice R2 buckets when credentials exist.
  */
 export async function resetDevData(
-  supabase: SupabaseClient,
+  _supabase: SupabaseClient,
   directUrl: string
 ): Promise<void> {
-  await emptySeedStorageBuckets(supabase);
+  await emptySeedStorageBuckets();
   await wipePublicAuthAndStorageRows(directUrl);
   console.log(
-    'info. wiped public tables and auth.users. Storage buckets emptied via Storage API.'
+    'info. wiped public tables and auth.users. Storage buckets emptied via R2 when configured.'
   );
 }

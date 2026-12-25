@@ -148,16 +148,18 @@ export class AttachmentsService {
       }
     }
 
-    const { signedUrl, token } = await createSignedStorageUploadUrl(
+    const { signedUrl, method, headers } = await createSignedStorageUploadUrl(
       bucket,
-      path
+      path,
+      { contentType: params.contentType }
     );
 
     return {
       upload: {
         bucket,
         signedUrl,
-        token,
+        method,
+        headers,
         path,
       },
     };

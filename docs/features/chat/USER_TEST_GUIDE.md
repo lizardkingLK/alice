@@ -151,7 +151,7 @@ CORE-4,Task,Write Unit Tests for Login,CORE-3,medium,2,Vitest test cases coverin
 
 ### Test Case 1: Direct-to-Storage Attachment Upload Flow
 
-**Goal**: Verify that files upload directly to Supabase Storage via signed upload URLs, avoiding server payload limits.
+**Goal**: Verify that files upload directly to object storage via presigned PUT URLs, avoiding server payload limits.
 
 1. Open DevTools in your browser (`F12` or `Ctrl+Shift+I`) and switch to the **Network** tab.
 2. In `/chat`, click the **Paperclip (📎)** icon next to the chat input.
@@ -166,14 +166,15 @@ CORE-4,Task,Write Unit Tests for Login,CORE-3,medium,2,Vitest test cases coverin
      ```json
      {
        "upload": {
-         "bucket": "alice_storage_chat_attachments",
+         "bucket": "alice-storage-chat-attachments",
          "signedUrl": "https://...",
-         "token": "...",
+         "method": "PUT",
+         "headers": { "Content-Type": "application/json" },
          "path": "chat-attachments/<userId>/<timestamp>-test_work_items.json"
        }
      }
      ```
-   - **Step B**: Direct upload to the Supabase Storage signed URL (`uploadToSignedUrl`).
+   - **Step B**: Direct PUT to the presigned R2 URL.
    - **Step C**: `POST /api/v1/chat/attachments/finalize` returns status `200` with the finalized `attachment` record.
 
 ---
@@ -188,7 +189,7 @@ CORE-4,Task,Write Unit Tests for Login,CORE-3,medium,2,Vitest test cases coverin
    - The tile is removed from the composer immediately.
    - A `DELETE /api/v1/chat/attachments/:id` request is sent in the Network tab.
    - Database row `status` is updated to `'archived'`.
-   - File is removed from the Supabase Storage bucket.
+   - File is removed from the R2 bucket.
 
 ---
 

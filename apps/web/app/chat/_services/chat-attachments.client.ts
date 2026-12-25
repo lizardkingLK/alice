@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/api-fetch.mutations.use.client';
-import { createClient } from '@/lib/supabase/client';
+import { putSignedUpload } from '@/lib/storage/put-signed-upload';
 import type {
   ChatAttachmentSignedUrls,
   ChatAttachmentUploadSession,
@@ -28,14 +28,13 @@ export async function mintChatAttachmentUrls(
 }
 
 /**
- * Upload a file directly to Supabase Storage via signed upload URL,
+ * Upload a file directly to object storage via a presigned PUT URL,
  * then finalize database registration.
  */
 export async function uploadChatAttachment(
   file: File,
   conversationId?: string
 ): Promise<ChatAttachmentWire> {
-  const supabase = createClient();
   const mimeType = file.type || 'application/octet-stream';
 
   const session = await apiFetch<ChatAttachmentUploadSession>(
@@ -51,15 +50,7 @@ export async function uploadChatAttachment(
     }
   );
 
-  const { error } = await supabase.storage
-    .from(session.upload.bucket)
-    .uploadToSignedUrl(session.upload.path, session.upload.token, file, {
-      contentType: mimeType,
-    });
-
-  if (error) {
-    throw new Error(error.message);
-  }
+  await putSignedUpload(session.upload, file, mimeType);
 
   const finalized = await apiFetch<UploadedChatAttachmentResult>(
     `${CHAT_API}/attachments/finalize`,

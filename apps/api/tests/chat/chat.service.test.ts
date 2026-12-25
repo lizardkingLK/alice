@@ -27,6 +27,30 @@ vi.mock('../../src/lib/supabase', () => ({
   supabase: mockClient,
 }));
 
+vi.mock('../../src/lib/file-helpers', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../src/lib/file-helpers')>();
+  return {
+    ...actual,
+    uploadToStorage: vi
+      .fn()
+      .mockResolvedValue({ path: 'chat-history/mock.md' }),
+    downloadStorageObject: vi.fn().mockResolvedValue(null),
+    removeStorageObjects: vi.fn().mockResolvedValue(undefined),
+    createSignedStorageUrl: vi
+      .fn()
+      .mockResolvedValue('https://r2.example/signed-url'),
+    createSignedStorageUploadUrl: vi.fn().mockResolvedValue({
+      signedUrl: 'https://r2.example/signed-upload',
+      path: 'chat-attachments/mock',
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+    }),
+    storageObjectExists: vi.fn().mockResolvedValue(true),
+    storageObjectExistsStrict: vi.fn().mockResolvedValue(true),
+  };
+});
+
 vi.mock('../../src/lib/prisma', () => ({
   prisma: {
     work_items: {

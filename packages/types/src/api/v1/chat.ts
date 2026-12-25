@@ -105,7 +105,10 @@ export const chatAttachmentUploadSessionSchema = z.object({
   upload: z.object({
     bucket: z.string().min(1),
     signedUrl: z.string().min(1),
-    token: z.string().min(1),
+    method: z.literal('PUT'),
+    headers: z.object({
+      'Content-Type': z.string().min(1),
+    }),
     path: z.string().min(1),
   }),
 });

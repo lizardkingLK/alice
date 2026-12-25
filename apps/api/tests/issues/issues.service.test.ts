@@ -262,6 +262,69 @@ describe('IssuesService', () => {
     expect(result.title).toBe('New from Alice');
   });
 
+  it('maps GitHub assignee validation failures to a readable error', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 422,
+      text: async () =>
+        JSON.stringify({
+          message: 'Validation Failed',
+          errors: [
+            {
+              value: 'Not assigned',
+              resource: 'Issue',
+              field: 'assignees',
+              code: 'invalid',
+            },
+          ],
+          documentation_url:
+            'https://docs.github.com/rest/issues/issues#create-an-issue',
+        }),
+    });
+
+    await expect(
+      service.createIssue(ACTOR_ID, {
+        projectId: PROJECT_ID,
+        title: 'Some issue from the app Alice',
+        labels: ['Bug'],
+        assignees: ['octocat'],
+      })
+    ).rejects.toMatchObject({
+      name: 'IssueGithubUpstreamError',
+      status: 422,
+      message:
+        'One or more assignees are not valid GitHub users for this repository. Choose people from the assignee list.',
+    });
+  });
+
+  it('lists assignable GitHub users for a bound project', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => [
+        {
+          login: 'octocat',
+          avatar_url: 'https://avatars.githubusercontent.com/u/1',
+        },
+        {
+          login: 'hubot',
+          avatar_url: 'https://avatars.githubusercontent.com/u/2',
+        },
+      ],
+    });
+
+    const result = await service.listAssignableUsers(ACTOR_ID, PROJECT_ID);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.github.com/repos/alice-org/alice/assignees?per_page=100&page=1',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer ghs_test',
+        }),
+      })
+    );
+    expect(result.map((user) => user.login)).toEqual(['hubot', 'octocat']);
+  });
+
   it('updates a GitHub issue and marks sync error on upstream failure', async () => {
     const existing = issueRow() as IssueDetailRow;
     findIssueByIdMock.mockResolvedValue(existing);
@@ -280,7 +343,7 @@ describe('IssuesService', () => {
 
     expect(markSyncErrorMock).toHaveBeenCalledWith(
       ISSUE_ID,
-      expect.stringContaining('403')
+      'GitHub denied this request. Check that the App has Issues write access on the bound repository.'
     );
   });
 });
