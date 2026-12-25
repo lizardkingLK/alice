@@ -243,7 +243,7 @@ GitHub and Alice converged without feedback loops.
 #### API write endpoints (`apps/api/src/routes/api/issues/`)
 
 - `POST /api/issues` — requires `projectId`, `title`, optional `body`,
-  `labels`, `assignees`.
+  `labels`, `assignees`. Assignees must be GitHub usernames.
   1. Verify project membership and preconfigured GitHub App connection +
      `owner/repo`.
   2. Mint installation token via `createInstallationAccessToken`.
@@ -251,13 +251,17 @@ GitHub and Alice converged without feedback loops.
   4. Upsert the returned GitHub payload (`issue_number`, `external_id`,
      `html_url`, `github_updated_at`, `sync_status = 'synced'`) into
      `version_control_issues`.
+- `GET /api/issues/assignees?projectId=` — manager+ list of GitHub users who
+  can be assigned on the bound repository (`login`, `avatarUrl`). Used by the
+  create/edit searchable assignee picker.
 - `PATCH /api/issues/:id` — supports updating `title`, `body`, `state`
   (`open`/`closed`), `state_reason`, `labels`, `assignees`.
   1. Call `PATCH /repos/{owner}/{repo}/issues/{issue_number}`.
   2. Persist the returned `github_updated_at` and normalized fields locally.
-  3. On upstream failure (e.g. missing permission, rate limit, revoked install),
-     return a clear error and record `sync_status = 'error'` / `sync_error`
-     without corrupting local state.
+  3. On upstream failure (e.g. missing permission, rate limit, revoked install,
+     invalid assignees), return a short user-facing error and record
+     `sync_status = 'error'` / `sync_error` without corrupting local state.
+     Raw GitHub JSON is not forwarded to the UI.
 
 #### Echo & loop prevention
 
@@ -281,8 +285,9 @@ user-to-server OAuth later.
 
 #### UI updates
 
-- Add **New Issue** dialog, inline/drawer edit for title/body/labels/assignees,
-  and **Close / Reopen** actions to the Phase 4 Issues tab.
+- Add **New Issue** dialog and detail-dialog edit for title/body/labels, a
+  searchable assignee picker with GitHub avatars, and **Close / Reopen**
+  actions to the Phase 4 Issues tab.
 
 ---
 

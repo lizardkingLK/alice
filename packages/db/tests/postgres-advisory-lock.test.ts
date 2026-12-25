@@ -222,28 +222,29 @@ describe('withPostgresSessionAdvisoryLock', () => {
 
   it('does not execute after a delayed acquisition passes the deadline', async () => {
     const client = new MockPoolClient();
-    client.query
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            setTimeout(() => resolve(acquiredResult(true)), 10);
-          })
-      )
-      .mockResolvedValueOnce(unlockedResult(true));
+    const acquisition = deferred<ReturnType<typeof acquiredResult>>();
+    client.query.mockImplementationOnce(() => acquisition.promise);
     const operation = vi.fn();
 
-    await expect(
-      withPostgresSessionAdvisoryLock(
-        mockPool(client),
-        'late-acquisition',
-        operation,
-        {
-          connectionMode: 'direct',
-          acquisitionTimeoutMs: 5,
-          retryIntervalMs: 1,
-        }
-      )
-    ).rejects.toBeInstanceOf(PostgresAdvisoryLockTimeoutError);
+    const result = withPostgresSessionAdvisoryLock(
+      mockPool(client),
+      'late-acquisition',
+      operation,
+      {
+        connectionMode: 'direct',
+        acquisitionTimeoutMs: 50,
+        retryIntervalMs: 1,
+      }
+    );
+    const timedOut = expect(result).rejects.toBeInstanceOf(
+      PostgresAdvisoryLockTimeoutError
+    );
+
+    await vi.waitFor(() => expect(client.query).toHaveBeenCalledOnce());
+    await timedOut;
+
+    acquisition.resolve(acquiredResult(true));
+    await nextEventLoopTurn();
 
     expect(operation).not.toHaveBeenCalled();
     expect(client.query).toHaveBeenCalledOnce();

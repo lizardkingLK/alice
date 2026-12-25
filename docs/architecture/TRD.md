@@ -44,7 +44,8 @@ Both apps deploy to Vercel. The API runs as Vercel Serverless Functions. Protect
 - `src/routes/api/sprints/` — sprints router, service, repository, and schema validation supporting sprint lifecycle (planned, active, closed, archived), burndown metrics, and AI-powered sprint estimation
 - `src/routes/api/attributes/` — attributes router, service, and repository to retrieve custom fields metadata
 - `src/routes/api/attachments/` — attachments upload router (Storage via `lib/file-helpers.ts`)
-- `src/lib/file-helpers.ts` — shared Storage upload / public URL / signed URL helpers
+- `src/lib/file-helpers.ts` — shared R2 upload / public URL / signed URL helpers
+- `src/lib/r2.ts` — Cloudflare R2 S3 client
 - Internal imports use relative paths under `src/` (no `@/` aliases — Vercel NFT cannot trace them)
 - `src/routes/api/notifications/notifications.route.ts` — in-app notifications router (Supabase `notifications` table)
 - `src/middlewares/auth/index.ts` — `requireApiAuth` (Supabase JWT verification)
@@ -146,7 +147,8 @@ See also: `docs/guides/DATABASE.md` (operational runbook), `docs/guides/DEBUGGIN
 **Backend (`apps/api`)**
 
 - Express.js 4.22
-- `@supabase/supabase-js` (JWT verification in `requireApiAuth`; Storage; joined PostgREST reads after mutations)
+- `@supabase/supabase-js` (JWT verification in `requireApiAuth`; joined PostgREST reads after mutations)
+- `@aws-sdk/client-s3` + presigner (Cloudflare R2 object storage)
 - Prisma Client via `@repo/db` for table mutations (pooled `DATABASE_URL`)
 - cors, express.json middleware
 - Vitest for tests
@@ -156,9 +158,10 @@ See also: `docs/guides/DATABASE.md` (operational runbook), `docs/guides/DEBUGGIN
 - Supabase (PostgreSQL) for application data and auth
 - Prisma 7 for schema management and SQL migrations (`@repo/db`)
 - Supabase CLI for client type generation (`@repo/types`)
-- Runtime reads: `@supabase/ssr` (web) and `@supabase/supabase-js` (api list/detail and Storage)
+- Runtime reads: `@supabase/ssr` (web) and `@supabase/supabase-js` (api list/detail)
 - Runtime mutations in `apps/api`: Prisma Client (`getPrismaClient`) over pooled `DATABASE_URL`
-- Auth, Storage, and `deactivate_user_guarded` RPC stay on supabase-js
+- Object storage: Cloudflare R2 via `apps/api/src/lib/file-helpers.ts`
+- Auth and `deactivate_user_guarded` RPC stay on supabase-js
 
 **Hosting and CI**
 
@@ -251,7 +254,7 @@ Supabase (PostgreSQL) stores application data. Identity uses Supabase Auth. Stru
 ### Seeding
 
 - Script: `packages/db/src/seed.ts` (registered in `prisma.config.ts`)
-- Command: `pnpm db seed` (idempotent). `pnpm db seed:reset` wipes public rows, Auth, and storage then seeds.
+- Command: `pnpm db seed` (idempotent). `pnpm db seed:reset` wipes public rows, Auth, and R2 objects then seeds.
 - Auth: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from `packages/db/.env`
 
 ### Validation and status checks
@@ -326,7 +329,7 @@ One Supabase project serves both development and production. Migrations must be 
 
 - **Attachments**
   - Exposes upload utility in `/api/attachments/` (private bucket; signed URL in response).
-  - Shared Storage helpers live in `src/lib/file-helpers.ts` (also used by profile picture upload).
+  - Shared R2 helpers live in `src/lib/file-helpers.ts` (also used by profile picture upload).
 
 **Route mounting (`src/index.ts` / `src/config/routing.ts`)**
 

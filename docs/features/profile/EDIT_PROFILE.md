@@ -23,12 +23,12 @@ Related:
 - Upload profile pictures and cover photos through a **Dropzone** plus
   **pan/zoom framing** (`react-easy-crop`) before upload; the cropped result is
   what gets stored (no separate position columns).
-- Upload profile pictures to **`alice_storage_profile_pictures`**, then persist a
+- Upload profile pictures to **`alice-storage-profile-pictures`**, then persist a
   **forever public URL** on `public.users.profile_picture`.
-- Upload cover photos from **`/profile`** to **`alice_storage_profile_covers`**,
+- Upload cover photos from **`/profile`** to **`alice-storage-profile-covers`**,
   then persist a forever public URL on `public.users.cover_picture`.
 - Keep work-item / generic file uploads on a separate bucket:
-  **`alice_storage_attachments`** (multi-file Dropzone, **no** crop/position).
+  **`alice-storage-attachments`** (multi-file Dropzone, **no** crop/position).
 - Render avatars from `public.users.profile_picture` only (not Auth
   `user_metadata`).
 
@@ -58,12 +58,12 @@ session (`getUser()` / `getDbUser()`); no user id is required in the URL.
 ```mermaid
 flowchart LR
   profilePage["/profile"] -->|"Manage account"| editProfile["/settings?tab=general"]
-  profilePage -->|"Cover dialog"| coverBucket["alice_storage_profile_covers"]
+  profilePage -->|"Cover dialog"| coverBucket["alice-storage-profile-covers"]
   coverBucket --> coverUrl["getPublicUrl forever"]
   coverUrl --> coverRow["public.users.cover_picture"]
   editProfile --> loadUser["getDbUser session"]
   loadUser --> form["Editable: name + photo"]
-  form -->|upload| profileBucket["alice_storage_profile_pictures"]
+  form -->|upload| profileBucket["alice-storage-profile-pictures"]
   profileBucket --> publicUrl["getPublicUrl forever"]
   publicUrl --> usersRow["public.users.profile_picture"]
   form -->|PATCH name| usersRow
@@ -75,18 +75,20 @@ flowchart LR
 
 | Bucket                           | Purpose                          | Visibility            | Env var                           |
 | -------------------------------- | -------------------------------- | --------------------- | --------------------------------- |
-| `alice_storage_attachments`      | Work-item / generic file uploads | Private (recommended) | `STORAGE_BUCKET_ATTACHMENTS`      |
-| `alice_storage_profile_pictures` | User avatars                     | **Public**            | `STORAGE_BUCKET_PROFILE_PICTURES` |
-| `alice_storage_profile_covers`   | Profile cover photos             | **Public**            | `STORAGE_BUCKET_PROFILE_COVERS`   |
-| `alice_storage_project_logos`    | Project logos                    | **Public**            | `STORAGE_BUCKET_PROJECT_LOGOS`    |
-| `alice_storage_project_covers`   | Project cover photos             | **Public**            | `STORAGE_BUCKET_PROJECT_COVERS`   |
+| `alice-storage-attachments`      | Work-item / generic file uploads | Private (recommended) | `STORAGE_BUCKET_ATTACHMENTS`      |
+| `alice-storage-profile-pictures` | User avatars                     | **Public**            | `STORAGE_BUCKET_PROFILE_PICTURES` |
+| `alice-storage-profile-covers`   | Profile cover photos             | **Public**            | `STORAGE_BUCKET_PROFILE_COVERS`   |
+| `alice-storage-project-logos`    | Project logos                    | **Public**            | `STORAGE_BUCKET_PROJECT_LOGOS`    |
+| `alice-storage-project-covers`   | Project cover photos             | **Public**            | `STORAGE_BUCKET_PROJECT_COVERS`   |
 
 ### Dashboard setup (manual)
 
-1. Create the buckets in the Supabase project Storage UI (or API).
-2. Mark **`alice_storage_profile_pictures`** and **`alice_storage_profile_covers`**
-   as **public** so `getPublicUrl` returns a stable forever URL.
-3. Keep **`alice_storage_attachments`** private unless product requires public
+1. Create the buckets in Cloudflare R2 (hyphenated names; underscores are invalid).
+2. Enable the **Public Development URL** (or a custom domain) on
+   **`alice-storage-profile-pictures`** and **`alice-storage-profile-covers`**,
+   then set `R2_PUBLIC_BASE_URL_*` to that `https://pub-….r2.dev` origin. Do not
+   use `*.r2.cloudflarestorage.com`.
+3. Keep **`alice-storage-attachments`** private unless product requires public
    file links.
 4. Set the env vars above in API / local `.env` (see `apps/api/sample.env`).
 
@@ -100,17 +102,13 @@ Example: `a1b2c3d4-…/1710000000000-avatar.png`
 
 ### Forever URL
 
-After upload, call Storage `getPublicUrl(path)` and store the resulting
-`publicUrl` string on `public.users.profile_picture` or
-`public.users.cover_picture`. Do **not** use short-lived signed URLs for
-avatars or covers.
+After upload, build the R2 public URL from `R2_PUBLIC_BASE_URL_*` and store that
+string on `public.users.profile_picture` or `public.users.cover_picture`. Do
+**not** use short-lived signed URLs for avatars or covers.
 
 ### Image compression / transforms
 
-When the Supabase project has **Image Transformations** enabled, clients may
-request a transformed variant of the public object URL (resize / quality) at
-render time. The DB always stores the **canonical** public object URL. If
-transforms are not enabled, serve the canonical URL as-is.
+The DB stores the canonical public R2 object URL. Serve that URL as-is.
 
 ---
 

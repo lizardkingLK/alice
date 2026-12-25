@@ -152,7 +152,7 @@ ChatClient / FloatingChatWidget
     → resolve provider strategy
     → provider API (+ tools), up to 5 provider/tool rounds
     → domain services (projects / sprints / work items / users)
-    → upsert history markdown in Supabase Storage
+    → upsert history markdown in Cloudflare R2
     → JSON { reply, history, actions, conversationId, title }
 ```
 
@@ -168,7 +168,7 @@ All routes require `requireApiAuth`. Wired via composition root
 
 | Method   | Path                                      | Purpose                                                            |
 | -------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| `POST`   | `/api/v1/chat/attachments/upload-session` | Mints direct-to-storage signed upload URL and token                |
+| `POST`   | `/api/v1/chat/attachments/upload-session` | Mints a direct-to-R2 presigned PUT URL                             |
 | `POST`   | `/api/v1/chat/attachments/finalize`       | Strictly validates storage file and records database row in Prisma |
 | `GET`    | `/api/v1/chat/attachments/:id`            | Mint signed preview and download URLs for active attachment        |
 | `DELETE` | `/api/v1/chat/attachments/:id`            | Soft-delete attachment row (`status: 'archived'`) and removes file |
@@ -395,7 +395,7 @@ When a user re-uploads an updated JSON or CSV document to modify work items:
 
 ### Attachment Signed URL Auto-Refresh Lifecycle
 
-Supabase Storage signed URLs expire after 1 hour (3600 seconds). The chat system guarantees uninterrupted access:
+R2 signed URLs expire after 1 hour (3600 seconds). The chat system guarantees uninterrupted access:
 
 - **Database Timestamp**: `chat_attachments` records `expires_at` (a `timestamptz` column).
 - **Backend Hydration Auto-Refresh**: When loading a conversation's history (`loadChatHistory` in `chat.service.ts`), attachments whose `expiresAt` is within 60 seconds of expiration (or already expired) have their signed URLs automatically regenerated via `chatAttachmentsRepository.getAttachmentById(att.id)`. The updated URLs and expiration timestamps are persisted in both the database and the stored markdown history.
@@ -425,7 +425,7 @@ Index on `user_id`. RLS policies exist for owner access; the API uses the
 | `user_id`         | `uuid`         | FK → `users` (`ON DELETE CASCADE`)              |
 | `conversation_id` | `uuid?`        | FK → `chat_conversations` (`ON DELETE CASCADE`) |
 | `file_name`       | `string`       | Original file name                              |
-| `storage_path`    | `string`       | Path in Supabase Storage                        |
+| `storage_path`    | `string`       | Path in Cloudflare R2                           |
 | `file_size`       | `int`          | File size in bytes                              |
 | `mime_type`       | `string`       | File MIME type                                  |
 | `status`          | `RecordStatus` | `'active'` or `'archived'` (soft-delete)        |
@@ -435,12 +435,12 @@ Index on `user_id`. RLS policies exist for owner access; the API uses the
 
 Indexes on `user_id` and `conversation_id`. Managed exclusively via Prisma (`await prisma.chat_attachments......`). Auto-refreshes signed URLs when expired.
 
-### Storage Buckets — Supabase Storage
+### Storage Buckets — Cloudflare R2
 
-- **Attachments Bucket**: `STORAGE_BUCKET_CHAT_ATTACHMENTS` (default `alice_storage_chat_attachments`).
+- **Attachments Bucket**: `STORAGE_BUCKET_CHAT_ATTACHMENTS` (default `alice-storage-chat-attachments`).
   - Path format: `chat-attachments/{userId}/{timestamp}-{safeFileName}`
-  - Upload mechanism: Browser uploads directly via signed upload URL (`uploadToSignedUrl`), avoiding Next.js/Express payload limits.
-- **Message History Bucket**: `STORAGE_BUCKET_CHAT_HISTORY` (default `alice_storage_chat_history`).
+  - Upload mechanism: Browser uploads directly via a presigned PUT URL, avoiding Next.js/Express payload limits.
+- **Message History Bucket**: `STORAGE_BUCKET_CHAT_HISTORY` (default `alice-storage-chat-history`).
   - Path format: `chat-history/{conversationId}.md`
   - Format: Readable Markdown plus embedded JSON round-trip data block.
 
@@ -601,7 +601,7 @@ For full step-by-step instructions for testing from the browser UI (with sample 
    attachments, imports, and project field schemas
 3. Full-page `/chat` + navbar launcher drawer on dashboard shell
 4. Action cards after successful mutations
-5. Document attachment processing (upload-session, Supabase Storage direct upload, JSON/CSV parsing, deduplication engine, batch work item import, and strict project scope guardrails)
+5. Document attachment processing (upload-session, R2 presigned PUT, JSON/CSV parsing, deduplication engine, batch work item import, and strict project scope guardrails)
 6. JSON/CSV work-item attachment parser (images and other types rejected), signed URL auto-refresh & expiration handling, atomic hierarchy pre-validation & user choice protocol, incremental backlog synchronization (`updateExisting`), and action card expansion (`update_work_item`).
 7. Comprehensive hierarchy & field change detection across all attachment formats with mandatory conversational reporting, strict work-item deletion disallowance via chat (omitted items retained in backlog with user notice), and resilient chat provider network error handling with retry and exponential backoff.
 8. **Agents:** `chat_agents` + `chat_tools` / `chat_skills` catalogs, encrypted instructions at rest, admin default Alice + member fork-once, ChatService tool filtering by agent enablement, web gallery/customize on the chat-agents API, preferred agent cookie + SSR seed, conversation `agent_id` bind round-trip — see [AGENT_PERSONALIZATION.md](./AGENT_PERSONALIZATION.md). Conversation history remains in Storage until the Planned encrypted-records / worker migration.

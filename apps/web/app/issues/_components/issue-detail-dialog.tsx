@@ -23,8 +23,10 @@ import {
 import { IssueFormFields } from '@/app/issues/_components/issue-form-fields';
 import { IssueMarkdown } from '@/app/issues/_components/issue-markdown';
 import { splitCsv } from '@/app/issues/_helpers/csv';
+import { issueWriteErrorMessage } from '@/app/issues/_helpers/issue-write-error';
 import { updateGithubIssue } from '@/app/issues/_services/issues.mutations.client';
 import type { IssueListItem } from '@/app/issues/_types/issues.types';
+import { preventDismissForFloatingPortal } from '@/lib/dialog-outside-events';
 
 /* eslint-disable no-unused-vars -- callback prop types */
 type IssueDetailDialogProps = {
@@ -54,8 +56,8 @@ function labelsToCsv(issue: IssueListItem): string {
   return issue.labels.map((label) => label.name).join(', ');
 }
 
-function assigneesToCsv(issue: IssueListItem): string {
-  return issue.assignees.map((assignee) => assignee.login).join(', ');
+function assigneeLogins(issue: IssueListItem): string[] {
+  return issue.assignees.map((assignee) => assignee.login);
 }
 
 function IssueReadOnlyBody({ issue }: Readonly<{ issue: IssueListItem }>) {
@@ -178,7 +180,7 @@ export function IssueDetailDialog({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [labels, setLabels] = useState('');
-  const [assignees, setAssignees] = useState('');
+  const [assignees, setAssignees] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -189,7 +191,7 @@ export function IssueDetailDialog({
     setTitle(issue.title);
     setBody(issue.body ?? '');
     setLabels(labelsToCsv(issue));
-    setAssignees(assigneesToCsv(issue));
+    setAssignees(assigneeLogins(issue));
   }, [issue]);
 
   const handleSave = async () => {
@@ -208,15 +210,13 @@ export function IssueDetailDialog({
         title: trimmedTitle,
         body: body.trim() ? body : null,
         labels: splitCsv(labels),
-        assignees: splitCsv(assignees),
+        assignees,
       });
       toast.success(`Updated issue #${updated.issue_number}`);
       setEditing(false);
       onUpdated?.(updated);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to update issue.'
-      );
+      toast.error(issueWriteErrorMessage(error, 'Failed to update issue.'));
     } finally {
       setSaving(false);
     }
@@ -241,7 +241,7 @@ export function IssueDetailDialog({
       onUpdated?.(updated);
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Failed to update issue state.'
+        issueWriteErrorMessage(error, 'Failed to update issue state.')
       );
     } finally {
       setSaving(false);
@@ -254,6 +254,9 @@ export function IssueDetailDialog({
         className={cn(
           'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl'
         )}
+        onPointerDownOutside={preventDismissForFloatingPortal}
+        onInteractOutside={preventDismissForFloatingPortal}
+        onFocusOutside={preventDismissForFloatingPortal}
       >
         {issue ? (
           <>
@@ -294,7 +297,7 @@ export function IssueDetailDialog({
                       setTitle(issue.title);
                       setBody(issue.body ?? '');
                       setLabels(labelsToCsv(issue));
-                      setAssignees(assigneesToCsv(issue));
+                      setAssignees(assigneeLogins(issue));
                     }}
                     onSave={() => {
                       void handleSave();
@@ -311,11 +314,14 @@ export function IssueDetailDialog({
               {editing ? (
                 <IssueFormFields
                   idPrefix="edit-issue"
+                  projectId={issue.project_id}
                   title={title}
                   body={body}
                   labels={labels}
                   assignees={assignees}
+                  knownAssignees={issue.assignees}
                   bodyRows={10}
+                  disabled={saving}
                   onTitleChange={setTitle}
                   onBodyChange={setBody}
                   onLabelsChange={setLabels}

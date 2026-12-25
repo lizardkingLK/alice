@@ -266,7 +266,7 @@ export function IssuesWorkspace({
         onSelectIssue={setSelectedIssue}
       />
 
-      {effectiveProjectId ? (
+      {canManage && effectiveProjectId ? (
         <IssueCreateDialog
           open={createOpen}
           projectId={effectiveProjectId}

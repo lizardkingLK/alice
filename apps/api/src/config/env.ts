@@ -21,6 +21,15 @@ const serverSchema = z.object({
   STORAGE_BUCKET_PROJECT_COVERS: z.string().min(1),
   STORAGE_BUCKET_CHAT_HISTORY: z.string().min(1),
   STORAGE_BUCKET_CHAT_ATTACHMENTS: z.string().min(1),
+  R2_ACCOUNT_ID: z.string().min(1),
+  R2_ACCESS_KEY_ID: z.string().min(1),
+  R2_SECRET_ACCESS_KEY: z.string().min(1),
+  /** Optional override; defaults to `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`. */
+  R2_ENDPOINT: z.string().min(1).optional(),
+  R2_PUBLIC_BASE_URL_PROFILE_PICTURES: z.string().min(1),
+  R2_PUBLIC_BASE_URL_PROFILE_COVERS: z.string().min(1),
+  R2_PUBLIC_BASE_URL_PROJECT_LOGOS: z.string().min(1),
+  R2_PUBLIC_BASE_URL_PROJECT_COVERS: z.string().min(1),
   /**
    * Base64-encoded 32-byte key for AES-256-GCM encryption of integration
    * secrets (GitHub PATs, Jira OAuth tokens). Server-only.
@@ -82,13 +91,21 @@ const mock: EnvSchemaType = {
   PUSHER_KEY: 'mock-pusher-key',
   PUSHER_SECRET: 'mock-pusher-secret',
   PUSHER_CLUSTER: 'mt1',
-  STORAGE_BUCKET_ATTACHMENTS: 'alice_storage_attachments',
-  STORAGE_BUCKET_PROFILE_PICTURES: 'alice_storage_profile_pictures',
-  STORAGE_BUCKET_PROFILE_COVERS: 'alice_storage_profile_covers',
-  STORAGE_BUCKET_PROJECT_LOGOS: 'alice_storage_project_logos',
-  STORAGE_BUCKET_PROJECT_COVERS: 'alice_storage_project_covers',
-  STORAGE_BUCKET_CHAT_HISTORY: 'alice_storage_chat_history',
-  STORAGE_BUCKET_CHAT_ATTACHMENTS: 'alice_storage_chat_attachments',
+  STORAGE_BUCKET_ATTACHMENTS: 'alice-storage-attachments',
+  STORAGE_BUCKET_PROFILE_PICTURES: 'alice-storage-profile-pictures',
+  STORAGE_BUCKET_PROFILE_COVERS: 'alice-storage-profile-covers',
+  STORAGE_BUCKET_PROJECT_LOGOS: 'alice-storage-project-logos',
+  STORAGE_BUCKET_PROJECT_COVERS: 'alice-storage-project-covers',
+  STORAGE_BUCKET_CHAT_HISTORY: 'alice-storage-chat-history',
+  STORAGE_BUCKET_CHAT_ATTACHMENTS: 'alice-storage-chat-attachments',
+  R2_ACCOUNT_ID: 'mock-r2-account',
+  R2_ACCESS_KEY_ID: 'mock-r2-access-key',
+  R2_SECRET_ACCESS_KEY: 'mock-r2-secret-key',
+  R2_ENDPOINT: 'https://mock-r2-account.r2.cloudflarestorage.com',
+  R2_PUBLIC_BASE_URL_PROFILE_PICTURES: 'https://pub-profile-pictures.example',
+  R2_PUBLIC_BASE_URL_PROFILE_COVERS: 'https://pub-profile-covers.example',
+  R2_PUBLIC_BASE_URL_PROJECT_LOGOS: 'https://pub-project-logos.example',
+  R2_PUBLIC_BASE_URL_PROJECT_COVERS: 'https://pub-project-covers.example',
   INTEGRATION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
   ATLASSIAN_CLIENT_ID: 'mock-atlassian-client-id',
   ATLASSIAN_CLIENT_SECRET: 'mock-atlassian-client-secret',
@@ -132,6 +149,18 @@ const processEnv = {
   STORAGE_BUCKET_PROJECT_COVERS: process.env.STORAGE_BUCKET_PROJECT_COVERS,
   STORAGE_BUCKET_CHAT_HISTORY: process.env.STORAGE_BUCKET_CHAT_HISTORY,
   STORAGE_BUCKET_CHAT_ATTACHMENTS: process.env.STORAGE_BUCKET_CHAT_ATTACHMENTS,
+  R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
+  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
+  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+  R2_ENDPOINT: process.env.R2_ENDPOINT,
+  R2_PUBLIC_BASE_URL_PROFILE_PICTURES:
+    process.env.R2_PUBLIC_BASE_URL_PROFILE_PICTURES,
+  R2_PUBLIC_BASE_URL_PROFILE_COVERS:
+    process.env.R2_PUBLIC_BASE_URL_PROFILE_COVERS,
+  R2_PUBLIC_BASE_URL_PROJECT_LOGOS:
+    process.env.R2_PUBLIC_BASE_URL_PROJECT_LOGOS,
+  R2_PUBLIC_BASE_URL_PROJECT_COVERS:
+    process.env.R2_PUBLIC_BASE_URL_PROJECT_COVERS,
   INTEGRATION_TOKEN_ENCRYPTION_KEY:
     process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY,
   ATLASSIAN_CLIENT_ID: process.env.ATLASSIAN_CLIENT_ID,

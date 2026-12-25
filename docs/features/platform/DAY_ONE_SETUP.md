@@ -141,13 +141,22 @@ PUSHER_CLUSTER="<Pusher cluster>"
 CRON_SECRET="<a non-empty local secret>"
 INTEGRATION_TOKEN_ENCRYPTION_KEY="<Base64 value that decodes to exactly 32 bytes>"
 
-STORAGE_BUCKET_ATTACHMENTS="alice_storage_attachments"
-STORAGE_BUCKET_CHAT_ATTACHMENTS="alice_storage_chat_attachments"
-STORAGE_BUCKET_CHAT_HISTORY="alice_storage_chat_history"
-STORAGE_BUCKET_PROFILE_COVERS="alice_storage_profile_covers"
-STORAGE_BUCKET_PROFILE_PICTURES="alice_storage_profile_pictures"
-STORAGE_BUCKET_PROJECT_COVERS="alice_storage_project_covers"
-STORAGE_BUCKET_PROJECT_LOGOS="alice_storage_project_logos"
+STORAGE_BUCKET_ATTACHMENTS="alice-storage-attachments"
+STORAGE_BUCKET_CHAT_ATTACHMENTS="alice-storage-chat-attachments"
+STORAGE_BUCKET_CHAT_HISTORY="alice-storage-chat-history"
+STORAGE_BUCKET_PROFILE_COVERS="alice-storage-profile-covers"
+STORAGE_BUCKET_PROFILE_PICTURES="alice-storage-profile-pictures"
+STORAGE_BUCKET_PROJECT_COVERS="alice-storage-project-covers"
+STORAGE_BUCKET_PROJECT_LOGOS="alice-storage-project-logos"
+
+R2_ACCOUNT_ID="<Cloudflare account ID>"
+R2_ACCESS_KEY_ID="<R2 access key ID>"
+R2_SECRET_ACCESS_KEY="<R2 secret access key>"
+R2_ENDPOINT="https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com"
+R2_PUBLIC_BASE_URL_PROFILE_PICTURES="https://pub-<profile-pictures>.r2.dev"
+R2_PUBLIC_BASE_URL_PROFILE_COVERS="https://pub-<profile-covers>.r2.dev"
+R2_PUBLIC_BASE_URL_PROJECT_LOGOS="https://pub-<project-logos>.r2.dev"
+R2_PUBLIC_BASE_URL_PROJECT_COVERS="https://pub-<project-covers>.r2.dev"
 ```
 
 `INTEGRATION_TOKEN_ENCRYPTION_KEY` is a server-side secret used to encrypt
@@ -242,21 +251,36 @@ Apply all committed migrations:
 pnpm db migrate:deploy
 ```
 
-In Supabase Dashboard -> Storage, create the following buckets if they do not
-already exist:
+In Cloudflare R2, create the following buckets if they do not already exist.
+R2 bucket names cannot contain underscores.
 
 | Bucket                           | Access  |
 | -------------------------------- | ------- |
-| `alice_storage_attachments`      | Private |
-| `alice_storage_chat_attachments` | Private |
-| `alice_storage_chat_history`     | Private |
-| `alice_storage_profile_pictures` | Public  |
-| `alice_storage_profile_covers`   | Public  |
-| `alice_storage_project_logos`    | Public  |
-| `alice_storage_project_covers`   | Public  |
+| `alice-storage-attachments`      | Private |
+| `alice-storage-chat-attachments` | Private |
+| `alice-storage-chat-history`     | Private |
+| `alice-storage-profile-pictures` | Public  |
+| `alice-storage-profile-covers`   | Public  |
+| `alice-storage-project-logos`    | Public  |
+| `alice-storage-project-covers`   | Public  |
 
-The API can create the two chat buckets on first use, but creating all seven
-now makes every upload path available from the first run.
+On the four public buckets, enable **Public Development URL** (`r2.dev`) or a
+custom domain, then set `R2_PUBLIC_BASE_URL_*` to that origin only (no bucket
+name, and not the S3 API host). Add CORS on buckets the browser PUTs to: allow
+`PUT`, `GET`, and `HEAD` from `http://localhost:3000` and the production web
+origin, allow the `Content-Type` header, and expose `ETag`.
+
+To copy existing objects from Supabase Storage, keep production on Supabase
+until the copy is verified:
+
+```bash
+pnpm db migrate:r2 -- --dry-run
+pnpm db migrate:r2
+pnpm db migrate:r2 -- --verify-only
+```
+
+The copy is idempotent. After a short upload freeze, rerun it, then deploy the
+R2-only API. Leave the old Supabase buckets in place until soak.
 
 Seed an empty development project with login accounts and sample Alice data:
 

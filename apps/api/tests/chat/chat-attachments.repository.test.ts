@@ -1,25 +1,37 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const storageFromMock = vi.fn();
-
-const { mockSupabaseClient } = vi.hoisted(() => {
+const {
+  createSignedStorageUploadUrlMock,
+  createSignedStorageUrlMock,
+  storageObjectExistsMock,
+  storageObjectExistsStrictMock,
+  uploadToStorageMock,
+  removeStorageObjectsMock,
+} = vi.hoisted(() => {
   process.env.GITHUB_ACTIONS = 'true';
   return {
-    mockSupabaseClient: {
-      from: vi.fn(),
-      storage: {
-        listBuckets: vi.fn(),
-        createBucket: vi.fn(),
-        from: vi.fn(),
-      },
-    },
+    createSignedStorageUploadUrlMock: vi.fn(),
+    createSignedStorageUrlMock: vi.fn(),
+    storageObjectExistsMock: vi.fn(),
+    storageObjectExistsStrictMock: vi.fn(),
+    uploadToStorageMock: vi.fn(),
+    removeStorageObjectsMock: vi.fn(),
   };
 });
 
-vi.mock('../../src/lib/supabase', () => ({
-  createClient: () => mockSupabaseClient,
-  supabase: mockSupabaseClient,
-}));
+vi.mock('../../src/lib/file-helpers', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../src/lib/file-helpers')>();
+  return {
+    ...actual,
+    createSignedStorageUploadUrl: createSignedStorageUploadUrlMock,
+    createSignedStorageUrl: createSignedStorageUrlMock,
+    storageObjectExists: storageObjectExistsMock,
+    storageObjectExistsStrict: storageObjectExistsStrictMock,
+    uploadToStorage: uploadToStorageMock,
+    removeStorageObjects: removeStorageObjectsMock,
+  };
+});
 
 vi.mock('../../src/lib/prisma', () => ({
   prisma: {
@@ -92,42 +104,21 @@ describe('ChatAttachmentsRepository', () => {
     beforeEach(() => {
       vi.clearAllMocks();
 
-      mockSupabaseClient.storage.listBuckets.mockResolvedValue({
-        data: [{ name: 'alice_storage_chat_attachments' }],
-        error: null,
+      createSignedStorageUploadUrlMock.mockResolvedValue({
+        signedUrl: 'https://r2.example/signed-upload-test',
+        path: 'test-upload-path',
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
       });
-      mockSupabaseClient.storage.createBucket.mockResolvedValue({
-        error: null,
-      });
+      createSignedStorageUrlMock.mockResolvedValue(
+        'https://r2.example/signed-url-test'
+      );
+      storageObjectExistsMock.mockResolvedValue(true);
+      storageObjectExistsStrictMock.mockResolvedValue(true);
+      uploadToStorageMock.mockResolvedValue({ path: 'test-path' });
+      removeStorageObjectsMock.mockResolvedValue(undefined);
 
-      storageFromMock.mockReturnValue({
-        upload: vi
-          .fn()
-          .mockResolvedValue({ data: { path: 'test-path' }, error: null }),
-        createSignedUrl: vi.fn().mockResolvedValue({
-          data: { signedUrl: 'https://supabase.co/signed-url-test' },
-          error: null,
-        }),
-        createSignedUploadUrl: vi.fn().mockResolvedValue({
-          data: {
-            signedUrl: 'https://supabase.co/signed-upload-test',
-            token: 'test-token',
-            path: 'test-upload-path',
-          },
-          error: null,
-        }),
-        remove: vi.fn().mockResolvedValue({ error: null }),
-        list: vi.fn().mockImplementation((_dir, options) =>
-          Promise.resolve({
-            data: [{ name: options?.search ?? 'test.json' }],
-            error: null,
-          })
-        ),
-      });
-
-      mockSupabaseClient.storage.from = storageFromMock;
-
-      repository = new ChatAttachmentsRepository(mockSupabaseClient as never);
+      repository = new ChatAttachmentsRepository();
     });
 
     it('creates an upload session', async () => {
@@ -143,11 +134,11 @@ describe('ChatAttachmentsRepository', () => {
         fileSize: 1024,
       });
 
-      expect(session.upload.bucket).toBe('alice_storage_chat_attachments');
+      expect(session.upload.bucket).toBe('alice-storage-chat-attachments');
       expect(session.upload.signedUrl).toBe(
-        'https://supabase.co/signed-upload-test'
+        'https://r2.example/signed-upload-test'
       );
-      expect(session.upload.token).toBe('test-token');
+      expect(session.upload.method).toBe('PUT');
       expect(session.upload.path).toContain('chat-attachments/user-uuid-1/');
     });
 
@@ -191,7 +182,7 @@ describe('ChatAttachmentsRepository', () => {
       expect(result.attachment.id).toBe('attachment-uuid-1');
       expect(result.attachment.fileName).toBe('work-items.json');
       expect(result.attachment.fileType).toBe(ChatAttachmentFileTypeEnum.Json);
-      expect(result.attachment.url).toBe('https://supabase.co/signed-url-test');
+      expect(result.attachment.url).toBe('https://r2.example/signed-url-test');
       expect(result.attachment.expiresAt).toBeDefined();
       expect(prisma.chat_attachments.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -228,7 +219,7 @@ describe('ChatAttachmentsRepository', () => {
       expect(result.id).toBe('attachment-uuid-1');
       expect(result.fileName).toBe('work-items.json');
       expect(result.fileType).toBe(ChatAttachmentFileTypeEnum.Json);
-      expect(result.url).toBe('https://supabase.co/signed-url-test');
+      expect(result.url).toBe('https://r2.example/signed-url-test');
       expect(result.expiresAt).toBeDefined();
       expect(prisma.chat_attachments.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -274,7 +265,7 @@ describe('ChatAttachmentsRepository', () => {
     });
 
     it('gets attachment by ID and generates new signed URL if expires_at is expired or null', async () => {
-      const expiredDate = new Date(Date.now() - 3600 * 1000); // 1 hour ago
+      const expiredDate = new Date(Date.now() - 3600 * 1000);
       vi.mocked(prisma.chat_attachments.findFirst).mockResolvedValue({
         id: 'attachment-uuid-1',
         user_id: 'user-uuid-1',
@@ -295,9 +286,9 @@ describe('ChatAttachmentsRepository', () => {
 
       expect(result).not.toBeNull();
       expect(result?.id).toBe('attachment-uuid-1');
-      expect(result?.url).toBe('https://supabase.co/signed-url-test');
-      expect(result?.previewUrl).toBe('https://supabase.co/signed-url-test');
-      expect(result?.downloadUrl).toBe('https://supabase.co/signed-url-test');
+      expect(result?.url).toBe('https://r2.example/signed-url-test');
+      expect(result?.previewUrl).toBe('https://r2.example/signed-url-test');
+      expect(result?.downloadUrl).toBe('https://r2.example/signed-url-test');
       expect(result?.expiresAt).toBeDefined();
       expect(prisma.chat_attachments.findFirst).toHaveBeenCalledWith({
         where: { id: 'attachment-uuid-1', user_id: 'user-uuid-1' },
@@ -339,8 +330,8 @@ describe('ChatAttachmentsRepository', () => {
       const urls =
         await repository.getAttachmentSignedUrls('attachment-uuid-1');
 
-      expect(urls.previewUrl).toBe('https://supabase.co/signed-url-test');
-      expect(urls.downloadUrl).toBe('https://supabase.co/signed-url-test');
+      expect(urls.previewUrl).toBe('https://r2.example/signed-url-test');
+      expect(urls.downloadUrl).toBe('https://r2.example/signed-url-test');
       expect(urls.expiresAt).toBeDefined();
       expect(prisma.chat_attachments.update).toHaveBeenCalledWith({
         where: { id: 'attachment-uuid-1' },
@@ -372,7 +363,7 @@ describe('ChatAttachmentsRepository', () => {
 
       expect(list).toHaveLength(1);
       expect(list[0]?.id).toBe('attachment-uuid-1');
-      expect(list[0]?.url).toBe('https://supabase.co/signed-url-test');
+      expect(list[0]?.url).toBe('https://r2.example/signed-url-test');
       expect(list[0]?.expiresAt).toBeDefined();
     });
   });

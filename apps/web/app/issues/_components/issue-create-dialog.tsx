@@ -13,8 +13,10 @@ import {
 import { toast } from '@repo/ui/components/ui/sonner';
 import { IssueFormFields } from '@/app/issues/_components/issue-form-fields';
 import { splitCsv } from '@/app/issues/_helpers/csv';
+import { issueWriteErrorMessage } from '@/app/issues/_helpers/issue-write-error';
 import { createGithubIssue } from '@/app/issues/_services/issues.mutations.client';
 import type { IssueListItem } from '@/app/issues/_types/issues.types';
+import { preventDismissForFloatingPortal } from '@/lib/dialog-outside-events';
 
 /* eslint-disable no-unused-vars -- callback prop types */
 type IssueCreateDialogProps = {
@@ -36,14 +38,14 @@ export function IssueCreateDialog({
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [labels, setLabels] = useState('');
-  const [assignees, setAssignees] = useState('');
+  const [assignees, setAssignees] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
   const reset = () => {
     setTitle('');
     setBody('');
     setLabels('');
-    setAssignees('');
+    setAssignees([]);
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -61,16 +63,14 @@ export function IssueCreateDialog({
         title: trimmedTitle,
         body: body.trim() ? body : null,
         labels: splitCsv(labels),
-        assignees: splitCsv(assignees),
+        assignees,
       });
       toast.success(`Created issue #${issue.issue_number}`);
       reset();
       onOpenChange(false);
       onCreated(issue);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to create issue.'
-      );
+      toast.error(issueWriteErrorMessage(error, 'Failed to create issue.'));
     } finally {
       setSaving(false);
     }
@@ -86,7 +86,12 @@ export function IssueCreateDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        className="sm:max-w-lg"
+        onPointerDownOutside={preventDismissForFloatingPortal}
+        onInteractOutside={preventDismissForFloatingPortal}
+        onFocusOutside={preventDismissForFloatingPortal}
+      >
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>New GitHub issue</DialogTitle>
@@ -97,21 +102,25 @@ export function IssueCreateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <IssueFormFields
-            idPrefix="issue"
-            title={title}
-            body={body}
-            labels={labels}
-            assignees={assignees}
-            titlePlaceholder="Short summary"
-            bodyPlaceholder="Optional Markdown body"
-            titleRequired
-            titleAutoFocus
-            onTitleChange={setTitle}
-            onBodyChange={setBody}
-            onLabelsChange={setLabels}
-            onAssigneesChange={setAssignees}
-          />
+          {open ? (
+            <IssueFormFields
+              idPrefix="issue"
+              projectId={projectId}
+              title={title}
+              body={body}
+              labels={labels}
+              assignees={assignees}
+              titlePlaceholder="Short summary"
+              bodyPlaceholder="Optional Markdown body"
+              titleRequired
+              titleAutoFocus
+              disabled={saving}
+              onTitleChange={setTitle}
+              onBodyChange={setBody}
+              onLabelsChange={setLabels}
+              onAssigneesChange={setAssignees}
+            />
+          ) : null}
 
           <DialogFooter>
             <Button

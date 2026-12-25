@@ -470,7 +470,7 @@ function createChatConfig(
   chatAgentsRepository: ChatAgentsRepository
 ) {
   const chatRepository = new ChatRepository(supabase);
-  const chatAttachmentsRepository = new ChatAttachmentsRepository(supabase);
+  const chatAttachmentsRepository = new ChatAttachmentsRepository();
   const deduplicationAgent = new WorkItemDeduplicationAgent();
   const chatService = new ChatService({
     chat: chatRepository,

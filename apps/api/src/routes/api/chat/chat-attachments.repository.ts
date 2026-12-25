@@ -4,10 +4,8 @@ import {
   type ChatAttachmentSignedUrls,
   type ChatAttachmentUploadSession,
   type ChatAttachmentWire,
-  type Database,
   type UploadedChatAttachmentResult,
 } from '@repo/types';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../../../config/env';
 import { prisma } from '../../../lib/prisma';
 import {
@@ -20,7 +18,7 @@ import {
   storageObjectExistsStrict,
   uploadToStorage,
 } from '../../../lib/file-helpers';
-import { sanitizeLog, utcNow } from './chat.utils';
+import { utcNow } from './chat.utils';
 
 export { detectChatAttachmentFileType } from '@repo/types';
 
@@ -51,44 +49,8 @@ export interface FinalizeChatAttachmentUploadParameters {
 }
 
 export class ChatAttachmentsRepository {
-  private isBucketVerified = false;
-
-  constructor(private readonly supabaseClient: SupabaseClient<Database>) {}
-
   async ensureChatAttachmentsBucketExists(): Promise<string> {
-    const bucketName = env.STORAGE_BUCKET_CHAT_ATTACHMENTS;
-    if (this.isBucketVerified) {
-      return bucketName;
-    }
-
-    try {
-      const { data: buckets, error: listError } =
-        await this.supabaseClient.storage.listBuckets();
-      if (listError) {
-        throw listError;
-      }
-
-      const bucketExists = buckets.some((bucket) => bucket.name === bucketName);
-      if (!bucketExists) {
-        const { error: createError } =
-          await this.supabaseClient.storage.createBucket(bucketName, {
-            public: false,
-          });
-        if (createError) {
-          throw createError;
-        }
-      }
-      this.isBucketVerified = true;
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
-      console.error(
-        `Error verifying/creating chat attachments storage bucket "${sanitizeLog(bucketName)}":`,
-        sanitizeLog(errorMessage)
-      );
-    }
-
-    return bucketName;
+    return env.STORAGE_BUCKET_CHAT_ATTACHMENTS;
   }
 
   async createUploadSession(
@@ -111,16 +73,18 @@ export class ChatAttachmentsRepository {
     const safeFileName = sanitizeFileName(fileName);
     const storagePath = `chat-attachments/${userId}/${utcNow().getTime()}-${safeFileName}`;
 
-    const { signedUrl, token } = await createSignedStorageUploadUrl(
+    const { signedUrl, method, headers } = await createSignedStorageUploadUrl(
       bucketName,
-      storagePath
+      storagePath,
+      { contentType }
     );
 
     return {
       upload: {
         bucket: bucketName,
         signedUrl,
-        token,
+        method,
+        headers,
         path: storagePath,
       },
     };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createIssueBodySchema,
+  listIssueAssigneesQuerySchema,
   listIssuesQuerySchema,
   syncProjectIssuesBodySchema,
   syncProjectIssuesResultSchema,
@@ -81,6 +82,28 @@ describe('create/update issue schemas', () => {
       assignees: ['octocat'],
     });
     expect(parsed.title).toBe('Broken login');
+  });
+
+  it('rejects display placeholders as assignees', () => {
+    const result = createIssueBodySchema.safeParse({
+      projectId: '22222222-2222-4222-8222-222222222222',
+      title: 'Broken login',
+      assignees: ['Not assigned'],
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toContain('GitHub usernames');
+    }
+  });
+
+  it('requires a project id to list assignees', () => {
+    expect(listIssueAssigneesQuerySchema.safeParse({}).success).toBe(false);
+    expect(
+      listIssueAssigneesQuerySchema.parse({
+        projectId: '22222222-2222-4222-8222-222222222222',
+      }).projectId
+    ).toBe('22222222-2222-4222-8222-222222222222');
   });
 
   it('requires at least one update field', () => {

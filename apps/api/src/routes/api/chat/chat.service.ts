@@ -63,7 +63,6 @@ import { prisma } from '../../../lib/prisma';
 import { env } from '../../../config/env';
 import { Prisma } from '@repo/types/prisma';
 import { prismaAuditUpdate } from '../../../lib/prisma-audit';
-import { supabase } from '../../../lib/supabase';
 import { requireUserWithRole } from '../../../lib/auth-helpers';
 import type {
   ChatContentPart,
@@ -985,7 +984,7 @@ export class ChatService {
 
   constructor(private readonly deps: ChatServiceDeps) {
     this.chatAttachmentsRepository =
-      deps.chatAttachments ?? new ChatAttachmentsRepository(supabase);
+      deps.chatAttachments ?? new ChatAttachmentsRepository();
     this.deduplicationAgent =
       deps.deduplicationAgent ?? new WorkItemDeduplicationAgent();
   }

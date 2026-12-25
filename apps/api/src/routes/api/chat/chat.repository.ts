@@ -9,6 +9,11 @@ import {
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../../../config/env';
 import { prisma } from '../../../lib/prisma';
+import {
+  downloadStorageObject,
+  removeStorageObjects,
+  uploadToStorage,
+} from '../../../lib/file-helpers';
 import { sanitizeLog } from './chat.utils';
 
 export type ChatConversationRow = Tables<'chat_conversations'>;
@@ -44,37 +49,10 @@ function historyObjectPath(conversationId: string): string {
 }
 
 export class ChatRepository {
-  private isBucketVerified = false;
-
   constructor(private readonly db: SupabaseClient<Database>) {}
 
   async ensureChatBucketExists(): Promise<string> {
-    const bucketName = env.STORAGE_BUCKET_CHAT_HISTORY;
-    if (this.isBucketVerified) return bucketName;
-
-    try {
-      const { data: buckets, error: listError } =
-        await this.db.storage.listBuckets();
-      if (listError) throw listError;
-
-      const exists = buckets.some((b) => b.name === bucketName);
-      if (!exists) {
-        const { error: createError } = await this.db.storage.createBucket(
-          bucketName,
-          { public: false }
-        );
-        if (createError) throw createError;
-      }
-      this.isBucketVerified = true;
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error);
-      console.error(
-        `Error verifying/creating storage bucket "${sanitizeLog(bucketName)}":`,
-        sanitizeLog(msg)
-      );
-    }
-
-    return bucketName;
+    return env.STORAGE_BUCKET_CHAT_HISTORY;
   }
 
   async uploadHistoryMarkdown(
@@ -85,12 +63,13 @@ export class ChatRepository {
     const path = historyObjectPath(conversationId);
     const buffer = Buffer.from(mdContent, 'utf-8');
 
-    const { error } = await this.db.storage.from(bucket).upload(path, buffer, {
+    await uploadToStorage({
+      bucket,
+      path,
+      buffer,
       contentType: 'text/markdown',
       upsert: true,
     });
-
-    if (error) throw error;
   }
 
   async downloadHistoryMarkdown(
@@ -99,26 +78,17 @@ export class ChatRepository {
     const bucket = await this.ensureChatBucketExists();
     const path = historyObjectPath(conversationId);
 
-    const { data, error } = await this.db.storage.from(bucket).download(path);
-
-    if (error) {
-      if ('status' in error && error.status === 404) {
-        return null;
-      }
-      if (error.message?.includes('Object not found')) {
-        return null;
-      }
-      throw error;
+    const data = await downloadStorageObject(bucket, path);
+    if (!data) {
+      return null;
     }
-
-    if (!data) return null;
-    return data.text();
+    return data.toString('utf-8');
   }
 
   async removeHistoryMarkdown(conversationId: string): Promise<void> {
     const bucket = await this.ensureChatBucketExists();
     const path = historyObjectPath(conversationId);
-    await this.db.storage.from(bucket).remove([path]);
+    await removeStorageObjects(bucket, [path]);
   }
 
   async touchConversationUpdatedAt(conversationId: string): Promise<void> {
